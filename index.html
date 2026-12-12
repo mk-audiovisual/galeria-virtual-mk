@@ -31,7 +31,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>Arraste pra olhar · toque no chão pra andar · álbum, espelho e porta</small></div><div id="versao">v5</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>Arraste pra olhar · toque no chão pra andar · álbum, espelho e porta</small></div><div id="versao">v7</div></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
 <button id="btnExpandir">⚙️ Administrador</button>
@@ -41,10 +41,15 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <input id="inCodigo" type="text" placeholder="ex.: casamento-ana-2026" autocomplete="off">
 <label>Cenário da porta (a pessoa escolhe se deixar em "todos")</label>
 <select id="inCenario"><option value="todos">✨ Todos (escolher na porta)</option><option value="praia">🏖️ Praia</option><option value="jardim">🌸 Jardim florido</option><option value="salao">💎 Salão de festa luxo</option><option value="anime">🌸 Desenho / anime</option><option value="montanha">🌄 Pôr do sol na montanha</option><option value="video">🎬 Vídeo imersivo do ensaio</option></select>
+<label>Tema da casa / sala (escolha o estilo)</label>
+<select id="inTema"><option value="classica">👑 Clássica dourada</option><option value="moderna">🤍 Moderna clara</option><option value="rustica">🪵 Rústica madeira</option><option value="romantica">🌸 Romântica rosa</option><option value="luxo">🖤 Luxo preto e dourado</option></select>
+<label>Personagem que chama pra entrar (guia encantado)</label>
+<select id="inPersonagem"><option value="fada">🧚 Fada encantada</option><option value="borboleta">🦋 Borboleta dourada</option><option value="passarinho">🐦 Passarinho</option><option value="estrela">⭐ Estrela guia</option><option value="nenhum">Sem personagem</option></select>
 <label>Nome do casal (aparece grande na sala)</label>
 <input id="inTitulo" type="text" placeholder="ex.: Ana &amp; Pedro" autocomplete="off">
 <div class="botoes" style="margin-top:10px">
-<button id="btnVR" class="destaque">🥽 Entrar no VR</button>
+<button id="btnMR" class="destaque">✨ Realidade mista (porta no seu mundo)</button>
+<button id="btnVR">🥽 Entrar no VR</button>
 <button id="btnAbrir">📂 Abrir código</button>
 <button id="btnFotoCasal">💑 Foto grande do casal</button>
 <button id="btnFotos">📖 Fotos do álbum</button>
@@ -77,7 +82,8 @@ if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch
 <script type="module">
 import * as THREE from "three";
 const canvas=document.getElementById("c");
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setClearColor(0x141018,1);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
 renderer.setSize(innerWidth,innerHeight);
 renderer.xr.enabled=true;
@@ -182,7 +188,7 @@ porta.userData.luz.userData.acao="entrar";interativos.push(porta.userData.luz);
 const albumGrp=new THREE.Group();albumGrp.position.set(0,0,.4);sala.add(albumGrp);
 const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,1.0,24),new THREE.MeshStandardMaterial({color:0x3a2a1c,roughness:.7}));
 pedestal.position.y=.5;albumGrp.add(pedestal);
-const livro=new THREE.Group();livro.position.y=1.12;livro.rotation.x=-.5;albumGrp.add(livro);
+const livro=new THREE.Group();livro.position.y=1.18;livro.rotation.x=.46;albumGrp.add(livro);
 function texturaCouro(){
  const cv=document.createElement("canvas");cv.width=1024;cv.height=680;const g=cv.getContext("2d");
  const gr=g.createRadialGradient(512,340,80,512,340,720);gr.addColorStop(0,"#6a2a3a");gr.addColorStop(1,"#38121f");
@@ -457,14 +463,14 @@ async function salvarNuvem(){
   pendFotos=[];pendVideos=[];
   const r=await fetch(SB_URL+"/rest/v1/galeria_eventos",{method:"POST",
    headers:{...SB_H,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
-   body:JSON.stringify({codigo:cod,titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||"",atualizado_em:new Date().toISOString()})});
+   body:JSON.stringify({codigo:cod,titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,tema:document.getElementById("inTema").value,personagem:document.getElementById("inPersonagem").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||"",atualizado_em:new Date().toISOString()})});
   if(!r.ok)throw new Error("salvar "+r.status);
-  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||""}));
+  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,tema:document.getElementById("inTema").value,personagem:document.getElementById("inPersonagem").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||""}));
   mudarTitulo(titulo);
   status("Salvo na nuvem ☁️ No Quest, abra o link com o código "+cod+" e entre no VR.");
   aviso("Salvo na nuvem ☁️✨");
  }catch(e){
-  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||""}));
+  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,tema:document.getElementById("inTema").value,personagem:document.getElementById("inPersonagem").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||""}));
   status("Não subiu pra nuvem agora (internet ou SQL pendente). Ficou guardado neste aparelho; tente salvar de novo.");
   aviso("Não subiu agora. Tente de novo ☁️");
  }
@@ -494,7 +500,7 @@ inVideos.onchange=()=>{
  const cod=new URLSearchParams(location.search).get("evento");
  if(cod){document.getElementById("inCodigo").value=cod;abrirCodigo(true);}
 })();
-let yaw=0,pitch=0,arrastando=false,px=0,py=0,mexeu=0,folhaDedo=null;
+let yaw=0,pitch=-.10,arrastando=false,px=0,py=0,mexeu=0,folhaDedo=null;
 canvas.addEventListener("pointerdown",e=>{
  if(musicaUrl&&musicaEl.paused)musicaEl.play().catch(()=>{});
  arrastando=true;mexeu=0;px=e.clientX;py=e.clientY;
@@ -530,6 +536,7 @@ function agir(obj,ponto){
  if(a==="entrar")irPraia(true);else if(a==="voltar")irPraia(false);
  else if(a==="albumProx")virar(1);else if(a==="albumAnt")virar(-1);
  else if(a==="sairVR"&&window.__sairVR)window.__sairVR();
+ else if(a==="entrarMR"&&window.__entrarPelaPortaMR)window.__entrarPelaPortaMR();
  else if(a.indexOf("cenario:")===0&&window.__escolherCenario)window.__escolherCenario(a.slice(8));
  else if(a==="chao"&&ponto&&window.__andarPara)window.__andarPara(ponto);
 }
@@ -1067,6 +1074,7 @@ function soltarFogos(){
  soltarFogos.pts.geometry.attributes.position.needsUpdate=true;
 }
 window.__aplicarExtras=(ev)=>{
+ if(ev.tema&&window.__aplicarTema)window.__aplicarTema(ev.tema);
  if(ev.cenario)document.getElementById("inCenario").value=ev.cenario;
  placas.forEach(o=>o.visible=(!ev.cenario||ev.cenario==="todos"));
  if(ev.avatar)aplicarRosto(ev.avatar);
@@ -1120,6 +1128,509 @@ window.__atualizarV5=(t,dt)=>{
  const alvo=new THREE.Vector3();camera.getWorldPosition(alvo);
  avatar.lookAt(alvo.x,avatar.position.y,alvo.z);
 };
+})();
+
+
+// ============ v6: temas da casa, moveis realistas e porta em realidade mista ============
+(function(){
+// --- moveis e acabamento pra casa parecer casa de verdade (leve) ---
+const matSofa=new THREE.MeshStandardMaterial({color:0x6a1f3a,roughness:.92});
+const matAlmofada=new THREE.MeshStandardMaterial({color:0xd4af37,roughness:.9});
+const matMovel=new THREE.MeshStandardMaterial({color:0x4a3220,roughness:.55});
+const matCortina=new THREE.MeshStandardMaterial({color:0x7a2444,roughness:1,side:THREE.DoubleSide});
+const matPlanta=new THREE.MeshStandardMaterial({color:0x2e7a3c,roughness:1});
+const matVaso=new THREE.MeshStandardMaterial({color:0x9a6a4a,roughness:.8});
+const moveis=new THREE.Group();sala.add(moveis);
+function caixaM(w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+ m.position.set(x,y,z);moveis.add(m);return m;}
+function arred(w,h,d,mat,x,y,z){ // caixa com cantos macios via escala de esfera achatada nao; usa caixa mesmo
+ return caixaM(w,h,d,mat,x,y,z);}
+// sofa grande encostado na parede de tras (atras de quem entra), com almofadas
+(function(){const sofa=new THREE.Group();sofa.position.set(-1.6,0,4.85);sofa.rotation.y=Math.PI;moveis.add(sofa);
+ const add=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);sofa.add(m);return m;};
+ add(3.1,.55,1.05,matSofa,0,.48,0);            // assento
+ add(3.1,.95,.28,matSofa,0,.95,-.42);          // encosto
+ add(.32,.75,1.05,matSofa,-1.55,.72,0);add(.32,.75,1.05,matSofa,1.55,.72,0); // bracos
+ [-1.02,0,1.02].forEach(x=>add(.92,.18,.88,matSofa,x,.8,.05)); // almofadas do assento
+ [-1.05,-.35,.35,1.05].forEach((x,i)=>{const a=add(.52,.52,.16,i%2?matAlmofada:matCortina,x,1.05,-.22);a.rotation.x=-.18;});
+ [[-1.4,-.4],[1.4,-.4],[-1.4,.4],[1.4,.4]].forEach(p=>{
+  const pe=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.22,8),matMovel);
+  pe.position.set(p[0],.11,p[1]);sofa.add(pe);});
+})();
+// mesinha de centro com vasinho + mesinhas laterais com luminaria
+(function(){caixaM(1.5,.07,.8,matMovel,-1.6,.42,3.55);
+ [[-2.25,3.25],[-.95,3.25],[-2.25,3.85],[-.95,3.85]].forEach(p=>caixaM(.07,.42,.07,matMovel,p[0],.21,p[1]));
+ const vaso=new THREE.Mesh(new THREE.CylinderGeometry(.11,.15,.3,12),matVaso);
+ vaso.position.set(-1.6,.6,3.55);moveis.add(vaso);
+ for(let i=0;i<7;i++){const f=new THREE.Mesh(new THREE.SphereGeometry(.085,8,6),
+   new THREE.MeshBasicMaterial({color:[0xff7fae,0xffd166,0xffffff][i%3]}));
+  const a=i/7*Math.PI*2;f.position.set(-1.6+Math.cos(a)*.15,.88+((i*37)%10)/60,3.55+Math.sin(a)*.15);moveis.add(f);}
+ [1.15,-4.35].forEach(x=>{caixaM(.62,.62,.62,matMovel,x,.31,4.85);
+  const haste=new THREE.Mesh(new THREE.CylinderGeometry(.03,.05,.62,8),matOuro);
+  haste.position.set(x,.93,4.85);moveis.add(haste);
+  const cupula=new THREE.Mesh(new THREE.ConeGeometry(.3,.36,18,1,true),
+   new THREE.MeshStandardMaterial({color:0xffe2a0,roughness:.8,side:THREE.DoubleSide,emissive:0x664d12}));
+  cupula.position.set(x,1.36,4.85);moveis.add(cupula);});
+})();
+
+// plantas nos cantos + cortinas ao lado do quadro do casal + rodape e vigas
+[[-5.9,-4.4],[5.9,-4.4]].forEach(p=>{
+ const vaso=new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,.62,14),matVaso);
+ vaso.position.set(p[0],.31,p[1]);moveis.add(vaso);
+ for(let i=0;i<9;i++){const folha=new THREE.Mesh(new THREE.ConeGeometry(.11,1.15,6),matPlanta);
+  const a=i/9*Math.PI*2;folha.position.set(p[0]+Math.cos(a)*.2,1.12,p[1]+Math.sin(a)*.2);
+  folha.rotation.set(Math.sin(a)*.5,0,Math.cos(a)*.5);moveis.add(folha);}});
+[-1.55,1.55].forEach(x=>{
+ const cort=new THREE.Mesh(new THREE.PlaneGeometry(.85,3.5,12,1),matCortina);
+ const pos=cort.geometry.attributes.position;
+ for(let i=0;i<pos.count;i++)pos.setZ(i,Math.sin(pos.getX(i)*14)*.07);
+ cort.geometry.computeVertexNormals();
+ cort.position.set(x,2.05,-4.9);moveis.add(cort);});
+const varao=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,4.6,10),matOuro);
+varao.rotation.z=Math.PI/2;varao.position.set(0,3.86,-4.88);moveis.add(varao);
+caixaM(12.8,.18,.08,matMovel,0,.09,-4.96);caixaM(12.8,.18,.08,matMovel,0,.09,5.46);
+caixaM(.08,.18,10.8,matMovel,-6.36,.09,0);caixaM(.08,.18,10.8,matMovel,6.36,.09,0);
+[-3.4,0,3.4].forEach(z=>caixaM(12.9,.22,.3,matMovel,0,4.08,z)); // vigas no teto
+// janela com luz do dia na parede esquerda
+(function(){const jan=new THREE.Group();jan.position.set(-6.38,2.35,-2.2);jan.rotation.y=Math.PI/2;moveis.add(jan);
+ const vidro=new THREE.Mesh(new THREE.PlaneGeometry(1.9,2.3),
+  new THREE.MeshBasicMaterial({color:0xcfe9f7}));jan.add(vidro);
+ const mold=new THREE.Mesh(new THREE.BoxGeometry(2.06,2.46,.07),matMovel);mold.position.z=-.045;jan.add(mold);
+ const cruzV=new THREE.Mesh(new THREE.BoxGeometry(.07,2.3,.05),matMovel);cruzV.position.z=.02;jan.add(cruzV);
+ const cruzH=new THREE.Mesh(new THREE.BoxGeometry(1.9,.07,.05),matMovel);cruzH.position.z=.02;jan.add(cruzH);
+ const sol=new THREE.Mesh(new THREE.CircleGeometry(.3,20),new THREE.MeshBasicMaterial({color:0xfff3b0}));
+ sol.position.set(.5,.65,.01);jan.add(sol);})();
+// --- temas da casa ---
+function texturaGeradaV6(w,h,desenhar){const cv=document.createElement("canvas");cv.width=w;cv.height=h;desenhar(cv.getContext("2d"),w,h);
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
+function texParedeTema(base,painel,risco){return texturaGeradaV6(512,512,(g,w,h)=>{
+ const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,base[0]);gr.addColorStop(1,base[1]);
+ g.fillStyle=gr;g.fillRect(0,0,w,h);
+ for(let i=0;i<4200;i++){g.fillStyle="rgba(255,246,225,"+Math.random()*.05+")";
+  g.fillRect(Math.random()*w,Math.random()*h,2,2);}
+ g.strokeStyle=painel;g.lineWidth=3;
+ for(let x=64;x<w;x+=128)g.strokeRect(x,40,96,h-80);
+ if(risco){g.strokeStyle=risco;g.lineWidth=1;
+  for(let x=0;x<w;x+=18){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}}});}
+function texChaoTema(tons,claro){return texturaGeradaV6(512,512,(g,w,h)=>{
+ g.fillStyle=tons[0];g.fillRect(0,0,w,h);
+ for(let y=0;y<h;y+=64){g.fillStyle=tons[1+(y/64)%2];g.fillRect(0,y,w,62);
+  for(let i=0;i<40;i++){g.strokeStyle=claro?"rgba(120,90,55,.18)":"rgba(25,14,5,.25)";
+   g.beginPath();const yy=y+Math.random()*60;g.moveTo(0,yy);
+   g.bezierCurveTo(w*.3,yy+4,w*.7,yy-4,w,yy+2);g.stroke();}}});}
+const TEMAS={
+ classica:{parede:["#3a2c40","#241a2c"],painel:"rgba(212,175,55,.30)",chao:["#5a3a20","#66452a","#503218"],
+  sofa:0x6a1f3a,almofada:0xd4af37,cortina:0x7a2444,tapete:0x6a1f3a,movel:0x4a3220,luz:0xffd98a,fundo:0x141018,claro:false},
+ moderna:{parede:["#f2ede2","#ddd3bf"],painel:"rgba(150,130,95,.35)",chao:["#c9a876","#d4b586","#bd9c68"],
+  sofa:0x8a9aa8,almofada:0xf3d27a,cortina:0xe8e0d0,tapete:0xb8c4cc,movel:0x8a6a48,luz:0xfff3da,fundo:0x2a2620,claro:true},
+ rustica:{parede:["#8a6a4c","#6a4e34"],painel:"rgba(60,38,18,.45)",chao:["#4c3018","#573a1f","#422a14"],
+  sofa:0x7a4a2c,almofada:0xc9a86a,cortina:0x9a5a34,tapete:0x8a4a2c,movel:0x3d2812,luz:0xffc98a,fundo:0x1c130c,claro:false},
+ romantica:{parede:["#f7dce6","#eec3d4"],painel:"rgba(200,120,160,.4)",chao:["#b98a68","#c49777","#ab7d5c"],
+  sofa:0xe8a8c0,almofada:0xffffff,cortina:0xf2c4d8,tapete:0xf0c8da,movel:0xa87a5c,luz:0xffe3ec,fundo:0x2c1e26,claro:true},
+ luxo:{parede:["#1a1a20","#0c0c10"],painel:"rgba(212,175,55,.5)",chao:["#2c2c34","#34343e","#24242c"],
+  sofa:0x1e1e28,almofada:0xd4af37,cortina:0x14141c,tapete:0x23232e,movel:0x17171f,luz:0xffe2a0,fundo:0x08080c,claro:false}
+};
+let temaAtual="classica";
+window.__aplicarTema=(nome)=>{
+ const t=TEMAS[nome]||TEMAS.classica;temaAtual=TEMAS[nome]?nome:"classica";
+ document.getElementById("inTema").value=temaAtual;
+ const tp=texParedeTema(t.parede,t.painel,temaAtual==="romantica"?"rgba(220,150,185,.16)":null);
+ tp.repeat.set(3,1);matParede.map=tp;matParede.color.set(0xffffff);matParede.needsUpdate=true;
+ const tc=texChaoTema(t.chao,t.claro);tc.repeat.set(4,4);
+ matChao.map=tc;matChao.color.set(0xffffff);matChao.needsUpdate=true;
+ matSofa.color.set(t.sofa);matAlmofada.color.set(t.almofada);
+ matCortina.color.set(t.cortina);tapete.material.color.set(t.tapete);
+ matMovel.color.set(t.movel);luz.color.set(t.luz);luzLustre.color.set(t.luz);
+ if(!window.__modoMR){scene.background=new THREE.Color(t.fundo);renderer.setClearColor(t.fundo,1);}
+};
+document.getElementById("inTema").addEventListener("change",e=>{
+ window.__aplicarTema(e.target.value);
+ aviso("Tema da casa aplicado ✨ Salve na nuvem pra valer no Quest!");});
+window.__aplicarTema("classica");
+// --- REALIDADE MISTA: porta magica no mundo real (passthrough) ---
+const portaMR=new THREE.Group();portaMR.visible=false;scene.add(portaMR);
+(function(){
+ const mold=new THREE.Mesh(new THREE.BoxGeometry(1.7,3.1,.16),matOuro);mold.position.y=1.55;portaMR.add(mold);
+ const dentro=new THREE.Mesh(new THREE.PlaneGeometry(1.42,2.84),
+  new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.92}));
+ dentro.position.set(0,1.55,.1);portaMR.add(dentro);portaMR.userData.dentro=dentro;
+ dentro.userData.acao="entrarMR";interativos.push(dentro);
+ const texto=textoSprite("Entra aqui pra ver tudo ✨","#fff3cf",3.1);
+ texto.position.set(0,3.55,.12);portaMR.add(texto);
+ const sub=textoSprite("toque na porta","#ffe9a8",1.5);sub.position.set(0,.32,.12);portaMR.add(sub);
+ const anel=new THREE.Mesh(new THREE.TorusGeometry(1.05,.04,10,48),
+  new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
+ anel.position.set(0,1.6,.2);anel.scale.y=1.45;portaMR.add(anel);portaMR.userData.anel=anel;
+ const giro=nuvemPontos(110,0xffe9a8,.055,[.1,.1,.1]);
+ const pos=giro.geometry.attributes.position.array;
+ for(let i=0;i<110;i++){const a=i/110*Math.PI*2;pos[i*3]=Math.cos(a)*1.05;pos[i*3+1]=Math.sin(a)*1.52;pos[i*3+2]=.22;}
+ giro.position.y=1.6;giro.geometry.attributes.position.needsUpdate=true;portaMR.add(giro);
+ portaMR.userData.giro=giro;
+})();
+window.__modoMR=false;
+function mostrarPortaMR(){
+ window.__modoMR=true;
+ sala.visible=false;praia.visible=false;naPraia=false;
+ // porta na frente de quem entra, a uns 2,3 m
+ portaMR.position.set(0,0,rig.position.z-2.3);portaMR.rotation.y=0;portaMR.visible=true;
+}
+window.__entrarPelaPortaMR=()=>{
+ if(!window.__modoMR)return;
+ claraoMagico(()=>{
+  window.__modoMR=false;portaMR.visible=false;
+  scene.background=new THREE.Color((TEMAS[temaAtual]||TEMAS.classica).fundo);
+  renderer.setClearAlpha(1);
+  sala.visible=true;praia.visible=false;naPraia=false;
+  rig.position.set(0,0,3.6);iniciarEntrada();
+  aviso("Bem-vindo à galeria ✨");
+ });
+};
+function aoSairSessao(){
+ window.__modoMR=false;portaMR.visible=false;
+ scene.background=new THREE.Color((TEMAS[temaAtual]||TEMAS.classica).fundo);
+ renderer.setClearAlpha(1);
+ sala.visible=!naPraia;praia.visible=naPraia;
+}
+async function entrarMR(){
+ if(!navigator.xr){aviso("Este aparelho não tem realidade mista aqui. No Quest, abra no navegador do óculos 🥽");return;}
+ try{
+  const temAR=await navigator.xr.isSessionSupported("immersive-ar").catch(()=>false);
+  if(temAR){
+   const sessao=await navigator.xr.requestSession("immersive-ar",
+    {optionalFeatures:["local-floor","bounded-floor"]});
+   await renderer.xr.setSession(sessao);
+   // passthrough: fundo transparente = mundo real atras da porta
+   scene.background=null;renderer.setClearAlpha(0);
+   mostrarPortaMR();
+   sessao.addEventListener("end",aoSairSessao);
+   if(musicaUrl)musicaEl.play().catch(()=>{});
+   aviso("Olhe a porta mágica e toque nela ✨");
+   return;
+  }
+  // sem passthrough: mesma porta dentro do VR normal, sem travar
+  const temVR=await navigator.xr.isSessionSupported("immersive-vr").catch(()=>false);
+  if(!temVR){aviso("Realidade mista/VR não liberado neste aparelho. Teste arrastando na tela 🥽");return;}
+  const sessao=await navigator.xr.requestSession("immersive-vr",
+   {optionalFeatures:["local-floor","bounded-floor"]});
+  await renderer.xr.setSession(sessao);
+  scene.background=new THREE.Color(0x100c18);renderer.setClearAlpha(1);
+  mostrarPortaMR();
+  sessao.addEventListener("end",aoSairSessao);
+  if(musicaUrl)musicaEl.play().catch(()=>{});
+  aviso("Toque na porta mágica pra entrar ✨");
+ }catch(e){aviso("Não consegui abrir a realidade mista agora. Tente o botão VR 🥽");}
+}
+document.getElementById("btnMR").onclick=entrarMR;
+// animacao da porta MR + nome do tema no loop
+const atualizarV5antes=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarV5antes)atualizarV5antes(t,dt);
+ if(portaMR.visible){
+  portaMR.userData.giro.rotation.z=t*.8;
+  const pulso=.8+.2*Math.sin(t*2.8);
+  portaMR.userData.dentro.material.opacity=.78+.2*pulso;
+  portaMR.userData.anel.material.opacity=.55+.45*pulso;
+  portaMR.position.y=Math.sin(t*1.4)*.035;
+ }
+};
+})();
+
+
+// ============ v7: personagem guia encantado + album de frente + pedestal de rei ============
+(function(){
+// --- pedestal dourado de rei (troca o pedestal simples) ---
+pedestal.visible=false;
+(function(){
+ const ouro=new THREE.MeshStandardMaterial({color:0xd4af37,metalness:.85,roughness:.28});
+ const ouroEsc=new THREE.MeshStandardMaterial({color:0xa87f1e,metalness:.8,roughness:.38});
+ const veludo=new THREE.MeshStandardMaterial({color:0x7a1f38,roughness:.95});
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(.78,.92,.18,28),ouroEsc);base.position.y=.09;albumGrp.add(base);
+ const base2=new THREE.Mesh(new THREE.CylinderGeometry(.62,.74,.14,28),ouro);base2.position.y=.25;albumGrp.add(base2);
+ const coluna=new THREE.Mesh(new THREE.CylinderGeometry(.30,.42,.62,24),ouro);coluna.position.y=.62;albumGrp.add(coluna);
+ [.34,.62,.90].forEach(y=>{const anel=new THREE.Mesh(new THREE.TorusGeometry(y===.62?.36:.40,.045,10,32),ouroEsc);
+  anel.rotation.x=Math.PI/2;anel.position.y=y;albumGrp.add(anel);});
+ for(let i=0;i<10;i++){const a=i/10*Math.PI*2; // pedrinhas em volta da coluna
+  const gema=new THREE.Mesh(new THREE.OctahedronGeometry(.055),
+   new THREE.MeshBasicMaterial({color:[0xff5a7a,0x5ac8ff,0x7affa8,0xc39bff][i%4]}));
+  gema.position.set(Math.cos(a)*.40,.62,Math.sin(a)*.40);albumGrp.add(gema);}
+ const coroa=new THREE.Mesh(new THREE.CylinderGeometry(.66,.48,.22,28,1,true),ouro);
+ coroa.position.y=.86;albumGrp.add(coroa);
+ for(let i=0;i<12;i++){const a=i/12*Math.PI*2; // pontas da coroa
+  const ponta=new THREE.Mesh(new THREE.ConeGeometry(.07,.24,8),ouro);
+  ponta.position.set(Math.cos(a)*.55,.97,Math.sin(a)*.55);albumGrp.add(ponta);
+  const bol=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),new THREE.MeshBasicMaterial({color:0xffe9a8}));
+  bol.position.set(Math.cos(a)*.55,1.10,Math.sin(a)*.55);albumGrp.add(bol);}
+ const almofada=new THREE.Mesh(new THREE.BoxGeometry(1.7,.13,1.2),veludo);
+ almofada.position.y=1.06;almofada.rotation.x=.46;albumGrp.add(almofada);
+ const brilho=new THREE.Mesh(new THREE.CircleGeometry(1.25,36),
+  new THREE.MeshBasicMaterial({map:texLuz,color:0xf3d27a,transparent:true,opacity:.30,
+   blending:THREE.AdditiveBlending,depthWrite:false}));
+ brilho.rotation.x=-Math.PI/2;brilho.position.y=.03;albumGrp.add(brilho);
+})();
+// --- alvos maiores e obvios: paginas do album e X de sair alcancavel ---
+[-1,1].forEach(lado=>{
+ const alvo=new THREE.Mesh(new THREE.PlaneGeometry(.95,1.3),
+  new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+ alvo.rotation.x=-Math.PI/2;alvo.position.set(lado*.46,.05,0);
+ alvo.userData.acao=lado<0?"albumAnt":"albumProx";livro.add(alvo);interativos.push(alvo);});
+const xV7=new THREE.Group();
+const xFundo7=new THREE.Mesh(new THREE.CircleGeometry(.13,24),
+ new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.34}));
+const xTxt7=textoSprite("✕","#ffffff",.20);xTxt7.position.z=.012;
+xV7.add(xFundo7,xTxt7);xV7.position.set(.56,.50,-1.45);camera.add(xV7);
+xFundo7.userData.acao="sairVR";interativos.push(xFundo7);
+// nao ficar preso atras do album/moveis: alvo de andar desvia do pedestal e do sofa
+const andarAntes=window.__andarPara;
+window.__andarPara=(ponto)=>{
+ const p=ponto.clone();
+ if(!naPraia){
+  const dAlbum=Math.hypot(p.x-0,p.z-.4);
+  if(dAlbum<1.25){const a=Math.atan2(p.z-.4,p.x||.01);p.x=Math.cos(a)*1.25;p.z=.4+Math.sin(a)*1.25;}
+  if(p.z>3.9&&p.x>-3.4&&p.x<.2)p.z=3.9; // sofa atras
+ }
+ if(andarAntes)andarAntes(p);
+};
+// --- personagem guia encantado ---
+const guiaGrp=new THREE.Group();scene.add(guiaGrp);
+const matPele=new THREE.MeshStandardMaterial({color:0xf6cfa8,roughness:.65});
+const matVestido=new THREE.MeshStandardMaterial({color:0xe87ab0,roughness:.55});
+const matCabelo=new THREE.MeshStandardMaterial({color:0x8a5a2c,roughness:.8});
+const matOuroG=new THREE.MeshStandardMaterial({color:0xd4af37,metalness:.8,roughness:.3});
+function asa(cor,op){const m=new THREE.Mesh(new THREE.CircleGeometry(.30,20),
+ new THREE.MeshBasicMaterial({color:cor,transparent:true,opacity:op,side:THREE.DoubleSide,
+  blending:THREE.AdditiveBlending,depthWrite:false}));m.scale.set(1,.62,1);return m;}
+function olho(x,y,z,pai){const o=new THREE.Mesh(new THREE.SphereGeometry(.022,10,8),
+ new THREE.MeshBasicMaterial({color:0x221418}));o.position.set(x,y,z);pai.add(o);return o;}
+function sorriso(pai,y,z){const s=new THREE.Mesh(new THREE.TorusGeometry(.045,.012,8,16,Math.PI),
+ new THREE.MeshBasicMaterial({color:0x8e2c5a}));s.position.set(0,y,z);s.rotation.z=Math.PI;pai.add(s);}
+const variantes={};
+function novaVariante(nome){const g=new THREE.Group();g.visible=false;guiaGrp.add(g);
+ variantes[nome]={grp:g,asas:[],braco:null};return variantes[nome];}
+// fada encantada
+(function(){const v=novaVariante("fada"),g=v.grp;
+ const vestido=new THREE.Mesh(new THREE.ConeGeometry(.30,.72,20),matVestido);vestido.position.y=-.28;g.add(vestido);
+ const tronco=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.22,6,14),matVestido);tronco.position.y=.18;g.add(tronco);
+ const cabeca=new THREE.Mesh(new THREE.SphereGeometry(.19,24,18),matPele);cabeca.position.y=.52;g.add(cabeca);
+ const cabelo=new THREE.Mesh(new THREE.SphereGeometry(.205,24,18),matCabelo);
+ cabelo.position.set(0,.58,-.035);cabelo.scale.set(1,.92,1);g.add(cabelo);
+ const coque=new THREE.Mesh(new THREE.SphereGeometry(.10,16,12),matCabelo);coque.position.set(0,.78,-.06);g.add(coque);
+ olho(-.065,.54,.175,g);olho(.065,.54,.175,g);sorriso(g,.47,.185);
+ [-1,1].forEach(l=>{const bochecha=new THREE.Mesh(new THREE.CircleGeometry(.04,14),
+   new THREE.MeshBasicMaterial({color:0xff9ab8,transparent:true,opacity:.8}));
+  bochecha.position.set(l*.11,.47,.17);g.add(bochecha);});
+ const coroinha=new THREE.Mesh(new THREE.TorusGeometry(.10,.022,8,20),matOuroG);
+ coroinha.rotation.x=Math.PI/2.4;coroinha.position.set(0,.72,.02);g.add(coroinha);
+ [-1,1].forEach(l=>{const a=asa(0xffd9ec,.55);a.position.set(l*.30,.30,-.14);a.rotation.z=l*.5;
+  g.add(a);v.asas.push({m:a,lado:l,base:l*.5});
+  const a2=asa(0xcfe9ff,.45);a2.scale.set(.7,.45,1);a2.position.set(l*.26,.08,-.15);a2.rotation.z=l*1.0;
+  g.add(a2);v.asas.push({m:a2,lado:l,base:l*1.0});});
+ const bracoE=new THREE.Group();bracoE.position.set(-.15,.30,0);g.add(bracoE);
+ const bracoEMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.26,5,10),matPele);
+ bracoEMesh.position.y=-.17;bracoE.add(bracoEMesh);bracoE.rotation.z=.7;
+ const bracoD=new THREE.Group();bracoD.position.set(.15,.30,0);g.add(bracoD);
+ const bracoDMesh=new THREE.Mesh(new THREE.CapsuleGeometry(.045,.26,5,10),matPele);
+ bracoDMesh.position.y=-.17;bracoD.add(bracoDMesh);bracoD.rotation.z=-2.5;v.braco=bracoD;
+ const varinha=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.42,8),matOuroG);
+ varinha.position.set(.02,-.42,.02);varinha.rotation.z=.5;bracoD.add(varinha);
+ const estrelaVarinha=new THREE.Mesh(new THREE.OctahedronGeometry(.07),
+  new THREE.MeshBasicMaterial({color:0xffe9a8}));estrelaVarinha.position.set(.13,-.60,.02);bracoD.add(estrelaVarinha);
+ v.estrelaVarinha=estrelaVarinha;
+ [-1,1].forEach(l=>{const perna=new THREE.Mesh(new THREE.CapsuleGeometry(.05,.30,5,10),matPele);
+  perna.position.set(l*.09,-.72,0);perna.rotation.z=l*.18;g.add(perna);
+  const sapatilha=new THREE.Mesh(new THREE.SphereGeometry(.06,12,10),matVestido);
+  sapatilha.position.set(l*.15,-.95,.03);g.add(sapatilha);});
+})();
+// borboleta dourada
+(function(){const v=novaVariante("borboleta"),g=v.grp;
+ const corpo=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.42,6,14),matOuroG);
+ corpo.rotation.x=.5;g.add(corpo);
+ const cabeca=new THREE.Mesh(new THREE.SphereGeometry(.13,20,16),matOuroG);cabeca.position.set(0,.34,.12);g.add(cabeca);
+ olho(-.05,.38,.235,g);olho(.05,.38,.235,g);sorriso(g,.31,.245);
+ [-1,1].forEach(l=>{const ant=new THREE.Mesh(new THREE.CylinderGeometry(.008,.008,.34,6),matOuroG);
+   ant.position.set(l*.09,.56,.12);ant.rotation.z=l*-.55;g.add(ant);
+  const ponta=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),new THREE.MeshBasicMaterial({color:0xffe9a8}));
+   ponta.position.set(l*.18,.72,.12);g.add(ponta);
+  const a=asa(0xf3b84a,.88);a.scale.set(1.5,1.0,1);a.position.set(l*.44,.18,-.05);a.rotation.z=l*.35;
+   g.add(a);v.asas.push({m:a,lado:l,base:l*.35});
+  const a2=asa(0xff8ab8,.82);a2.scale.set(1.05,.75,1);a2.position.set(l*.36,-.20,-.05);a2.rotation.z=l*-.55;
+   g.add(a2);v.asas.push({m:a2,lado:l,base:l*-.55});});
+})();
+// passarinho
+(function(){const v=novaVariante("passarinho"),g=v.grp;
+ const matAzul=new THREE.MeshStandardMaterial({color:0x4aa8e0,roughness:.7});
+ const corpo=new THREE.Mesh(new THREE.SphereGeometry(.27,22,18),matAzul);
+ corpo.scale.set(1,.92,1.15);g.add(corpo);
+ const barriga=new THREE.Mesh(new THREE.SphereGeometry(.21,20,16),
+  new THREE.MeshStandardMaterial({color:0xfff6e0,roughness:.8}));
+ barriga.position.set(0,-.07,.10);barriga.scale.set(.85,.85,.8);g.add(barriga);
+ const cabeca=new THREE.Mesh(new THREE.SphereGeometry(.20,22,18),matAzul);cabeca.position.set(0,.30,.14);g.add(cabeca);
+ olho(-.075,.36,.31,g);olho(.075,.36,.31,g);
+ const bico=new THREE.Mesh(new THREE.ConeGeometry(.07,.20,12),
+  new THREE.MeshStandardMaterial({color:0xff9a3c,roughness:.6}));
+ bico.rotation.x=Math.PI/2;bico.position.set(0,.27,.38);g.add(bico);
+ [-1,1].forEach(l=>{const a=asa(0x2c7ac8,.95);a.scale.set(1.15,.62,1);
+   a.position.set(l*.34,.08,-.02);a.rotation.z=l*.25;g.add(a);v.asas.push({m:a,lado:l,base:l*.25});});
+ const rabo=new THREE.Mesh(new THREE.ConeGeometry(.16,.42,10),matAzul);
+ rabo.rotation.x=-Math.PI/2.4;rabo.position.set(0,.02,-.38);g.add(rabo);
+ const topete=new THREE.Mesh(new THREE.ConeGeometry(.06,.22,8),
+  new THREE.MeshStandardMaterial({color:0xffd166,roughness:.7}));
+ topete.position.set(0,.55,.10);topete.rotation.z=.25;g.add(topete);
+})();
+// estrela guia
+(function(){const v=novaVariante("estrela"),g=v.grp;
+ const forma=new THREE.Shape();
+ for(let i=0;i<10;i++){const a=i/10*Math.PI*2-Math.PI/2,r=i%2?.22:.48;
+  const x=Math.cos(a)*r,y=Math.sin(a)*r;if(i===0)forma.moveTo(x,y);else forma.lineTo(x,y);}
+ forma.closePath();
+ const estrela=new THREE.Mesh(new THREE.ExtrudeGeometry(forma,{depth:.14,bevelEnabled:true,bevelSize:.03,bevelThickness:.03}),
+  new THREE.MeshStandardMaterial({color:0xffd166,metalness:.45,roughness:.35,emissive:0x664d12}));
+ estrela.position.z=-.07;g.add(estrela);v.corpoEstrela=estrela;
+ olho(-.10,.05,.12,g);olho(.10,.05,.12,g);sorriso(g,-.05,.13);
+ [-1,1].forEach(l=>{const bochecha=new THREE.Mesh(new THREE.CircleGeometry(.055,14),
+   new THREE.MeshBasicMaterial({color:0xff9a5c,transparent:true,opacity:.85}));
+  bochecha.position.set(l*.19,-.03,.115);g.add(bochecha);
+  const braco=new THREE.Group();braco.position.set(l*.34,-.05,0);g.add(braco);
+  const bm=new THREE.Mesh(new THREE.CapsuleGeometry(.04,.22,5,10),matOuroG);
+  bm.position.y=-.15;braco.add(bm);braco.rotation.z=l*1.15;
+  if(l>0){braco.rotation.z=-2.5;v.braco=braco;}});
+})();
+// brilho em volta + balaozinho de fala
+const brilhoGuia=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.5),
+ new THREE.MeshBasicMaterial({map:texLuz,color:0xffe9a8,transparent:true,opacity:.5,
+  blending:THREE.AdditiveBlending,depthWrite:false}));
+guiaGrp.add(brilhoGuia);
+const balaoCv=document.createElement("canvas");balaoCv.width=1024;balaoCv.height=300;
+const balaoTex=new THREE.CanvasTexture(balaoCv);balaoTex.colorSpace=THREE.SRGBColorSpace;
+const balao=new THREE.Mesh(new THREE.PlaneGeometry(1.85,.54),
+ new THREE.MeshBasicMaterial({map:balaoTex,transparent:true,depthWrite:false}));
+balao.position.set(0,1.18,0);guiaGrp.add(balao);
+let balaoTexto="";
+function mostrarBalao(txt){
+ if(txt===balaoTexto)return;balaoTexto=txt;
+ const g=balaoCv.getContext("2d");g.clearRect(0,0,1024,300);
+ g.fillStyle="rgba(255,250,238,.96)";g.strokeStyle="#d4af37";g.lineWidth=7;
+ const r=58,x=26,y=22,w=972,h=210;
+ g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);
+ g.lineTo(x+w,y+h-r);g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+ g.lineTo(560,y+h);g.lineTo(512,y+h+52);g.lineTo(464,y+h);
+ g.lineTo(x+r,y+h);g.quadraticCurveTo(x,y+h,x,y+h-r);
+ g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.closePath();g.fill();g.stroke();
+ g.fillStyle="#5a2c14";g.textAlign="center";g.font="bold 62px Georgia";
+ const linhas=txt.length>26?[txt.slice(0,26),txt.slice(26).trim()]:[txt];
+ linhas.forEach((l,i)=>g.fillText(l,512,linhas.length>1?112+i*72:150));
+ balaoTex.needsUpdate=true;
+}
+// rastro de luz atras do personagem
+const RASTRO=64;
+const rastroPos=new Float32Array(RASTRO*3);
+const rastroGeo=new THREE.BufferGeometry();
+rastroGeo.setAttribute("position",new THREE.BufferAttribute(rastroPos,3));
+const rastro=new THREE.Points(rastroGeo,new THREE.PointsMaterial({color:0xffe9a8,size:.075,map:texLuz,
+ transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));
+scene.add(rastro);
+let rastroTimer=0;
+// voz falada curta (so depois de toque/entrar, regra do navegador)
+let jaTocou=false;
+addEventListener("pointerdown",()=>{jaTocou=true;},{passive:true});
+function falarGuia(txt){
+ if(!jaTocou||!("speechSynthesis" in window))return;
+ try{
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(txt.replace(/[✨📖🚪💛]/g,""));
+  u.lang="pt-BR";u.rate=1.04;u.pitch=1.35;u.volume=.9;
+  const voz=speechSynthesis.getVoices().find(v=>/pt[-_]BR/i.test(v.lang))||
+            speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang));
+  if(voz)u.voice=voz;
+  speechSynthesis.speak(u);
+ }catch(e){}
+}
+let personagemAtual="fada";
+window.__aplicarPersonagem=(nome)=>{
+ personagemAtual=variantes[nome]?nome:(nome==="nenhum"?"nenhum":"fada");
+ document.getElementById("inPersonagem").value=personagemAtual;
+ Object.keys(variantes).forEach(k=>variantes[k].grp.visible=(k===personagemAtual));
+ guiaGrp.visible=personagemAtual!=="nenhum";
+ rastro.visible=guiaGrp.visible;
+};
+document.getElementById("inPersonagem").addEventListener("change",e=>{
+ window.__aplicarPersonagem(e.target.value);jaTocou=true;
+ falarGuia("Vem! Entra aqui pra ver tudo!");
+ aviso("Personagem guia definido ✨ Salve na nuvem pra valer no Quest!");});
+window.__aplicarPersonagem("fada");
+// carregar da nuvem/reserva junto com o resto
+const extrasAntes=window.__aplicarExtras;
+window.__aplicarExtras=(ev)=>{
+ if(extrasAntes)extrasAntes(ev);
+ if(ev&&ev.personagem)window.__aplicarPersonagem(ev.personagem);
+};
+// comportamento: chama na porta, guia ate o album, depois ate a porta do cenario
+let estadoGuia="",guiaT=0,estavaMR=false,estavaVR=false,estavaPraia=false;
+guiaGrp.position.set(1.35,1.95,1.7);
+const alvoGuia=new THREE.Vector3(1.35,1.95,1.7);
+function entrarEstado(novo,fala){
+ if(estadoGuia===novo)return;estadoGuia=novo;guiaT=0;
+ mostrarBalao(fala);falarGuia(fala);
+}
+const atualizarAntes=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes)atualizarAntes(t,dt);
+ xV7.visible=renderer.xr.isPresenting;
+ xFundo7.material.opacity=.28+.10*Math.sin(t*2);
+ // nao atravessar o pedestal andando (analogico/teleporte)
+ if(!naPraia&&!window.__modoMR){
+  const d=Math.hypot(rig.position.x,rig.position.z-.4);
+  if(d<1.05&&d>.001){rig.position.x*=1.05/d;rig.position.z=.4+(rig.position.z-.4)*1.05/d;}
+ }
+ if(personagemAtual==="nenhum")return;
+ guiaT+=dt;
+ const noMR=!!window.__modoMR, noVR=renderer.xr.isPresenting;
+ if(noMR&&!estavaMR)jaTocou=true;
+ if(noVR&&!estavaVR)jaTocou=true;
+ if(naPraia!==estavaPraia)estadoGuia="";
+ estavaMR=noMR;estavaVR=noVR;estavaPraia=naPraia;
+ if(noMR){
+  entrarEstado("portaMR","Vem! Entra aqui pra ver tudo ✨");
+  const vai=Math.sin(t*.9)*.5+.5; // voa em direcao a porta e volta, chamando
+  alvoGuia.set(-1.30+vai*.75,1.95+Math.sin(t*2.2)*.10,rig.position.z-1.95+vai*.25);
+ }else if(naPraia){
+  entrarEstado("cenario","Que lindo! A porta volta pra galeria 🚪");
+  alvoGuia.set(1.55+Math.sin(t*.7)*.35,2.05+Math.sin(t*2)*.10,2.15);
+ }else if(guiaT<13){
+  entrarEstado("album","Olha o álbum! Passa as páginas 📖");
+  alvoGuia.set(1.30,1.98+Math.sin(t*2.1)*.09,1.55);
+ }else if(guiaT<26){
+  entrarEstado("portaCenario","E aqui é a porta do ensaio ✨");
+  alvoGuia.set(5.05,2.15+Math.sin(t*2.1)*.09,3.05);
+ }else{
+  entrarEstado("patrulha","Vem ver as fotos 💛");
+  const ciclo=(t*.055)%1, vaiEvolta=ciclo<.5?ciclo*2:(1-ciclo)*2;
+  alvoGuia.set(1.30+vaiEvolta*3.7,2.0+Math.sin(t*2)*.10,1.55+vaiEvolta*1.5);
+  if(guiaT>52){estadoGuia="";guiaT=0;}
+ }
+ guiaGrp.position.lerp(alvoGuia,Math.min(1,dt*1.6));
+ const camPos=new THREE.Vector3();camera.getWorldPosition(camPos);
+ guiaGrp.lookAt(camPos.x,guiaGrp.position.y,camPos.z);
+ balao.lookAt(camPos);brilhoGuia.lookAt(camPos);
+ brilhoGuia.material.opacity=.38+.18*Math.sin(t*3.2);
+ const v=variantes[personagemAtual];
+ if(v){
+  v.asas.forEach(a=>{a.m.rotation.y=a.lado*Math.sin(t*16)*.75;});
+  if(v.braco)v.braco.rotation.z=-2.5+Math.sin(t*5.2)*.45; // acenando, chamando
+  if(v.estrelaVarinha)v.estrelaVarinha.rotation.y=t*4;
+  if(v.corpoEstrela)v.corpoEstrela.rotation.z=Math.sin(t*1.8)*.10;
+  v.grp.position.y=Math.sin(t*2.4)*.05;
+ }
+ // rastro de luz
+ rastroTimer-=dt;
+ if(rastroTimer<=0){
+  rastroTimer=.035;
+  for(let i=RASTRO-1;i>0;i--){rastroPos[i*3]=rastroPos[(i-1)*3];
+   rastroPos[i*3+1]=rastroPos[(i-1)*3+1];rastroPos[i*3+2]=rastroPos[(i-1)*3+2];}
+  rastroPos[0]=guiaGrp.position.x;rastroPos[1]=guiaGrp.position.y-.25;rastroPos[2]=guiaGrp.position.z;
+  rastroGeo.attributes.position.needsUpdate=true;
+ }
+};
+mostrarBalao("Vem! Entra aqui pra ver tudo ✨");
 })();
 
 const relogio=new THREE.Clock();let tempoAnt=0;
