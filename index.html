@@ -13,33 +13,50 @@
 #titulo{font-family:Georgia,serif;font-size:22px;color:#f3d27a;text-shadow:0 2px 10px #000}
 #titulo small{display:block;font-family:system-ui;font-size:12px;color:#e8e2d0;margin-top:2px}
 #versao{background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);color:#f3d27a;border-radius:999px;padding:2px 9px;font-size:12px}
-#painel{position:fixed;left:12px;bottom:12px;z-index:6;background:rgba(10,10,16,.78);border:1px solid rgba(212,175,55,.45);border-radius:16px;padding:12px;max-width:min(92vw,360px);backdrop-filter:blur(6px)}
+#painel{position:fixed;left:12px;bottom:12px;max-height:72vh;overflow:auto;z-index:6;background:rgba(10,10,16,.78);border:1px solid rgba(212,175,55,.45);border-radius:16px;padding:12px;max-width:min(92vw,360px);backdrop-filter:blur(6px)}
 #painel p{margin:0 0 10px;font-size:13px;line-height:1.45;color:#f0ead8}
 .botoes{display:flex;flex-wrap:wrap;gap:8px}
 button{border:1px solid rgba(212,175,55,.65);background:#1a1a24;color:#ffe9a8;border-radius:999px;padding:9px 13px;font-size:14px;cursor:pointer}
 button:active{transform:scale(.97)}button.destaque{background:linear-gradient(180deg,#e8c65a,#b98a1e);color:#1a1200;font-weight:700}
 #credito{position:fixed;right:12px;bottom:12px;z-index:5;font-size:12px;color:rgba(255,255,255,.75);text-shadow:0 1px 6px #000;pointer-events:none}
+#clarao{position:fixed;inset:0;background:radial-gradient(circle,#fff8dc,#f3d27a 55%,rgba(243,210,122,0));opacity:0;pointer-events:none;z-index:8;transition:opacity .38s ease}
 #aviso{position:fixed;left:50%;top:74px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.72);border:1px solid rgba(212,175,55,.6);color:#ffe9a8;padding:9px 16px;border-radius:999px;font-size:14px;display:none;max-width:92vw;text-align:center}
+#painel label{display:block;font-size:12px;color:#e8e2d0;margin:8px 0 3px}
+#painel input[type=text]{width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px}
+#status{font-size:12px;color:#ffe9a8;margin-top:8px;line-height:1.4}
 @media(max-width:560px){#titulo{font-size:18px}#painel{max-width:calc(100vw - 24px)}#credito{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>Arraste pra olhar em volta · toque no álbum e na porta</small></div><div id="versao">v1</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>Arraste pra olhar em volta · toque no álbum e na porta</small></div><div id="versao">v4</div></div>
 <div id="aviso"></div>
+<div id="clarao"></div>
 <div id="painel">
-<p><b>Como testar:</b> no Quest, abra este link no navegador do óculos e toque em <b>Entrar no VR</b>. No celular, arraste pra olhar e toque no álbum e na porta brilhante.</p>
-<div class="botoes">
+<p><b>⚙️ Administrador — configure pelo celular, veja no Quest:</b> código do evento, nome e foto grande do casal, fotos do álbum, vídeos dos quadros e música de fundo. Toque em <b>Salvar na nuvem</b> e abra o mesmo link no Quest.</p>
+<label>Código do evento (guarde como senha)</label>
+<input id="inCodigo" type="text" placeholder="ex.: casamento-ana-2026" autocomplete="off">
+<label>Nome do casal (aparece grande na sala)</label>
+<input id="inTitulo" type="text" placeholder="ex.: Ana &amp; Pedro" autocomplete="off">
+<div class="botoes" style="margin-top:10px">
 <button id="btnVR" class="destaque">🥽 Entrar no VR</button>
-<button id="btnFotos">🖼️ Trocar fotos</button>
-<button id="btnVideos">🎥 Trocar vídeos</button>
+<button id="btnAbrir">📂 Abrir código</button>
+<button id="btnFotoCasal">💑 Foto grande do casal</button>
+<button id="btnFotos">📖 Fotos do álbum</button>
+<button id="btnVideos">🎥 Vídeos dos quadros</button>
+<button id="btnMusica">🎵 Música de fundo</button>
+<button id="btnSalvar" class="destaque">☁️ Salvar na nuvem</button>
+<button id="btnLink">🔗 Copiar link do Quest</button>
 <button id="btnAlbumAnt">◀ Álbum</button>
 <button id="btnAlbumProx">Álbum ▶</button>
 <button id="btnPorta">🚪 Entrar no ensaio</button>
 </div>
+<div id="status"></div>
 <input id="inFotos" type="file" accept="image/*" multiple hidden>
 <input id="inVideos" type="file" accept="video/*" multiple hidden>
+<input id="inFotoCasal" type="file" accept="image/*" hidden>
+<input id="inMusica" type="file" accept="audio/*" hidden>
 </div>
 <div id="credito">Desenvolvido por Claudinho Maceió</div>
 <script>
@@ -51,7 +68,7 @@ if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch
 import * as THREE from "three";
 const canvas=document.getElementById("c");
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
 renderer.setSize(innerWidth,innerHeight);
 renderer.xr.enabled=true;
 const scene=new THREE.Scene();
@@ -83,7 +100,7 @@ function videoExemplo(nome,cor){
 let videos=[videoExemplo("Vídeo do ensaio","#2c7a9a"),videoExemplo("Vídeo da festa","#9a2c6a")];
 const sala=new THREE.Group();scene.add(sala);
 const matParede=new THREE.MeshStandardMaterial({color:0x2a2130,roughness:.95});
-const matChao=new THREE.MeshStandardMaterial({color:0x4a3421,roughness:.8});
+const matChao=new THREE.MeshStandardMaterial({color:0x5a3d24,roughness:.32,metalness:.18});
 const matOuro=new THREE.MeshStandardMaterial({color:0xc9a227,metalness:.75,roughness:.35});
 function caixa(w,h,d,mat,x,y,z,grupo){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);(grupo||sala).add(m);return m;}
 const chao=new THREE.Mesh(new THREE.PlaneGeometry(13,11),matChao);chao.rotation.x=-Math.PI/2;sala.add(chao);
@@ -92,6 +109,19 @@ caixa(13,4.2,.2,matParede,0,2.1,-5.1);caixa(13,4.2,.2,matParede,0,2.1,5.6);
 caixa(.2,4.2,11,matParede,-6.5,2.1,0);caixa(.2,4.2,11,matParede,6.5,2.1,0);
 const tapete=new THREE.Mesh(new THREE.CircleGeometry(2.5,48),new THREE.MeshStandardMaterial({color:0x6a1f3a,roughness:1}));
 tapete.rotation.x=-Math.PI/2;tapete.position.set(0,.01,.4);sala.add(tapete);
+// acabamento bonito: filetes dourados, lustre e arandelas (leve pro Quest)
+[[-4.98,0],[5.48,0]].forEach(p=>{caixa(12.6,.09,.06,matOuro,0,3.55,p[0]);caixa(12.6,.09,.06,matOuro,0,.55,p[0]);});
+[-6.38,6.38].forEach(x=>{caixa(.06,.09,10.6,matOuro,x,3.55,0);caixa(.06,.09,10.6,matOuro,x,.55,0);});
+const bolinhasLustre=[],arandelas=[];
+const lustre=new THREE.Group();lustre.position.set(0,3.55,.4);sala.add(lustre);
+const haste=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.65,8),matOuro);haste.position.y=.32;lustre.add(haste);
+const aro=new THREE.Mesh(new THREE.TorusGeometry(.85,.045,10,40),matOuro);aro.rotation.x=Math.PI/2;lustre.add(aro);
+for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const bolinha=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true}));bolinhasLustre.push(bolinha);
+ bolinha.position.set(Math.cos(a)*.85,.08,Math.sin(a)*.85);lustre.add(bolinha);}
+const luzLustre=new THREE.PointLight(0xffd98a,30,16,1.7);luzLustre.position.set(0,3.3,.4);sala.add(luzLustre);
+[[-6.3,-3.6],[-6.3,3.2],[6.3,-3.6],[6.3,3.2]].forEach(p=>{
+ const ar=new THREE.Mesh(new THREE.SphereGeometry(.13,14,12),new THREE.MeshBasicMaterial({color:0xffdf9e,transparent:true}));arandelas.push(ar);
+ ar.position.set(p[0],3.0,p[1]);sala.add(ar);});
 const interativos=[];
 function quadro(tex,w,h){
  const grp=new THREE.Group();
@@ -100,11 +130,15 @@ function quadro(tex,w,h){
  grp.userData.img=img;return grp;
 }
 const quadrosFoto=[],quadrosVideo=[];
-[[-4.4,2.2,-4.95,0],[-2.2,2.2,-4.95,0],[2.2,2.2,-4.95,0],[4.4,2.2,-4.95,0],
- [-6.35,2.2,-2,Math.PI/2],[-6.35,2.2,1.4,Math.PI/2],[6.35,2.2,-2,-Math.PI/2],[6.35,2.2,1.4,-Math.PI/2]
+[[-4.7,2.2,-4.95,0],[-2.75,2.2,-4.95,0],[2.75,2.2,-4.95,0],[4.7,2.2,-4.95,0],
+ [-6.35,2.2,-3.4,Math.PI/2],[-6.35,2.2,2.6,Math.PI/2],[6.35,2.2,-3.4,-Math.PI/2],[6.35,2.2,-.6,-Math.PI/2]
 ].forEach((p,i)=>{const q=quadro(fotos[i%fotos.length],1.25,1.56);q.position.set(p[0],p[1],p[2]);q.rotation.y=p[3];sala.add(q);quadrosFoto.push(q);});
-[[-3.3,2.15,-4.95],[3.3,2.15,-4.95]].forEach((p,i)=>{
- const q=quadro(videos[i%videos.length],1.05,1.32);q.position.set(p[0],p[1],p[2]);sala.add(q);quadrosVideo.push(q);
+// foto GRANDE do casal em destaque no centro da parede principal
+const quadroCasal=quadro(fotos[0],1.85,2.3);quadroCasal.position.set(0,2.1,-4.95);sala.add(quadroCasal);
+caixa(2.15,.1,.1,matOuro,0,3.42,-4.92);caixa(2.15,.1,.1,matOuro,0,.78,-4.92);
+// videos em quadros grandes nas paredes laterais
+[[-6.35,2.15,-.4,Math.PI/2],[6.35,2.15,1.9,-Math.PI/2]].forEach((p,i)=>{
+ const q=quadro(videos[i%videos.length],1.5,1.88);q.position.set(p[0],p[1],p[2]);q.rotation.y=p[3];sala.add(q);quadrosVideo.push(q);
  const selo=new THREE.Mesh(new THREE.CircleGeometry(.16,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9}));
  selo.position.set(0,0,.06);q.add(selo);
  const tri=new THREE.Mesh(new THREE.ConeGeometry(.09,.18,3),new THREE.MeshBasicMaterial({color:0x8e2c5a}));
@@ -116,7 +150,15 @@ function textoSprite(txt,cor,tam){
  g.fillText(txt,512,120);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
  return new THREE.Mesh(new THREE.PlaneGeometry(tam||3.4,(tam||3.4)*192/1024),new THREE.MeshBasicMaterial({map:t,transparent:true}));
 }
-const tituloSala=textoSprite("Galeria do Evento","#f3d27a",4.4);tituloSala.position.set(0,3.75,-4.9);sala.add(tituloSala);
+const tituloSala=textoSprite("Galeria do Evento","#f3d27a",5.2);tituloSala.position.set(0,3.82,-4.9);sala.add(tituloSala);
+function mudarTitulo(txt){
+ const cv=document.createElement("canvas");cv.width=1024;cv.height=192;const g=cv.getContext("2d");
+ g.font="bold 76px Georgia";g.textAlign="center";g.shadowColor="#000";g.shadowBlur=18;g.fillStyle="#f3d27a";
+ g.fillText((txt||"Galeria do Evento").slice(0,34),512,120);
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+ tituloSala.material.map=t;tituloSala.material.needsUpdate=true;
+ document.getElementById("inTitulo").value=txt||"";
+}
 function fazerPorta(rotulo){
  const grp=new THREE.Group();
  caixa(1.5,2.9,.14,matOuro,0,1.45,0,grp);
@@ -125,27 +167,133 @@ function fazerPorta(rotulo){
  const t=textoSprite(rotulo,"#fff3cf",2.5);t.position.set(0,3.25,.1);grp.add(t);
  return grp;
 }
-const porta=fazerPorta("🚪 Entrar no ensaio");porta.position.set(0,0,-4.9);sala.add(porta);
+const porta=fazerPorta("🚪 Entrar no ensaio");porta.position.set(6.35,0,4.3);porta.rotation.y=-Math.PI/2;sala.add(porta);
 porta.userData.luz.userData.acao="entrar";interativos.push(porta.userData.luz);
 const albumGrp=new THREE.Group();albumGrp.position.set(0,0,.4);sala.add(albumGrp);
 const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,1.0,24),new THREE.MeshStandardMaterial({color:0x3a2a1c,roughness:.7}));
 pedestal.position.y=.5;albumGrp.add(pedestal);
 const livro=new THREE.Group();livro.position.y=1.12;livro.rotation.x=-.5;albumGrp.add(livro);
-caixa(1.7,.07,1.15,new THREE.MeshStandardMaterial({color:0x5a1f3a,roughness:.6}),0,-.045,0,livro);
-const pagEsq=new THREE.Mesh(new THREE.PlaneGeometry(.8,1.05),new THREE.MeshBasicMaterial({map:fotos[0]}));
-pagEsq.rotation.x=-Math.PI/2;pagEsq.position.set(-.41,0,0);livro.add(pagEsq);
-const pagDir=new THREE.Mesh(new THREE.PlaneGeometry(.8,1.05),new THREE.MeshBasicMaterial({map:fotos[1]}));
-pagDir.rotation.x=-Math.PI/2;pagDir.position.set(.41,0,0);livro.add(pagDir);
-pagEsq.userData.acao="albumAnt";pagDir.userData.acao="albumProx";interativos.push(pagEsq,pagDir);
-const rotAlbum=textoSprite("📖 Álbum do evento","#f3d27a",2.2);rotAlbum.position.set(0,2.05,.4);sala.add(rotAlbum);
-let pagina=0,virando=0;
-function mostrarPagina(){
- const total=Math.max(1,Math.ceil(fotos.length/2));pagina=((pagina%total)+total)%total;
- pagEsq.material.map=fotos[(pagina*2)%fotos.length];
- pagDir.material.map=fotos[(pagina*2+1)%fotos.length];
- pagEsq.material.needsUpdate=pagDir.material.needsUpdate=true;
+function texturaCouro(){
+ const cv=document.createElement("canvas");cv.width=1024;cv.height=680;const g=cv.getContext("2d");
+ const gr=g.createRadialGradient(512,340,80,512,340,720);gr.addColorStop(0,"#6a2a3a");gr.addColorStop(1,"#38121f");
+ g.fillStyle=gr;g.fillRect(0,0,1024,680);
+ for(let i=0;i<2600;i++){g.fillStyle="rgba(0,0,0,"+(Math.random()*.16)+")";g.fillRect(Math.random()*1024,Math.random()*680,2,2);}
+ g.strokeStyle="#d4af37";g.lineWidth=7;g.strokeRect(34,34,956,612);
+ g.lineWidth=2.5;g.strokeRect(58,58,908,564);
+ g.fillStyle="#f3d27a";g.textAlign="center";g.font="64px Georgia";g.fillText("✦  Álbum  ✦",512,120);
+ g.font="italic 40px Georgia";g.fillText("das nossas lembranças",512,628);
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
-function virar(dir){pagina+=dir;virando=dir;mostrarPagina();}
+function texturaPapel(){
+ const cv=document.createElement("canvas");cv.width=512;cv.height=672;const g=cv.getContext("2d");
+ const gr=g.createRadialGradient(256,336,60,256,336,520);gr.addColorStop(0,"#f7ecd2");gr.addColorStop(1,"#e3cf9f");
+ g.fillStyle=gr;g.fillRect(0,0,512,672);
+ for(let i=0;i<900;i++){g.fillStyle="rgba(140,105,55,"+(Math.random()*.14)+")";g.fillRect(Math.random()*512,Math.random()*672,2,2);}
+ g.strokeStyle="rgba(160,120,60,.55)";g.lineWidth=3;g.strokeRect(18,18,476,636);
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const texPapel=texturaPapel();
+const capa=new THREE.Mesh(new THREE.BoxGeometry(1.86,.07,1.28),
+ [new THREE.MeshStandardMaterial({color:0x38121f}),new THREE.MeshStandardMaterial({color:0x38121f}),
+  new THREE.MeshStandardMaterial({map:texturaCouro(),roughness:.65}),new THREE.MeshStandardMaterial({color:0x38121f}),
+  new THREE.MeshStandardMaterial({color:0x38121f}),new THREE.MeshStandardMaterial({color:0x38121f})]);
+capa.position.y=-.05;livro.add(capa);
+const lombada=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,1.24,12),new THREE.MeshStandardMaterial({color:0x4a1a28,roughness:.6}));
+lombada.rotation.x=Math.PI/2;lombada.position.y=-.01;livro.add(lombada);
+function fazerPagina(tex){
+ const grp=new THREE.Group();
+ const papel=new THREE.Mesh(new THREE.PlaneGeometry(.84,1.12),new THREE.MeshStandardMaterial({map:texPapel,roughness:.9}));
+ papel.rotation.x=-Math.PI/2;grp.add(papel);
+ const foto=new THREE.Mesh(new THREE.PlaneGeometry(.68,.9),new THREE.MeshBasicMaterial({map:tex}));
+ foto.rotation.x=-Math.PI/2;foto.position.y=.006;grp.add(foto);
+ grp.userData.foto=foto;grp.userData.papel=papel;return grp;
+}
+const pagEsq=fazerPagina(fotos[0]);pagEsq.position.set(-.43,0,0);livro.add(pagEsq);
+const pagDir=fazerPagina(fotos[1]);pagDir.position.set(.43,0,0);livro.add(pagDir);
+// folha que vira: pivo na lombada, frente = pagina atual, verso = proxima
+const pivoFolha=new THREE.Group();pivoFolha.position.set(0,.012,0);pivoFolha.visible=false;livro.add(pivoFolha);
+const folhaFrente=fazerPagina(fotos[1]);folhaFrente.position.x=.43;pivoFolha.add(folhaFrente);
+const folhaVerso=fazerPagina(fotos[2]);folhaVerso.position.x=.43;folhaVerso.rotation.z=Math.PI;folhaVerso.position.y=-.012;pivoFolha.add(folhaVerso);
+pagEsq.userData.papel.userData.acao="albumAnt";pagDir.userData.papel.userData.acao="albumProx";
+pagEsq.userData.foto.userData.acao="albumAnt";pagDir.userData.foto.userData.acao="albumProx";
+interativos.push(pagEsq.userData.papel,pagDir.userData.papel,pagEsq.userData.foto,pagDir.userData.foto);
+const rotAlbum=textoSprite("📖 Álbum do evento","#f3d27a",2.2);rotAlbum.position.set(0,2.05,.4);sala.add(rotAlbum);
+let pagina=0;
+function totalPaginas(){return Math.max(1,Math.ceil(fotos.length/2));}
+function mostrarPagina(){
+ pagina=((pagina%totalPaginas())+totalPaginas())%totalPaginas();
+ pagEsq.userData.foto.material.map=fotos[(pagina*2)%fotos.length];
+ pagDir.userData.foto.material.map=fotos[(pagina*2+1)%fotos.length];
+ pagEsq.userData.foto.material.needsUpdate=pagDir.userData.foto.material.needsUpdate=true;
+}
+// som de folha virando, gerado no aparelho (sem arquivo externo)
+let audioCtx=null;
+function somFolha(){
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  const dur=.45,buf=audioCtx.createBuffer(1,audioCtx.sampleRate*dur,audioCtx.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length);
+  const fonte=audioCtx.createBufferSource();fonte.buffer=buf;
+  const filtro=audioCtx.createBiquadFilter();filtro.type="bandpass";filtro.Q.value=.8;
+  filtro.frequency.setValueAtTime(900,audioCtx.currentTime);
+  filtro.frequency.exponentialRampToValueAtTime(2600,audioCtx.currentTime+dur*.6);
+  filtro.frequency.exponentialRampToValueAtTime(700,audioCtx.currentTime+dur);
+  const ganho=audioCtx.createGain();ganho.gain.setValueAtTime(.0001,audioCtx.currentTime);
+  ganho.gain.exponentialRampToValueAtTime(.5,audioCtx.currentTime+.08);
+  ganho.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+dur);
+  fonte.connect(filtro);filtro.connect(ganho);ganho.connect(audioCtx.destination);fonte.start();
+ }catch(e){}
+}
+// virar a folha arrastando (dedo no celular, controle no Quest); toque no lado = reserva
+let folha=null; // {dir, angulo, alvo, arrastando, ctrl}
+function comecarFolha(dir){
+ if(folha)return false;
+ const prox=((pagina+dir)%totalPaginas()+totalPaginas())%totalPaginas();
+ if(dir>0){
+  folhaFrente.userData.foto.material.map=fotos[(pagina*2+1)%fotos.length];
+  folhaVerso.userData.foto.material.map=fotos[(prox*2)%fotos.length];
+  folhaFrente.position.x=.43;folhaVerso.position.x=.43;folhaVerso.rotation.z=Math.PI;
+  pagDir.visible=false;
+ }else{
+  folhaFrente.userData.foto.material.map=fotos[(pagina*2)%fotos.length];
+  folhaVerso.userData.foto.material.map=fotos[(prox*2+1)%fotos.length];
+  folhaFrente.position.x=-.43;folhaVerso.position.x=-.43;folhaVerso.rotation.z=Math.PI;
+  pagEsq.visible=false;
+ }
+ folhaFrente.userData.foto.material.needsUpdate=folhaVerso.userData.foto.material.needsUpdate=true;
+ pivoFolha.rotation.z=0;pivoFolha.visible=true;
+ folha={dir:dir,angulo:0,alvo:null,arrastando:false,ctrl:null};
+ somFolha();return true;
+}
+function soltarFolha(){
+ if(!folha)return;
+ folha.arrastando=false;folha.ctrl=null;
+ folha.alvo=(folha.angulo>Math.PI*.42)?Math.PI:0;
+}
+function terminarFolha(){
+ if(!folha)return;
+ if(folha.alvo===Math.PI)pagina+=folha.dir;
+ folha=null;pivoFolha.visible=false;pivoFolha.rotation.z=0;
+ pagEsq.visible=pagDir.visible=true;mostrarPagina();
+}
+function virar(dir){if(comecarFolha(dir)){folha.alvo=Math.PI;}}
+function atualizarFolha(dt){
+ if(!folha)return;
+ if(folha.arrastando&&folha.ctrl){
+  // a folha segue a mao/controle: posicao x do controle em relacao ao album
+  const pos=new THREE.Vector3();folha.ctrl.getWorldPosition(pos);
+  const centro=new THREE.Vector3();albumGrp.getWorldPosition(centro);
+  const dx=(pos.x-centro.x)*(folha.dir>0?-1:1);
+  folha.angulo=Math.max(0,Math.min(Math.PI,(dx+.25)/.7*Math.PI));
+ }
+ if(folha.alvo!==null&&!folha.arrastando){
+  const passo=dt*4.2, dif=folha.alvo-folha.angulo;
+  folha.angulo+=Math.sign(dif)*Math.min(Math.abs(dif),passo);
+  if(Math.abs(folha.alvo-folha.angulo)<.01){folha.angulo=folha.alvo;terminarFolha();return;}
+ }
+ pivoFolha.rotation.z=folha.dir*folha.angulo;
+}
 const praia=new THREE.Group();praia.visible=false;scene.add(praia);
 (function(){
  const cv=document.createElement("canvas");cv.width=2048;cv.height=1024;const g=cv.getContext("2d");
@@ -177,10 +325,16 @@ const portaVolta=fazerPorta("🚪 Voltar pra galeria");portaVolta.position.set(2
 portaVolta.userData.luz.userData.acao="voltar";interativos.push(portaVolta.userData.luz);
 let naPraia=false;
 const btnPorta=document.getElementById("btnPorta");
+let trocandoCena=false;
 function irPraia(v){
- naPraia=v;sala.visible=!v;praia.visible=v;
- btnPorta.textContent=v?"🚪 Voltar pra galeria":"🚪 Entrar no ensaio";
- aviso(v?"Você entrou no ensaio 🌅 Toque na porta pra voltar.":"De volta à galeria ✨");
+ if(trocandoCena)return;trocandoCena=true;
+ claraoMagico(()=>{
+  naPraia=v;sala.visible=!v;praia.visible=v;
+  btnPorta.textContent=v?"🚪 Voltar pra galeria":"🚪 Entrar no ensaio";
+  aviso(v?"Você entrou no ensaio 🌅 Toque na porta pra voltar.":"De volta à galeria ✨");
+  if(!v)iniciarEntrada();
+  trocandoCena=false;
+ });
 }
 btnPorta.onclick=()=>irPraia(!naPraia);
 document.getElementById("btnAlbumAnt").onclick=()=>virar(-1);
@@ -188,25 +342,174 @@ document.getElementById("btnAlbumProx").onclick=()=>virar(1);
 const inFotos=document.getElementById("inFotos"),inVideos=document.getElementById("inVideos");
 document.getElementById("btnFotos").onclick=()=>inFotos.click();
 document.getElementById("btnVideos").onclick=()=>inVideos.click();
+const inFotoCasal=document.getElementById("inFotoCasal"),inMusica=document.getElementById("inMusica");
+document.getElementById("btnFotoCasal").onclick=()=>inFotoCasal.click();
+document.getElementById("btnMusica").onclick=()=>{
+ if(musicaUrl&&!musicaEl.paused){musicaEl.pause();aviso("Música pausada 🎵");return;}
+ if(musicaUrl){musicaEl.play().catch(()=>{});aviso("Tocando a música de fundo 🎵");return;}
+ inMusica.click();
+};
+inFotoCasal.onchange=()=>{
+ const f=inFotoCasal.files[0];if(!f)return;pendFotoCasal=f;
+ aplicarFotoCasal(URL.createObjectURL(f));
+ status("Foto grande do casal na sala 💑 Toque em Salvar na nuvem pra aparecer no Quest ☁️");
+ aviso("Foto do casal no quadro grande 💑 Salve na nuvem!");
+};
+inMusica.onchange=()=>{
+ const f=inMusica.files[0];if(!f)return;pendMusica=f;
+ aplicarMusica(URL.createObjectURL(f),true);
+ status("Música de fundo tocando 🎵 Toque em Salvar na nuvem pra tocar no Quest também ☁️");
+ aviso("Música de fundo tocando 🎵 Salve na nuvem!");
+};
+// ---- nuvem (Supabase do Claudinho): celular configura, Quest abre o mesmo código ----
+const SB_URL="https://pxgseazqbdsiqinrosio.supabase.co";
+const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+const SB_H={"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY};
+const statusEl=document.getElementById("status");
+function status(t){statusEl.textContent=t;}
+let fotosUrls=[],videosUrls=[],pendFotos=[],pendVideos=[],fotoCasalUrl="",musicaUrl="",pendFotoCasal=null,pendMusica=null;
+function codigoAtual(){return document.getElementById("inCodigo").value.trim().toLowerCase().replace(/[^a-z0-9-_]/g,"-").replace(/^-+|-+$/g,"");}
+function aplicarFotos(urls){
+ if(!urls.length)return;
+ fotos=urls.map(u=>{const t=new THREE.TextureLoader().load(u);t.colorSpace=THREE.SRGBColorSpace;return t;});
+ quadrosFoto.forEach((q,i)=>{q.userData.img.material.map=fotos[i%fotos.length];q.userData.img.material.needsUpdate=true;});
+ pagina=0;mostrarPagina();
+}
+function aplicarFotoCasal(url){
+ if(!url)return;fotoCasalUrl=url;
+ const t=new THREE.TextureLoader().load(url);t.colorSpace=THREE.SRGBColorSpace;
+ quadroCasal.userData.img.material.map=t;quadroCasal.userData.img.material.needsUpdate=true;
+}
+const musicaEl=new Audio();musicaEl.crossOrigin="anonymous";musicaEl.loop=true;musicaEl.volume=.32;musicaEl.preload="auto";
+function aplicarMusica(url,tocar){
+ if(!url)return;musicaUrl=url;
+ if(musicaEl.src!==url)musicaEl.src=url;
+ if(tocar)musicaEl.play().catch(()=>{});
+}
+function aplicarVideos(urls){
+ if(!urls.length)return;
+ videos=urls.map(u=>{const v=document.createElement("video");v.src=u;v.loop=true;v.muted=true;v.playsInline=true;v.crossOrigin="anonymous";v.play().catch(()=>{});
+  const t=new THREE.VideoTexture(v);t.colorSpace=THREE.SRGBColorSpace;return t;});
+ quadrosVideo.forEach((q,i)=>{q.userData.img.material.map=videos[i%videos.length];q.userData.img.material.needsUpdate=true;});
+}
+async function abrirCodigo(silencioso){
+ const cod=codigoAtual();if(!cod){if(!silencioso)aviso("Digite o código do evento primeiro 📂");return;}
+ status("Abrindo a galeria "+cod+"…");
+ try{
+  const r=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+encodeURIComponent(cod)+"&select=*",{headers:SB_H});
+  if(!r.ok)throw new Error(r.status);
+  const rows=await r.json();
+  if(!rows.length){status("Código novo: adicione as fotos e salve na nuvem ☁️");if(!silencioso)aviso("Código novo! Adicione fotos e salve ☁️");return;}
+  const ev=rows[0];fotosUrls=ev.fotos||[];videosUrls=ev.videos||[];
+  mudarTitulo(ev.titulo||"Galeria do Evento");aplicarFotos(fotosUrls);aplicarVideos(videosUrls);
+  aplicarFotoCasal(ev.foto_casal||"");aplicarMusica(ev.musica||"",false);
+  status("Galeria aberta: "+fotosUrls.length+" foto(s) e "+videosUrls.length+" vídeo(s) ✨");
+  if(!silencioso)aviso("Galeria do evento aberta ✨");
+ }catch(e){
+  const local=localStorage.getItem("galeria-virtual-"+cod);
+  if(local){try{const ev=JSON.parse(local);mudarTitulo(ev.titulo||"");aplicarFotos(ev.fotos||[]);aplicarVideos(ev.videos||[]);
+   aplicarFotoCasal(ev.foto_casal||"");aplicarMusica(ev.musica||"",false);
+   status("Sem nuvem agora: mostrando o que ficou salvo neste aparelho.");return;}catch(_){}}
+  status("Não consegui falar com a nuvem. Confira a internet (e se o SQL da galeria já rodou).");
+ }
+}
+function comprimirFoto(file){
+ return new Promise(res=>{
+  const img=new Image();img.onload=()=>{
+   const max=1600,esc=Math.min(1,max/Math.max(img.width,img.height));
+   const cv=document.createElement("canvas");cv.width=Math.round(img.width*esc);cv.height=Math.round(img.height*esc);
+   cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+   cv.toBlob(b=>res(b||file),"image/jpeg",.85);
+  };img.onerror=()=>res(file);img.src=URL.createObjectURL(file);
+ });
+}
+async function subirArquivo(cod,file,pasta){
+ const nome=pasta+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+ const caminho=cod+"/"+nome;
+ const r=await fetch(SB_URL+"/storage/v1/object/galeria-virtual/"+caminho,{
+  method:"POST",headers:{...SB_H,"Content-Type":file.type||"application/octet-stream","x-upsert":"true"},body:file});
+ if(!r.ok)throw new Error("upload "+r.status);
+ return SB_URL+"/storage/v1/object/public/galeria-virtual/"+caminho;
+}
+async function salvarNuvem(){
+ const cod=codigoAtual();if(!cod){aviso("Digite o código do evento primeiro ☁️");return;}
+ const titulo=document.getElementById("inTitulo").value.trim()||"Galeria do Evento";
+ try{
+  status("Salvando na nuvem… não feche a tela.");
+  for(const f of pendFotos){const leve=await comprimirFoto(f);fotosUrls.push(await subirArquivo(cod,new File([leve],f.name.replace(/\.[^.]+$/,".jpg"),{type:"image/jpeg"}),"fotos"));}
+  for(const f of pendVideos){videosUrls.push(await subirArquivo(cod,f,"videos"));}
+  if(pendFotoCasal){const leve=await comprimirFoto(pendFotoCasal);
+   fotoCasalUrl=await subirArquivo(cod,new File([leve],"casal.jpg",{type:"image/jpeg"}),"casal");pendFotoCasal=null;}
+  if(pendMusica){musicaUrl=await subirArquivo(cod,pendMusica,"musica");pendMusica=null;}
+  pendFotos=[];pendVideos=[];
+  const r=await fetch(SB_URL+"/rest/v1/galeria_eventos",{method:"POST",
+   headers:{...SB_H,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
+   body:JSON.stringify({codigo:cod,titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,atualizado_em:new Date().toISOString()})});
+  if(!r.ok)throw new Error("salvar "+r.status);
+  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl}));
+  mudarTitulo(titulo);
+  status("Salvo na nuvem ☁️ No Quest, abra o link com o código "+cod+" e entre no VR.");
+  aviso("Salvo na nuvem ☁️✨");
+ }catch(e){
+  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl}));
+  status("Não subiu pra nuvem agora (internet ou SQL pendente). Ficou guardado neste aparelho; tente salvar de novo.");
+  aviso("Não subiu agora. Tente de novo ☁️");
+ }
+}
+document.getElementById("btnAbrir").onclick=()=>abrirCodigo(false);
+document.getElementById("btnSalvar").onclick=salvarNuvem;
+document.getElementById("btnLink").onclick=async()=>{
+ const cod=codigoAtual();const link=location.origin+location.pathname+(cod?"?evento="+encodeURIComponent(cod):"");
+ try{await navigator.clipboard.writeText(link);aviso("Link copiado! Abra ele no navegador do Quest 🔗");}
+ catch(e){status("Link do Quest: "+link);}
+};
 inFotos.onchange=()=>{
  const arqs=[...inFotos.files];if(!arqs.length)return;
- fotos=arqs.map(f=>{const t=new THREE.TextureLoader().load(URL.createObjectURL(f));t.colorSpace=THREE.SRGBColorSpace;return t;});
- quadrosFoto.forEach((q,i)=>{q.userData.img.material.map=fotos[i%fotos.length];q.userData.img.material.needsUpdate=true;});
- pagina=0;mostrarPagina();aviso("Fotos trocadas! "+arqs.length+" foto(s) nos quadros e no álbum 🖼️");
+ pendFotos=pendFotos.concat(arqs);
+ aplicarFotos(arqs.map(f=>URL.createObjectURL(f)));
+ status(arqs.length+" foto(s) do álbum adicionada(s) aqui. Toque em Salvar na nuvem pra aparecer no Quest ☁️");
+ aviso("Fotos no álbum e nos quadros 📖 Salve na nuvem!");
 };
 inVideos.onchange=()=>{
  const arqs=[...inVideos.files];if(!arqs.length)return;
- videos=arqs.map(f=>{const v=document.createElement("video");v.src=URL.createObjectURL(f);v.loop=true;v.muted=true;v.playsInline=true;v.play().catch(()=>{});
-  const t=new THREE.VideoTexture(v);t.colorSpace=THREE.SRGBColorSpace;return t;});
- quadrosVideo.forEach((q,i)=>{q.userData.img.material.map=videos[i%videos.length];q.userData.img.material.needsUpdate=true;});
- aviso("Vídeos trocados! "+arqs.length+" vídeo(s) tocando nos quadros 🎥");
+ pendVideos=pendVideos.concat(arqs);
+ aplicarVideos(arqs.map(f=>URL.createObjectURL(f)));
+ status(arqs.length+" vídeo(s) adicionado(s) aqui. Toque em Salvar na nuvem pra aparecer no Quest ☁️");
+ aviso("Vídeos tocando nos quadros 🎥 Salve na nuvem!");
 };
-let yaw=0,pitch=0,arrastando=false,px=0,py=0,mexeu=0;
-canvas.addEventListener("pointerdown",e=>{arrastando=true;mexeu=0;px=e.clientX;py=e.clientY;});
+(function(){
+ const cod=new URLSearchParams(location.search).get("evento");
+ if(cod){document.getElementById("inCodigo").value=cod;abrirCodigo(true);}
+})();
+let yaw=0,pitch=0,arrastando=false,px=0,py=0,mexeu=0,folhaDedo=null;
+canvas.addEventListener("pointerdown",e=>{
+ if(musicaUrl&&musicaEl.paused)musicaEl.play().catch(()=>{});
+ arrastando=true;mexeu=0;px=e.clientX;py=e.clientY;
+ if(!renderer.xr.isPresenting&&!naPraia){
+  const v=new THREE.Vector2((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);
+  ray.setFromCamera(v,camera);
+  const hits=ray.intersectObjects(interativos.filter(visivel),false);
+  const a=hits.length?hits[0].object.userData.acao:null;
+  if(a==="albumProx"||a==="albumAnt"){
+   if(comecarFolha(a==="albumProx"?1:-1)){folha.arrastando=true;folhaDedo={x:e.clientX};}
+  }
+ }
+});
 addEventListener("pointermove",e=>{if(!arrastando||renderer.xr.isPresenting)return;
  const dx=e.clientX-px,dy=e.clientY-py;mexeu+=Math.abs(dx)+Math.abs(dy);px=e.clientX;py=e.clientY;
+ if(folhaDedo&&folha){
+  const arrasto=(e.clientX-folhaDedo.x)*(folha.dir>0?-1:1);
+  folha.angulo=Math.max(0,Math.min(Math.PI,arrasto/230*Math.PI));
+  return;
+ }
  yaw-=dx*.004;pitch=Math.max(-1.1,Math.min(1.1,pitch-dy*.004));});
-addEventListener("pointerup",e=>{arrastando=false;if(mexeu<8&&!renderer.xr.isPresenting)tocar(e.clientX,e.clientY);});
+addEventListener("pointerup",e=>{
+ arrastando=false;
+ if(folhaDedo){folhaDedo=null;
+  if(folha&&folha.angulo<.06){folha.alvo=Math.PI;folha.arrastando=false;} // toque simples vira a pagina
+  else soltarFolha();
+  return;}
+ if(mexeu<8&&!renderer.xr.isPresenting)tocar(e.clientX,e.clientY);});
 const ray=new THREE.Raycaster();
 function visivel(o){let p=o;while(p){if(!p.visible)return false;p=p.parent;}return true;}
 function agir(obj){
@@ -225,11 +528,22 @@ for(let i=0;i<2;i++){
  const linha=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-6)]),
   new THREE.LineBasicMaterial({color:0xf3d27a}));ctrl.add(linha);
  ctrl.addEventListener("selectstart",()=>{
+  if(musicaUrl&&musicaEl.paused)musicaEl.play().catch(()=>{});
   const m=new THREE.Matrix4().identity().extractRotation(ctrl.matrixWorld);
   ray.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
   ray.ray.direction.set(0,0,-1).applyMatrix4(m);
   const hits=ray.intersectObjects(interativos.filter(visivel),false);
-  if(hits.length)agir(hits[0].object);
+  if(!hits.length)return;
+  const a=hits[0].object.userData.acao;
+  if(a==="albumProx"||a==="albumAnt"){
+   if(comecarFolha(a==="albumProx"?1:-1)){folha.arrastando=true;folha.ctrl=ctrl;}
+  }else agir(hits[0].object);
+ });
+ ctrl.addEventListener("selectend",()=>{
+  if(folha&&folha.ctrl===ctrl){
+   if(folha.angulo<.06){folha.alvo=Math.PI;folha.arrastando=false;folha.ctrl=null;}
+   else soltarFolha();
+  }
  });
 }
 document.getElementById("btnVR").onclick=async()=>{
@@ -238,19 +552,215 @@ document.getElementById("btnVR").onclick=async()=>{
   const ok=await navigator.xr.isSessionSupported("immersive-vr");
   if(!ok){aviso("VR não liberado neste aparelho. Teste arrastando na tela, ou abra no Quest 🥽");return;}
   const sessao=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor","bounded-floor"]});
-  await renderer.xr.setSession(sessao);
+  await renderer.xr.setSession(sessao);iniciarEntrada();
+  if(musicaUrl)musicaEl.play().catch(()=>{});
  }catch(e){aviso("Não consegui abrir o VR agora. Tente de novo no navegador do Quest.");}
 };
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-const relogio=new THREE.Clock();
+
+// ============ v4 SURREAL: entrada magica, poeira de luz, fotos vivas, portal ============
+const claraoEl=document.getElementById("clarao");
+const esferaClarao=new THREE.Mesh(new THREE.SphereGeometry(1.4,20,14),
+ new THREE.MeshBasicMaterial({color:0xfff3cf,transparent:true,opacity:0,side:THREE.BackSide,depthWrite:false}));
+esferaClarao.position.set(0,1.6,0);rig.add(esferaClarao);
+let claraoAlvo=0;
+function claraoMagico(noMeio){
+ claraoAlvo=1;claraoEl.style.opacity=.92;
+ setTimeout(()=>{if(noMeio)noMeio();claraoAlvo=0;claraoEl.style.opacity=0;},400);
+}
+// sprite macio pras particulas
+function spriteLuz(){
+ const cv=document.createElement("canvas");cv.width=cv.height=64;const g=cv.getContext("2d");
+ const gr=g.createRadialGradient(32,32,2,32,32,30);
+ gr.addColorStop(0,"rgba(255,246,210,1)");gr.addColorStop(.4,"rgba(243,210,122,.75)");gr.addColorStop(1,"rgba(243,210,122,0)");
+ g.fillStyle=gr;g.fillRect(0,0,64,64);
+ const t=new THREE.CanvasTexture(cv);return t;
+}
+const texLuz=spriteLuz();
+function nuvemPontos(qtd,cor,tamanho,area){
+ const pos=new Float32Array(qtd*3);
+ for(let i=0;i<qtd;i++){pos[i*3]=(Math.random()-.5)*area[0];pos[i*3+1]=Math.random()*area[1]+.25;pos[i*3+2]=(Math.random()-.5)*area[2];}
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+ const mat=new THREE.PointsMaterial({color:cor,size:tamanho,map:texLuz,transparent:true,opacity:.85,
+  blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true});
+ const pts=new THREE.Points(geo,mat);pts.userData.base=pos.slice();return pts;
+}
+// poeira de luz dourada flutuando na sala
+const poeira=nuvemPontos(320,0xf3d27a,.055,[11.5,3.7,9.5]);sala.add(poeira);
+// teto de estrelas discretas
+const estrelas=nuvemPontos(180,0xfff6d8,.045,[12,0,10]);estrelas.position.y=4.12;sala.add(estrelas);
+// raios de luz suaves descendo do lustre
+const raios=[];
+for(let i=0;i<5;i++){
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(1.15,3.1,20,1,true),
+  new THREE.MeshBasicMaterial({color:0xffdf9e,transparent:true,opacity:.045,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+ cone.position.set(0,1.95,.4);cone.rotation.z=(i-2)*.16;cone.rotation.x=(i%2? .1:-.1);
+ sala.add(cone);raios.push(cone);
+}
+// chao com reflexo suave: brilho espelhado do lustre e do album
+function brilhoChao(x,z,rx,rz,op){
+ const m=new THREE.Mesh(new THREE.CircleGeometry(1,36),
+  new THREE.MeshBasicMaterial({map:texLuz,color:0xf3d27a,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false}));
+ m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);m.scale.set(rx,rz,1);sala.add(m);return m;
+}
+const reflexoLustre=brilhoChao(0,.4,2.6,2.6,.30);
+brilhoChao(0,-4.2,2.2,.8,.16);brilhoChao(-5.6,-.4,.8,2,.13);brilhoChao(5.6,1.9,.8,2,.13);
+// borboletas/fagulhas douradas voando devagar
+const borboletas=[];
+for(let i=0;i<7;i++){
+ const b=new THREE.Group();
+ const matAsa=new THREE.MeshBasicMaterial({color:0xf3d27a,transparent:true,opacity:.9,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false});
+ const asaE=new THREE.Mesh(new THREE.CircleGeometry(.075,10),matAsa);asaE.position.x=-.07;
+ const asaD=new THREE.Mesh(new THREE.CircleGeometry(.075,10),matAsa);asaD.position.x=.07;
+ b.add(asaE,asaD);b.userData={asaE,asaD,fase:Math.random()*7,raio:1.6+Math.random()*2.6,alt:1.5+Math.random()*1.5,vel:.14+Math.random()*.12};
+ sala.add(b);borboletas.push(b);
+}
+// fotos vivas: flutuacao leve, halo e legenda que surge ao olhar
+const legendasFoto=["Nosso começo ✨","O grande dia 💛","Primeira dança 🎶","Jardim 🌸","A festa 🎉","Pôr do sol 🌅","O mar 🌊","Detalhes 💍"];
+const vivos=[];
+function prepararVivo(q,legenda){
+ const halo=new THREE.Mesh(new THREE.PlaneGeometry(1.7,2.05),
+  new THREE.MeshBasicMaterial({map:texLuz,color:0xf3d27a,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false}));
+ halo.position.z=-.06;q.add(halo);
+ const leg=textoSprite(legenda,"#ffe9a8",1.5);leg.position.set(0,-1.02,.08);
+ leg.material.opacity=0;q.add(leg);
+ q.userData.img.userData.quadro=q;
+ vivos.push({q,halo,leg,y:q.position.y,fase:Math.random()*7,destaque:0});
+}
+quadrosFoto.forEach((q,i)=>prepararVivo(q,legendasFoto[i%legendasFoto.length]));
+quadrosVideo.forEach((q,i)=>prepararVivo(q,i?"Vídeo da festa 🎥":"Vídeo do ensaio 🎥"));
+prepararVivo(quadroCasal,"💑 O casal");
+const imgsVivas=vivos.map(v=>v.q.userData.img);
+let quadroOlhado=null,quadroTimer=0;
+// album encantado: borda dourada brilhante + rastro de luz na folha
+const bordaAlbum=new THREE.Mesh(new THREE.BoxGeometry(1.94,.03,1.36),
+ new THREE.MeshBasicMaterial({color:0xf3d27a,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));
+bordaAlbum.position.y=-.085;livro.add(bordaAlbum);
+const rastroFolha=new THREE.Mesh(new THREE.PlaneGeometry(.86,1.14),
+ new THREE.MeshBasicMaterial({map:texLuz,color:0xffe9a8,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+rastroFolha.rotation.x=-Math.PI/2;rastroFolha.position.set(.43,.02,0);pivoFolha.add(rastroFolha);
+// portal surreal: anel de luz + particulas girando nas duas portas
+function portalSurreal(portaGrp){
+ const anel=new THREE.Mesh(new THREE.TorusGeometry(.95,.035,10,48),
+  new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));
+ anel.position.set(0,1.55,.16);anel.scale.y=1.45;portaGrp.add(anel);
+ const giro=nuvemPontos(90,0xffe9a8,.05,[.1,.1,.1]);
+ const pos=giro.geometry.attributes.position.array;
+ for(let i=0;i<90;i++){const a=i/90*Math.PI*2;pos[i*3]=Math.cos(a)*.95;pos[i*3+1]=Math.sin(a)*1.38;pos[i*3+2]=.18;}giro.position.y=1.55;
+ giro.geometry.attributes.position.needsUpdate=true;portaGrp.add(giro);
+ return {anel,giro};
+}
+const portal1=portalSurreal(porta),portal2=portalSurreal(portaVolta);
+// guia de luz no chao: caminho album -> porta, acendendo em onda
+const guia=[];
+(function(){
+ const caminho=[[0,2.9],[.9,2.5],[1.9,2.2],[2.9,2.4],[3.9,2.9],[4.8,3.5],[5.6,4.0],[6.0,4.3]];
+ caminho.forEach(p=>{
+  const d=new THREE.Mesh(new THREE.CircleGeometry(.11,18),
+   new THREE.MeshBasicMaterial({map:texLuz,color:0xf3d27a,transparent:true,opacity:.25,blending:THREE.AdditiveBlending,depthWrite:false}));
+  d.rotation.x=-Math.PI/2;d.position.set(p[0],.025,p[1]);sala.add(d);guia.push(d);
+ });
+})();
+// entrada magica: luzes em sequencia, nome do casal surge brilhando
+let entradaT=99;
+const tituloBaseY=tituloSala.position.y;
+const brilhoTitulo=new THREE.Mesh(new THREE.PlaneGeometry(6.4,1.5),
+ new THREE.MeshBasicMaterial({map:texLuz,color:0xf3d27a,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));
+brilhoTitulo.position.set(0,3.82,-4.96);sala.add(brilhoTitulo);
+function iniciarEntrada(){entradaT=0;}
+iniciarEntrada();
+// musica e luz no mesmo clima (analisador quando der; senao, pulso suave)
+let analisador=null,dadosAudio=null;
+function ligarAnalisador(){
+ if(analisador||!musicaEl.src)return;
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const fonte=audioCtx.createMediaElementSource(musicaEl);
+  analisador=audioCtx.createAnalyser();analisador.fftSize=64;
+  dadosAudio=new Uint8Array(analisador.frequencyBinCount);
+  fonte.connect(analisador);analisador.connect(audioCtx.destination);
+ }catch(e){analisador=null;}
+}
+musicaEl.addEventListener("play",ligarAnalisador);
+function nivelMusica(t){
+ if(analisador&&dadosAudio&&!musicaEl.paused){
+  analisador.getByteFrequencyData(dadosAudio);
+  let soma=0;for(let i=0;i<dadosAudio.length;i++)soma+=dadosAudio[i];
+  return Math.min(1,soma/dadosAudio.length/130);
+ }
+ return .35+.25*Math.sin(t*1.7);
+}
+function atualizarSurreal(t,dt){
+ entradaT+=dt;
+ const e=Math.min(1,entradaT/3.2); // 0..1 entrada
+ const acende=(ini)=>Math.max(0,Math.min(1,(entradaT-ini)/.7));
+ luz.intensity=8+47*acende(.2);
+ luzLustre.intensity=4+26*acende(1.1);
+ bolinhasLustre.forEach((b,i)=>{b.material.opacity=.15+.85*acende(.9+i*.14);});
+ arandelas.forEach((a,i)=>{a.material.opacity=.12+.88*acende(.35+i*.3);});
+ const surge=acende(1.5);
+ tituloSala.material.opacity=surge;tituloSala.material.transparent=true;
+ const esc=.82+.18*surge;tituloSala.scale.set(esc,esc,1);
+ tituloSala.position.y=tituloBaseY-.22*(1-surge);
+ brilhoTitulo.material.opacity=.1+.45*surge*(0.8+0.2*Math.sin(t*2));
+ poeira.material.opacity=.25+.6*e;
+ // poeira flutuando devagar (barato: gira o conjunto + sobe e desce)
+ poeira.rotation.y=t*.016;poeira.position.y=Math.sin(t*.35)*.09;
+ estrelas.material.opacity=.45+.4*Math.sin(t*1.3);
+ const nivel=nivelMusica(t);
+ raios.forEach((r,i)=>{r.material.opacity=(.025+.05*nivel)*e*(0.8+0.2*Math.sin(t*1.4+i));r.rotation.y=t*.05*(i%2?1:-1);});
+ reflexoLustre.material.opacity=.16+.22*nivel*e;
+ borboletas.forEach(b=>{
+  const u=b.userData,a=t*u.vel+u.fase;
+  b.position.set(Math.cos(a)*u.raio,u.alt+Math.sin(t*1.6+u.fase)*.28,.4+Math.sin(a)*u.raio*.72);
+  b.rotation.y=-a;const bater=Math.sin(t*14+u.fase)*.95;
+  u.asaE.rotation.y=bater;u.asaD.rotation.y=-bater;
+ });
+ // olhar pra foto: ela ganha destaque
+ quadroTimer-=dt;
+ if(quadroTimer<=0&&!naPraia){
+  quadroTimer=.12;
+  const dir=new THREE.Vector3();camera.getWorldDirection(dir);
+  const origem=new THREE.Vector3();camera.getWorldPosition(origem);
+  ray.set(origem,dir);
+  const hits=ray.intersectObjects(imgsVivas.filter(visivel),false);
+  quadroOlhado=hits.length?hits[0].object.userData.quadro:null;
+ }
+ vivos.forEach(v=>{
+  const alvo=(v.q===quadroOlhado&&!naPraia)?1:0;
+  v.destaque+=(alvo-v.destaque)*Math.min(1,dt*6);
+  const s=1+v.destaque*.09;v.q.scale.set(s,s,1);
+  v.q.position.y=v.y+Math.sin(t*1.1+v.fase)*.022+v.destaque*.05;
+  v.halo.material.opacity=.10+.55*v.destaque+.05*Math.sin(t*2+v.fase);
+  v.leg.material.opacity=v.destaque;
+ });
+ // album: brilho pulsante, foto com leve movimento, rastro na virada
+ bordaAlbum.material.opacity=.22+.22*Math.sin(t*2.2)+.3*nivel;
+ const kb=1.015+.03*(0.5+0.5*Math.sin(t*.45));
+ pagDir.userData.foto.scale.set(kb,kb,1);pagEsq.userData.foto.scale.set(2.03-kb,2.03-kb,1);
+ rastroFolha.material.opacity=folha?.75*Math.sin(Math.min(1,folha.angulo/Math.PI)*Math.PI):0;
+ rastroFolha.position.x=(folha&&folha.dir<0)?-.43:.43;
+ // portais girando e pulsando
+ [portal1,portal2].forEach((p,i)=>{
+  p.giro.rotation.z=t*(i?-.7:.7);
+  p.anel.material.opacity=.55+.4*Math.sin(t*2.6+i*2);
+  const s=1+.035*Math.sin(t*2.6+i*2);p.anel.scale.set(s,1.45*s,1);
+ });
+ // guia de luz em onda ate a porta
+ guia.forEach((d,i)=>{d.material.opacity=.14+.6*Math.max(0,Math.sin(t*2.4-i*.75));});
+ // clarao da transicao (vale dentro do VR tambem)
+ esferaClarao.material.opacity+=(claraoAlvo*.92-esferaClarao.material.opacity)*Math.min(1,dt*9);
+}
+
+const relogio=new THREE.Clock();let tempoAnt=0;
 renderer.setAnimationLoop(()=>{
- const t=relogio.getElapsedTime();
+ const t=relogio.getElapsedTime();const dt=Math.min(.05,t-tempoAnt||.016);tempoAnt=t;atualizarSurreal(t,dt);
  if(!renderer.xr.isPresenting){camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;}
  const pulso=.82+.18*Math.sin(t*2.4);
  porta.userData.luz.material.color.setRGB(pulso,.91*pulso,.66*pulso);
  portaVolta.userData.luz.material.color.setRGB(pulso,.91*pulso,.66*pulso);
  if(praia.visible&&praia.userData.mar)praia.userData.mar.position.z=-14+Math.sin(t*.7)*.7;
- if(virando!==0){livro.rotation.y=Math.sin(Math.min(1,Math.abs(virando))*.5)*.12*virando;virando*=.86;if(Math.abs(virando)<.02){virando=0;livro.rotation.y=0;}}
+ atualizarFolha(.016);
  videosAnim.forEach((v,idx)=>{
   const g=v.g,gr=g.createLinearGradient(0,0,0,800);gr.addColorStop(0,"#bfe9ff");gr.addColorStop(1,v.cor);
   g.fillStyle=gr;g.fillRect(0,0,640,800);
