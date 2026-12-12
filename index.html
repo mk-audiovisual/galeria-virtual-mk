@@ -38,7 +38,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v10</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v11</div></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
 <button id="btnExpandir">⚙️ Administrador</button>
@@ -65,7 +65,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <label class="exp"><input type="checkbox" id="exp_petalas"> 🌸 Chuva de pétalas + estações na música</label>
 
 <div class="ajuda-titulo">💙 Pedir o holograma (mensagem pronta)</div>
-<p>Envie esta mensagem pra quem não pode vir. O sistema recorta o fundo de cor fixa e a pessoa aparece como holograma de verdade.</p>
+<p>Envie esta mensagem pra quem não pode vir. O sistema recorta o fundo de cor fixa e a pessoa aparece em pé, em tamanho real, dentro da sala — atrás da porta que se abre, em pé na sala ou sentada numa mesinha, do jeito que você escolher abaixo.</p>
 <div class="botoes">
 <button id="btnMsgHoloWhats" class="destaque">📲 Pedir holograma no WhatsApp</button>
 <button id="btnMsgHoloCopiar">📋 Copiar mensagem do holograma</button>
@@ -74,9 +74,14 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <label>Força do recorte do fundo <span id="holoTolValor">(média)</span></label>
 <input id="inHoloTol" type="range" min="15" max="90" value="45">
 <p>Se sobrar fundo, aumente a força. Se comer a roupa/cabelo da pessoa, diminua.</p>
+<label>Como o holograma aparece na sala</label>
+<select id="inHoloModo"><option value="porta">🚪 Em pé atrás da porta (abre e ela tá lá)</option><option value="sala">🧍 Em pé na sala, em tamanho real</option><option value="mesa">🪑 Sentada numa mesinha</option></select>
+<label>Altura da pessoa do holograma <span id="holoAlturaValor">(1,70 m)</span></label>
+<input id="inHoloAltura" type="range" min="150" max="190" step="1" value="170">
+<p>Meça a altura real da pessoa: ela fica em pé no chão da galeria, do tamanho dela de verdade. Dá pra andar até ela no Quest.</p>
 <div class="ajuda-titulo">💡 Como funciona cada experiência (o que preparar)</div>
 <details><summary>⏳ Cápsula do tempo</summary><p>Você grava um recado em áudio/vídeo ou escreve um texto e escolhe a data. Na galeria ela fica selada mostrando quantos dias faltam e só abre no dia, com fogos e pétalas. Prepare: recado de 30s a 1 min e a data (ex.: 1 ano depois).</p><div class="botoes"><button class="btnCopiarMsg" data-msg="capsula">📋 Copiar pedido de recado</button></div></details>
-<details><summary>💙 Holograma de quem não pôde ir</summary><p>A pessoa grava um vídeo falando, manda no WhatsApp e você adiciona aqui. O sistema recorta o fundo de cor fixa (preto, branco ou parede lisa) e ela aparece flutuando como holograma, com som ao tocar. Prepare: vídeo vertical, de frente, luz no rosto, 30s a 1 min.</p><div class="botoes"><button class="btnCopiarMsg" data-msg="holograma">📋 Copiar pedido de holograma</button></div></details>
+<details><summary>💙 Holograma de quem não pôde ir</summary><p>A pessoa grava um vídeo falando, manda no WhatsApp e você adiciona aqui. O sistema recorta o fundo de cor fixa (preto, branco ou parede lisa) e ela aparece EM PÉ dentro da sala, em tamanho real, com os pés no chão — você escolhe: atrás de uma porta bonita que se abre devagar com luz saindo (toque na porta), em pé na sala, ou sentada numa mesinha com cadeira. Ajuste a altura dela no controle acima e ande até ela no Quest, como se ela estivesse lá. Prepare: vídeo vertical de corpo inteiro (celular afastado, da cabeça aos pés; no modo mesinha, gravado sentado), de frente, luz no rosto, 30s a 1 min. Som ao tocar nela ou ao abrir a porta.</p><div class="botoes"><button class="btnCopiarMsg" data-msg="holograma">📋 Copiar pedido de holograma</button></div></details>
 <details><summary>🕊️ Cantinho da saudade</summary><p>Foto de uma pessoa querida que já se foi, num quadro vivo que respira de leve, com luz quente e pétalas. Prepare: uma foto bonita e o nome dela. Toque no quadro pra chuva de pétalas.</p><div class="botoes"><button class="btnCopiarMsg" data-msg="saudade">📋 Copiar pedido de foto</button></div></details>
 <details><summary>👑 15 anos: castelo + espelho mágico</summary><p>Torres de castelo na sala, espelho mágico com coroa e vestido brilhante sobre a foto/avatar e fogos com o nome da debutante ao tocar no espelho. Prepare: nome da festa e foto do rosto dela (avatar).</p></details>
 <details><summary>🏴‍☠️ Caça ao tesouro (criança)</summary><p>A fada esconde 5 estrelas brilhando pela sala, uma de cada vez, com dicas. Achando todas, o baú abre com ouro, fogos e parabéns com o nome da criança. Prepare: nome da criança no campo “Nome da festa”.</p></details>
@@ -1881,6 +1886,7 @@ const PRESETS={
 function expLigada(nome){const el=$("exp_"+nome);return !!(el&&el.checked);}
 function rotulo(txt,cor,tam,x,y,z,pai,ry){const s=textoSprite(txt,cor,tam);s.position.set(x,y,z);if(ry)s.rotation.y=ry;(pai||sala).add(s);return s;}
 function trocarTexto(sprite,txt,cor,tam){const novo=textoSprite(txt,cor,tam||3);
+ if(sprite.material.map)sprite.material.map.dispose();
  sprite.material.map=novo.material.map;sprite.material.needsUpdate=true;}
 
 // ---------- 1) Capsula do tempo ----------
@@ -1987,10 +1993,11 @@ function processarHolograma(t){
   if(holoRecortado){holoRecortado=false;holoTela.material.map=holoTex;holoTela.material.needsUpdate=true;}
  }
 }
-const holoTela=new THREE.Mesh(new THREE.PlaneGeometry(1.25,1.85),
- new THREE.MeshBasicMaterial({map:holoTex,transparent:true,opacity:.72,side:THREE.DoubleSide,
+// v11: pessoa em tamanho real, pes no chao, ancorada no ambiente
+const holoTela=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+ new THREE.MeshBasicMaterial({map:holoTex,transparent:true,opacity:.9,side:THREE.DoubleSide,
   blending:THREE.AdditiveBlending,depthWrite:false}));
-holoTela.position.y=1.75;holoTela.userData.acao="holograma";holoGrp.add(holoTela);interativos.push(holoTela);
+holoTela.userData.acao="holograma";holoGrp.add(holoTela);interativos.push(holoTela);
 const holoBase=new THREE.Mesh(new THREE.CylinderGeometry(.55,.68,.14,26),
  new THREE.MeshStandardMaterial({color:0x123a4a,metalness:.7,roughness:.35,emissive:0x0a2e3e}));
 holoBase.position.y=.07;holoGrp.add(holoBase);
@@ -1999,10 +2006,111 @@ const holoCone=new THREE.Mesh(new THREE.ConeGeometry(.72,1.7,26,1,true),
   blending:THREE.AdditiveBlending,depthWrite:false}));
 holoCone.position.y=.95;holoGrp.add(holoCone);
 const holoLuz=new THREE.PointLight(0x6fe3ff,9,5,1.8);holoLuz.position.y=1.6;holoGrp.add(holoLuz);
-rotulo("💙 Quem não pôde vir, veio","#aeeaff",2.0,0,2.92,0,holoGrp);
+const holoRotulo=rotulo("💙 Quem não pôde vir, veio","#aeeaff",2.0,0,2.1,0,holoGrp);
+// --- v11: porta bonita que abre devagar, com luz saindo, e a pessoa atras dela ---
+const holoPortaGrp=new THREE.Group();holoGrp.add(holoPortaGrp);
+const matPorta=new THREE.MeshStandardMaterial({color:0x4a2c17,roughness:.55,metalness:.12});
+const matPortaClara=new THREE.MeshStandardMaterial({color:0x6a4226,roughness:.5,metalness:.12});
+[-.56,.56].forEach(x=>{const batente=new THREE.Mesh(new THREE.BoxGeometry(.14,2.34,.18),matPorta);
+ batente.position.set(x,1.17,0);holoPortaGrp.add(batente);
+ const filete=new THREE.Mesh(new THREE.BoxGeometry(.045,2.34,.05),matOuro);
+ filete.position.set(x+(x<0?.085:-.085),1.17,.09);holoPortaGrp.add(filete);});
+const verga=new THREE.Mesh(new THREE.BoxGeometry(1.26,.16,.18),matPorta);
+verga.position.set(0,2.38,0);holoPortaGrp.add(verga);
+const vergaOuro=new THREE.Mesh(new THREE.BoxGeometry(1.26,.05,.05),matOuro);
+vergaOuro.position.set(0,2.27,.09);holoPortaGrp.add(vergaOuro);
+const soleira=new THREE.Mesh(new THREE.BoxGeometry(1.26,.045,.3),matOuro);
+soleira.position.set(0,.022,.02);holoPortaGrp.add(soleira);
+const holoLuzPorta=new THREE.Mesh(new THREE.PlaneGeometry(1.02,2.24),
+ new THREE.MeshBasicMaterial({color:0xbfeaff,transparent:true,opacity:.12,side:THREE.DoubleSide,
+  blending:THREE.AdditiveBlending,depthWrite:false}));
+holoLuzPorta.position.set(0,1.12,-.10);holoPortaGrp.add(holoLuzPorta);
+const holoLuzChao=new THREE.Mesh(new THREE.PlaneGeometry(1.15,1.7),
+ new THREE.MeshBasicMaterial({color:0x9fe4ff,transparent:true,opacity:0,side:THREE.DoubleSide,
+  blending:THREE.AdditiveBlending,depthWrite:false}));
+holoLuzChao.rotation.x=-Math.PI/2;holoLuzChao.position.set(0,.015,.85);holoPortaGrp.add(holoLuzChao);
+const holoPortaPivo=new THREE.Group();holoPortaPivo.position.set(-.50,0,0);holoPortaGrp.add(holoPortaPivo);
+const holoFolha=new THREE.Mesh(new THREE.BoxGeometry(1.0,2.24,.06),matPortaClara);
+holoFolha.position.set(.50,1.12,0);holoFolha.userData.acao="hologramaPorta";
+holoPortaPivo.add(holoFolha);interativos.push(holoFolha);
+[[.50,1.62],[.50,.62]].forEach(p=>{const painel=new THREE.Mesh(new THREE.BoxGeometry(.72,.82,.025),matPorta);
+ painel.position.set(p[0],p[1],.045);holoPortaPivo.add(painel);
+ const moldura=new THREE.Mesh(new THREE.BoxGeometry(.78,.88,.012),matOuro);
+ moldura.position.set(p[0],p[1],.034);holoPortaPivo.add(moldura);});
+const holoJanela=new THREE.Mesh(new THREE.CircleGeometry(.17,26),
+ new THREE.MeshBasicMaterial({color:0xd8f4ff,transparent:true,opacity:.85}));
+holoJanela.position.set(.50,1.86,.062);holoPortaPivo.add(holoJanela);
+const holoAroJanela=new THREE.Mesh(new THREE.TorusGeometry(.17,.022,10,30),matOuro);
+holoAroJanela.position.copy(holoJanela.position);holoPortaPivo.add(holoAroJanela);
+const holoMacaneta=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),matOuro);
+holoMacaneta.position.set(.90,1.05,.09);holoPortaPivo.add(holoMacaneta);
+// --- v11: mesinha com cadeira pra pessoa sentada ---
+const holoMesaGrp=new THREE.Group();holoGrp.add(holoMesaGrp);
+const mesaTampo=new THREE.Mesh(new THREE.CylinderGeometry(.56,.56,.05,28),matPortaClara);
+mesaTampo.position.set(0,.74,.22);holoMesaGrp.add(mesaTampo);
+const mesaBorda=new THREE.Mesh(new THREE.TorusGeometry(.56,.022,10,36),matOuro);
+mesaBorda.rotation.x=Math.PI/2;mesaBorda.position.set(0,.765,.22);holoMesaGrp.add(mesaBorda);
+const mesaPe=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.72,12),matPorta);
+mesaPe.position.set(0,.37,.22);holoMesaGrp.add(mesaPe);
+const mesaBase=new THREE.Mesh(new THREE.CylinderGeometry(.30,.34,.04,24),matPorta);
+mesaBase.position.set(0,.02,.22);holoMesaGrp.add(mesaBase);
+const vaso=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,.17,14),
+ new THREE.MeshStandardMaterial({color:0x7a2c4a,roughness:.4}));
+vaso.position.set(-.18,.85,.22);holoMesaGrp.add(vaso);
+[[-.18,1.02,.22],[-.26,.96,.16],[-.10,.96,.28]].forEach(p=>{
+ const flor=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),
+  new THREE.MeshBasicMaterial({color:0xff9ec4}));flor.position.set(p[0],p[1],p[2]);holoMesaGrp.add(flor);});
+[[.24,.34],[.05,.06]].forEach(p=>{
+ const xicara=new THREE.Mesh(new THREE.CylinderGeometry(.05,.04,.07,16),
+  new THREE.MeshStandardMaterial({color:0xf5efe2,roughness:.35}));
+ xicara.position.set(p[0],.80,p[1]);holoMesaGrp.add(xicara);});
+const cadeiraAssento=new THREE.Mesh(new THREE.BoxGeometry(.5,.06,.46),matPortaClara);
+cadeiraAssento.position.set(0,.46,-.60);holoMesaGrp.add(cadeiraAssento);
+const cadeiraEncosto=new THREE.Mesh(new THREE.BoxGeometry(.5,.72,.06),matPortaClara);
+cadeiraEncosto.position.set(0,.86,-.83);holoMesaGrp.add(cadeiraEncosto);
+const cadeiraFilete=new THREE.Mesh(new THREE.BoxGeometry(.54,.05,.05),matOuro);
+cadeiraFilete.position.set(0,1.24,-.83);holoMesaGrp.add(cadeiraFilete);
+[[-.21,-.41],[.21,-.41],[-.21,-.79],[.21,-.79]].forEach(p=>{
+ const perna=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.46,10),matPorta);
+ perna.position.set(p[0],.23,p[1]);holoMesaGrp.add(perna);});
+// --- v11: modo de aparicao + altura real ---
+let holoModo="porta",holoPortaAberta=false,holoPortaAnim=0;
+const holoCamTmp=new THREE.Vector3(),holoGrpTmp=new THREE.Vector3();
+function alturaHolograma(){
+ return Math.min(1.9,Math.max(1.5,Number(($("inHoloAltura")||{}).value||170)/100));}
+function aplicarModoHolograma(){
+ holoModo=($("inHoloModo")||{}).value||"porta";
+ const alt=alturaHolograma();
+ const aspecto=(holoEl.videoWidth&&holoEl.videoHeight)?holoEl.videoWidth/holoEl.videoHeight:.5625;
+ const altTela=holoModo==="mesa"?alt*.74:alt; // sentada: cabeca a ~1,26 m pra 1,70 m
+ const largura=Math.min(altTela*aspecto,holoModo==="porta"?1.02:1.35);
+ holoTela.scale.set(largura,altTela,1);
+ holoTela.position.set(0,altTela/2,holoModo==="porta"?-.38:(holoModo==="mesa"?-.42:0));
+ holoPortaGrp.visible=holoModo==="porta";
+ holoMesaGrp.visible=holoModo==="mesa";
+ holoBase.visible=holoModo!=="mesa";
+ holoBase.scale.setScalar(holoModo==="porta"?.8:1);
+ holoCone.visible=holoModo==="sala";
+ holoCone.scale.set(1,alt/1.7,1);holoCone.position.y=alt/2;
+ holoLuz.position.y=alt*.75;
+ holoRotulo.position.y=altTela+.40;
+ const txtRotulo=(holoModo==="porta"&&!holoPortaAberta)
+  ?"🚪 Toque pra abrir… tem alguém aqui 💙":"💙 Quem não pôde vir, veio";
+ if(holoRotulo.userData.txt!==txtRotulo){holoRotulo.userData.txt=txtRotulo;
+  trocarTexto(holoRotulo,txtRotulo,"#aeeaff",2.0);}
+}
+function abrirPortaHolograma(){
+ holoPortaAberta=!holoPortaAberta;
+ if(holoPortaAberta){holoEl.muted=false;holoEl.play().catch(()=>{});
+  aviso("🚪💙 Quem não pôde vir, veio!");}
+ else aviso("🚪 Porta fechada. Toque pra abrir de novo 💙");
+ aplicarModoHolograma();
+}
 function aplicarHolograma(url){if(!url)return;dados.holograma=url;
  holoCorFundo=null;holoUltimaAnalise=0;holoAvisouRecorte=false;
- if(holoEl.src!==url)holoEl.src=url;holoEl.muted=true;holoEl.play().catch(()=>{});}
+ holoEl.onloadedmetadata=()=>aplicarModoHolograma();
+ if(holoEl.src!==url)holoEl.src=url;holoEl.muted=true;holoEl.play().catch(()=>{});
+ aplicarModoHolograma();}
 
 // ---------- 3) Cantinho da saudade (danca da memoria) ----------
 const saudadeGrp=new THREE.Group();saudadeGrp.position.set(-6.32,0,-.9);saudadeGrp.rotation.y=Math.PI/2;sala.add(saudadeGrp);
@@ -2108,7 +2216,7 @@ const corTmp=new THREE.Color(),corTmp2=new THREE.Color();
 // ---------- aplicar / presets / administrador ----------
 function aplicarV9(){
  capsulaGrp.visible=expLigada("capsula");
- holoGrp.visible=expLigada("holograma");
+ holoGrp.visible=expLigada("holograma");aplicarModoHolograma();
  saudadeGrp.visible=expLigada("saudade");
  const q=expLigada("quinze");castelo.visible=q;espelhoMagico.visible=q;
  tesouroGrp.visible=expLigada("tesouro");atualizarPistas();
@@ -2153,6 +2261,7 @@ window.__v9Dados=()=>({tipo_evento:$("inTipoEvento").value,
  capsula_texto:$("inCapsulaTexto").value.trim(),capsula_data:$("inCapsulaData").value||null,
  capsula_midia:dados.capsula_midia.indexOf("blob:")===0?"":dados.capsula_midia,
  holograma:dados.holograma.indexOf("blob:")===0?"":dados.holograma,
+ holograma_modo:$("inHoloModo").value,holograma_altura:Number($("inHoloAltura").value||170),
  saudade_foto:dados.saudade_foto.indexOf("blob:")===0?"":dados.saudade_foto,
  saudade_nome:$("inSaudadeNome").value.trim(),nome_festa:$("inNomeFesta").value.trim()});
 window.__salvarV9=async(cod,subir,comprimir)=>{
@@ -2172,6 +2281,9 @@ window.__aplicarExtras=(ev)=>{
  if(ev.capsula_texto)$("inCapsulaTexto").value=ev.capsula_texto;
  if(ev.capsula_data)$("inCapsulaData").value=String(ev.capsula_data).slice(0,10);
  if(ev.capsula_midia)dados.capsula_midia=ev.capsula_midia;
+ if(ev.holograma_modo)$("inHoloModo").value=ev.holograma_modo;
+ if(ev.holograma_altura){$("inHoloAltura").value=ev.holograma_altura;
+  $("holoAlturaValor").textContent="("+(Number(ev.holograma_altura)/100).toFixed(2).replace(".",",")+" m)";}
  if(ev.holograma)aplicarHolograma(ev.holograma);
  if(ev.saudade_foto)aplicarSaudade(ev.saudade_foto);
  if(ev.saudade_nome)$("inSaudadeNome").value=ev.saudade_nome;
@@ -2180,8 +2292,11 @@ window.__aplicarExtras=(ev)=>{
 };
 window.__agirV9=(a)=>{
  if(a==="capsula")abrirCapsula();
- else if(a==="holograma"){holoEl.muted=false;holoEl.play().catch(()=>{});
-  aviso("💙 Um recado de quem não pôde vir, mas veio.");}
+ else if(a==="hologramaPorta")abrirPortaHolograma();
+ else if(a==="holograma"){
+  if(holoModo==="porta"&&!holoPortaAberta)abrirPortaHolograma();
+  else{holoEl.muted=false;holoEl.play().catch(()=>{});
+   aviso("💙 Um recado de quem não pôde vir, mas veio.");}}
  else if(a==="saudade"){chuvaPetalas();
   aviso("🕊️ "+($("inSaudadeNome").value.trim()||"Quem a gente ama")+" sempre com a gente 💛");}
  else if(a==="espelhoMagico")fogosComNome();
@@ -2196,9 +2311,26 @@ window.__atualizarV5=(t,dt)=>{
  if(capsulaGrp.visible){capEsfera.rotation.y=t*.7;
   capEsfera.position.y=1.32+Math.sin(t*1.8)*.05;
   capAnel.rotation.z=t*.9;capAnel.position.y=capEsfera.position.y;}
- if(holoGrp.visible){processarHolograma(t);holoTela.position.y=1.75+Math.sin(t*1.5)*.05;
-  holoTela.material.opacity=holoRecortado?.90+.06*Math.sin(t*7):.62+.16*Math.sin(t*7)+.06*Math.sin(t*23); // tremida de holograma
-  holoCone.material.opacity=.08+.04*Math.sin(t*3);}
+ if(holoGrp.visible){processarHolograma(t);
+  // pes no chao, sem flutuar: so um balancinho discreto de quem esta em pe
+  holoTela.rotation.z=Math.sin(t*1.2)*.006;
+  holoTela.material.opacity=holoRecortado?.93+.05*Math.sin(t*7):.66+.14*Math.sin(t*7)+.05*Math.sin(t*23); // tremida de holograma
+  holoCone.material.opacity=.06+.03*Math.sin(t*3);
+  // porta abrindo devagar, luz saindo, pessoa dando um passinho pra frente
+  const alvoPorta=(holoModo==="porta"&&holoPortaAberta)?1:0;
+  holoPortaAnim+=(alvoPorta-holoPortaAnim)*Math.min(1,dt*1.25);
+  const ePorta=holoPortaAnim*holoPortaAnim*(3-2*holoPortaAnim);
+  holoPortaPivo.rotation.y=-ePorta*1.85;
+  holoLuzPorta.material.opacity=.12+.72*ePorta;
+  holoLuzChao.material.opacity=.42*ePorta;
+  holoLuz.intensity=holoModo==="porta"?7+17*ePorta:9;
+  if(holoModo==="porta")holoTela.position.z=-.38+ePorta*.55;
+  // ela olha pra quem chega (gira de leve, sem sair do lugar ancorado)
+  camera.getWorldPosition(holoCamTmp);holoGrp.getWorldPosition(holoGrpTmp);
+  let ang=Math.atan2(holoCamTmp.x-holoGrpTmp.x,holoCamTmp.z-holoGrpTmp.z)-holoGrp.rotation.y;
+  while(ang>Math.PI)ang-=Math.PI*2;while(ang<-Math.PI)ang+=Math.PI*2;
+  ang=Math.max(-.6,Math.min(.6,ang));
+  holoTela.rotation.y+=(ang-holoTela.rotation.y)*Math.min(1,dt*3);}
  if(saudadeGrp.visible){const p=1+Math.sin(t*1.1)*.018; // foto viva: respira de leve
   saudadeQuadro.scale.set(p,p,1);
   saudadeQuadro.position.x=Math.sin(t*.6)*.03;
@@ -2229,11 +2361,23 @@ window.__atualizarV5=(t,dt)=>{
 
 // ---------- v10: mensagens prontas pra pedir o material ----------
 const MENSAGENS={
- holograma:"Olá! 💙 Você foi escolhido(a) pra aparecer como HOLOGRAMA na festa, já que não vai poder ir pessoalmente. É rapidinho:\n\n📱 Grave um vídeo com o celular EM PÉ (vertical)\n🧱 Atrás de você, um fundo de UMA COR SÓ: parede lisa, fundo preto ou fundo branco (sem quadros, sem gente passando)\n🙂 De frente pra câmera, olhando pra ela, com luz no rosto\n🗣️ Fale devagar, como se estivesse abraçando a pessoa: parabéns, um recado bonito, o que seu coração mandar\n⏱️ De 30 segundos a 1 minuto\n\nDepois manda o vídeo aqui no WhatsApp mesmo. O sistema recorta o fundo e você aparece flutuando na festa, como holograma de verdade! ✨",
+ holograma:"", // montada na hora por mensagemHolograma(), conforme o modo escolhido
  capsula:"Olá! ⏳ Estamos montando uma CÁPSULA DO TEMPO pra festa: um recado que só vai ser aberto numa data especial no futuro.\n\n📱 Grave um áudio ou vídeo curto (30s a 1 min), celular em pé se for vídeo\n🙂 De frente pra câmera, com luz no rosto\n💌 Fale como se estivesse falando com eles no futuro: o que você deseja, uma lembrança, um conselho\n\nManda aqui no WhatsApp que a gente guarda selado até o dia de abrir! ✨",
  saudade:"Olá! 🕊️ Estamos montando o Cantinho da Saudade na festa, uma homenagem linda pra quem já se foi e continua com a gente no coração.\n\n📸 Manda uma foto bonita da pessoa, de preferência de frente e bem nítida\n✍️ E o nome dela do jeitinho que vocês chamavam\n\nA foto vai aparecer num quadro vivo, com luz quente e pétalas caindo. Vai ser emocionante 💛",
  imersivo:"Olá! 🎬 Pra experiência imersiva da festa, precisamos do vídeo do ensaio:\n\n📱 Se tiver vídeo 360, manda ele (a pessoa entra DENTRO do vídeo no óculos!)\n🎥 Se for vídeo comum, manda também: ele vira uma tela curva gigante em volta da pessoa\n⏱️ Curto e leve é melhor (até 1 minuto)\n\nManda aqui que a gente coloca na porta mágica da galeria ✨",
  avatar:"Olá! 🤳 Pra criar seu bonequinho (avatar) na galeria virtual da festa:\n\n📸 Manda uma foto do seu rosto, de frente, olhando pra câmera\n💡 Com luz boa no rosto e sem óculos de sol\n🙂 Sorriso liberado!\n\nSeu avatar vai ficar do lado de um espelho dourado pra todo mundo se olhar ✨"};
+function mensagemHolograma(){
+ const modo=($("inHoloModo")||{}).value||"porta";
+ const como=modo==="mesa"
+  ?"🪑 Grave SENTADO(A) numa cadeira, como se estivesse na mesa da festa conversando com a pessoa"
+  :"🧍 Grave EM PÉ, com o celular afastado pra aparecer seu corpo inteiro, da cabeça aos pés (peça pra alguém segurar o celular ou apoie ele numa mesa)";
+ const onde=modo==="porta"
+  ?"você aparece em pé, em tamanho real, atrás de uma porta que se abre na festa 🚪✨"
+  :(modo==="mesa"
+   ?"você aparece sentado(a) numa mesinha dentro da festa, em tamanho real 🪑✨"
+   :"você aparece em pé dentro da sala da festa, em tamanho real ✨");
+ return "Olá! 💙 Você foi escolhido(a) pra aparecer como HOLOGRAMA na festa, já que não vai poder ir pessoalmente. É rapidinho:\n\n📱 Grave um vídeo com o celular EM PÉ (vertical)\n"+como+"\n🧱 Atrás de você, um fundo de UMA COR SÓ: parede lisa, fundo preto ou fundo branco (sem quadros, sem gente passando)\n🙂 De frente pra câmera, olhando pra ela, com luz no rosto\n🗣️ Fale devagar, como se estivesse abraçando a pessoa: parabéns, um recado bonito, o que seu coração mandar\n⏱️ De 30 segundos a 1 minuto\n\nDepois manda o vídeo aqui no WhatsApp mesmo. O sistema recorta o fundo e "+onde;
+}
 async function copiarTexto(txt,ok){
  try{await navigator.clipboard.writeText(txt);}
  catch(e){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);
@@ -2241,13 +2385,20 @@ async function copiarTexto(txt,ok){
  aviso(ok);status(ok);
 }
 document.querySelectorAll(".btnCopiarMsg").forEach(b=>{
- b.onclick=()=>copiarTexto(MENSAGENS[b.dataset.msg]||"","📋 Mensagem copiada! Cola no WhatsApp da pessoa 💬");});
-$("btnMsgHoloCopiar").onclick=()=>copiarTexto(MENSAGENS.holograma,"📋 Mensagem do holograma copiada! Cola no WhatsApp 💙");
+ b.onclick=()=>copiarTexto(b.dataset.msg==="holograma"?mensagemHolograma():(MENSAGENS[b.dataset.msg]||""),"📋 Mensagem copiada! Cola no WhatsApp da pessoa 💬");});
+$("btnMsgHoloCopiar").onclick=()=>copiarTexto(mensagemHolograma(),"📋 Mensagem do holograma copiada! Cola no WhatsApp 💙");
 $("btnMsgHoloWhats").onclick=()=>{
- window.open("https://wa.me/?text="+encodeURIComponent(MENSAGENS.holograma),"_blank");};
+ window.open("https://wa.me/?text="+encodeURIComponent(mensagemHolograma()),"_blank");};
 $("inHoloTol").addEventListener("input",e=>{
  const v=Number(e.target.value);
  $("holoTolValor").textContent=v<32?"(fraca)":v>62?"(forte)":"(média)";});
+$("inHoloModo").addEventListener("change",e=>{
+ holoPortaAberta=false;holoPortaAnim=0;holoPortaPivo.rotation.y=0;aplicarModoHolograma();
+ aviso("💙 Holograma: "+e.target.options[e.target.selectedIndex].text+" Salve na nuvem!");});
+$("inHoloAltura").addEventListener("input",e=>{
+ const v=Number(e.target.value);
+ $("holoAlturaValor").textContent="("+(v/100).toFixed(2).replace(".",",")+" m)";
+ aplicarModoHolograma();});
 $("inHoloRecortar").addEventListener("change",e=>{
  holoUltimaAnalise=0;
  aviso(e.target.checked?"✂️ Recorte do fundo ligado":"Recorte do fundo desligado");});
