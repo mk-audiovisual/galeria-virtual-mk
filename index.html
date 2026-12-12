@@ -35,11 +35,11 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 .ajuda-titulo{font-size:13px;color:#ffe9a8;font-weight:700;margin:14px 0 4px}
 @media(max-width:560px){#titulo{font-size:18px}#painel{max-width:calc(100vw - 24px)}#credito{display:none}}
 </style>
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v15</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v16</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -52,6 +52,8 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <select id="inCenario"><option value="todos">✨ Todos (escolher na porta)</option><option value="praia">🏖️ Praia</option><option value="jardim">🌸 Jardim florido</option><option value="salao">💎 Salão de festa luxo</option><option value="anime">🌸 Desenho / anime</option><option value="montanha">🌄 Pôr do sol na montanha</option><option value="video">🎬 Vídeo imersivo do ensaio</option></select>
 <label>Tema da casa / sala (escolha o estilo)</label>
 <select id="inTema"><option value="classica">👑 Clássica dourada</option><option value="moderna">🤍 Moderna clara</option><option value="rustica">🪵 Rústica madeira</option><option value="romantica">🌸 Romântica rosa</option><option value="luxo">🖤 Luxo preto e dourado</option></select>
+<label>Qualidade visual (Quest: Alta = máximo brilho · Leve = mais FPS)</label>
+<select id="inQualidade"><option value="alta">✨ Alta — máximo realismo</option><option value="leve">🪶 Leve — mais fluidez</option></select>
 <label>Personagem que chama pra entrar (guia encantado)</label>
 <select id="inPersonagem"><option value="fada">🧚 Fada encantada</option><option value="borboleta">🦋 Borboleta dourada</option><option value="passarinho">🐦 Passarinho</option><option value="estrela">⭐ Estrela guia</option><option value="nenhum">Sem personagem</option></select>
 <label>Avatar com a foto do rosto (corpinho)</label>
@@ -2976,6 +2978,186 @@ ligarEl("inHoloRecortar","change",e=>{
  aviso(e.target.checked?"✂️ Recorte do fundo ligado":"Recorte do fundo desligado");});
 
 seguro(()=>aplicarTipo(($("inTipoEvento")||{}).value||"casamento"),"preset inicial");
+})();
+
+// ============ v16: maximo visual (PBR + ambiente PMREM + reflexo falso + sombras de contato) ============
+(function(){
+const aniso16=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+let qualidade16="alta";try{qualidade16=localStorage.getItem("mk-qualidade")||"alta";}catch(e){}
+const selQ=document.getElementById("inQualidade");if(selQ)selQ.value=qualidade16;
+const extras16=new THREE.Group();sala.add(extras16);
+// ambiente: panorama de salao gerado -> PMREM (reflexo realista em ouro/marmore/cristal)
+seguro(()=>{
+ const pmrem=new THREE.PMREMGenerator(renderer);
+ new THREE.TextureLoader().load("assets/salao-env.webp",t=>{
+  t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;
+  const env=pmrem.fromEquirectangular(t).texture;
+  scene.environment=env;
+  scene.traverse(o=>{if(o.material&&o.material.isMeshStandardMaterial){
+   o.material.envMapIntensity=(o.material.metalness>.5?1.25:.55);}});
+  t.dispose();pmrem.dispose();
+ });
+},"ambiente PMREM v16");
+// marmore PBR real CC0 (Poly Haven marble_01): diffuse + normal GL + roughness
+let marmore16=null;
+function aplicarMarmore16(){if(!marmore16)return;
+ matChao.map=marmore16[0];matChao.normalMap=marmore16[1];matChao.roughnessMap=marmore16[2];
+ matChao.normalScale=new THREE.Vector2(.55,.55);
+ matChao.roughness=.32;matChao.metalness=.04;matChao.envMapIntensity=1.15;
+ matChao.color.set(0xd8c2a4);matChao.needsUpdate=true;}
+seguro(()=>{
+ const L=new THREE.TextureLoader();let faltam=3;const texs=[];
+ [["assets/marmore-diff.jpg",true],["assets/marmore-nor.jpg",false],["assets/marmore-rough.jpg",false]]
+ .forEach((it,i)=>{L.load(it[0],t=>{if(it[1])t.colorSpace=THREE.SRGBColorSpace;
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.anisotropy=aniso16;texs[i]=t;
+  if(--faltam===0){marmore16=texs;aplicarMarmore16();}});});
+ const temaAntes16=window.__aplicarTema;
+ window.__aplicarTema=(nome)=>{temaAntes16(nome);aplicarMarmore16();};
+},"marmore PBR v16");
+// normal gerado da parede (boiserie ganha relevo na luz)
+seguro(()=>{
+ const img=new Image();img.onload=()=>{
+  const w=256,h=256,cv=document.createElement("canvas");cv.width=w;cv.height=h;
+  const g=cv.getContext("2d");g.drawImage(img,0,0,w,h);
+  const src=g.getImageData(0,0,w,h).data,out=g.createImageData(w,h);
+  const lum=(x,y)=>{const i=(((y+h)%h)*w+((x+w)%w))*4;return (src[i]+src[i+1]+src[i+2])/765;};
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;
+   const dx=(lum(x-1,y)-lum(x+1,y))*2.2,dy=(lum(x,y-1)-lum(x,y+1))*2.2;
+   const inv=1/Math.hypot(dx,dy,1);
+   out.data[i]=(dx*inv*.5+.5)*255;out.data[i+1]=(dy*inv*.5+.5)*255;
+   out.data[i+2]=(inv*.5+.5)*255;out.data[i+3]=255;}
+  g.putImageData(out,0,0);
+  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(3,1);t.anisotropy=aniso16;
+  matParede.normalMap=t;matParede.normalScale=new THREE.Vector2(.8,.8);
+  matParede.needsUpdate=true;};
+ img.src="assets/parede.webp";
+},"normal parede v16");
+// veludo fisico com sheen + textura gerada no sofa/cortina
+seguro(()=>{
+ new THREE.TextureLoader().load("assets/veludo.webp",t=>{
+  t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(2,2);t.anisotropy=aniso16;
+  [matSofa,matCortina].forEach(m=>{m.map=t;m.roughness=.94;m.needsUpdate=true;});
+ });
+ scene.traverse(o=>{if(o.isMesh&&(o.material===matSofa||o.material===matCortina)){
+  const fisico=new THREE.MeshPhysicalMaterial({map:o.material.map,color:o.material.color,
+   roughness:.94,sheen:1,sheenRoughness:.45,sheenColor:new THREE.Color(0xffc98a),
+   side:o.material.side});o.material=fisico;
+  if(o.material.map===null){} }});
+},"veludo sheen v16");
+// sombras de contato falsas (blob) + AO nos cantos/rodape
+function blobSombra(x,z,rx,rz,op){
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(rx*2,rz*2),
+  new THREE.MeshBasicMaterial({map:texLuz,color:0x000000,transparent:true,
+   opacity:op,depthWrite:false}));
+ m.rotation.x=-Math.PI/2;m.position.set(x,.015,z);extras16.add(m);return m;}
+seguro(()=>{
+ blobSombra(0,.4,1.15,1.15,.5);            // pedestal/album
+ blobSombra(-1.6,4.85,2.1,.95,.45);        // sofa
+ blobSombra(0,-4.55,2.6,.55,.4);           // parede da foto grande
+ blobSombra(-5.9,1.8,.8,.8,.4);            // avatar/espelho
+ [[-6.28,0,0],[6.28,0,0]].forEach(p=>blobSombra(p[0],p[1],.5,5.2,.32));
+},"sombras contato v16");
+// reflexo falso no marmore: brilhos alongados do lustre/quadros/porta (barato, VR-safe)
+const reflexos16=[];
+function reflexoChao(x,z,w,l,cor,op){
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),
+  new THREE.MeshBasicMaterial({map:texLuz,color:cor,transparent:true,opacity:op,
+   blending:THREE.AdditiveBlending,depthWrite:false}));
+ m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);extras16.add(m);reflexos16.push(m);return m;}
+seguro(()=>{
+ reflexoChao(0,.4,2.6,3.6,0xffd98a,.34);       // lustre
+ reflexoChao(0,-3.4,3.4,2.6,0xffe9a8,.22);     // foto grande
+ reflexoChao(5.2,4.3,1.6,2.4,0xffd98a,.26);    // porta do ensaio
+ reflexoChao(-4.7,-3.6,1.4,2.2,0xfff3cf,.16);
+ reflexoChao(4.7,-3.6,1.4,2.2,0xfff3cf,.16);
+},"reflexo chao v16");
+// feixes de luz volumetricos falsos (cones aditivos do lustre e da janela)
+const feixes16=[];
+seguro(()=>{
+ const matFeixe=new THREE.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:.05,
+  blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(2.3,3.4,32,1,true),matFeixe);
+ cone.position.set(0,1.85,.4);extras16.add(cone);feixes16.push(cone);
+ const cone2=new THREE.Mesh(new THREE.ConeGeometry(1.1,3.2,24,1,true),matFeixe.clone());
+ cone2.material.opacity=.035;cone2.position.set(-5.4,1.9,.6);
+ cone2.rotation.z=.5;extras16.add(cone2);feixes16.push(cone2);
+},"feixes luz v16");
+// poeira dourada GPU (shader: sobe e cintila sem custo de CPU)
+let poeiraGPU16=null;
+seguro(()=>{
+ const N=qualidade16==="alta"?900:350,pos=new Float32Array(N*3),semente=new Float32Array(N);
+ for(let i=0;i<N;i++){pos[i*3]=(Math.random()-.5)*12;pos[i*3+1]=Math.random()*3.9;
+  pos[i*3+2]=(Math.random()-.5)*10;semente[i]=Math.random()*100;}
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+ geo.setAttribute("aSemente",new THREE.BufferAttribute(semente,1));
+ const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+  blending:THREE.AdditiveBlending,
+  uniforms:{uTempo:{value:0},uTex:{value:texLuz}},
+  vertexShader:"attribute float aSemente;uniform float uTempo;varying float vBrilho;"+
+   "void main(){vec3 p=position;p.y=mod(p.y+uTempo*.045*(0.5+fract(aSemente*.37)),3.9);"+
+   "p.x+=sin(uTempo*.35+aSemente)*.14;p.z+=cos(uTempo*.28+aSemente*1.7)*.14;"+
+   "vBrilho=.35+.65*pow(.5+.5*sin(uTempo*(1.2+fract(aSemente*.61)*2.)+aSemente*7.),2.);"+
+   "vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=(140.*(0.5+fract(aSemente*.53)))/max(1.,-mv.z*28.);"+
+   "gl_Position=projectionMatrix*mv;}",
+  fragmentShader:"uniform sampler2D uTex;varying float vBrilho;"+
+   "void main(){vec4 t=texture2D(uTex,gl_PointCoord);"+
+   "gl_FragColor=vec4(vec3(1.,.86,.55),t.a*vBrilho*.55);}"});
+ poeiraGPU16=new THREE.Points(geo,mat);poeiraGPU16.frustumCulled=false;
+ extras16.add(poeiraGPU16);
+},"poeira GPU v16");
+// sofa GLTF real CC0 (Poly Haven sofa_03) — so na qualidade Alta, com fallback silencioso
+seguro(()=>{
+ if(qualidade16!=="alta")return;
+ import("three/addons/loaders/GLTFLoader.js").then(mod=>{
+  new mod.GLTFLoader().load("assets/sofa/sofa_03_1k.gltf",gltf=>{
+   const sofaReal=gltf.scene;
+   const caixaS=new THREE.Box3().setFromObject(sofaReal);
+   const tam=new THREE.Vector3();caixaS.getSize(tam);
+   const escala=3.3/Math.max(tam.x,.01);sofaReal.scale.setScalar(escala);
+   const caixa2=new THREE.Box3().setFromObject(sofaReal);
+   sofaReal.position.set(2.9,-caixa2.min.y,4.55);sofaReal.rotation.y=Math.PI;
+   sofaReal.traverse(o=>{if(o.isMesh&&o.material){o.material.envMapIntensity=.6;}});
+   extras16.add(sofaReal);blobSombra(2.9,4.55,1.9,.9,.42);
+  },undefined,()=>{});
+ }).catch(()=>{});
+},"sofa GLTF v16");
+// qualidade: foveacao/resolucao XR + liga/desliga extras pesados
+function aplicarQualidade16(){
+ const alta=qualidade16==="alta";
+ try{renderer.xr.setFoveation(alta?.5:1);}catch(e){}
+ try{renderer.xr.setFramebufferScaleFactor(alta?1.2:.9);}catch(e){}
+ renderer.setPixelRatio(Math.min(devicePixelRatio,alta?2:1.5));
+ feixes16.forEach(f=>f.visible=alta);
+ reflexos16.forEach(r=>r.visible=true);
+ if(poeiraGPU16)poeiraGPU16.visible=true;
+}
+aplicarQualidade16();
+if(selQ)selQ.addEventListener("change",e=>{qualidade16=e.target.value;
+ try{localStorage.setItem("mk-qualidade",qualidade16);}catch(_){}
+ aplicarQualidade16();
+ aviso(qualidade16==="alta"?"✨ Qualidade Alta: máximo realismo (feche e abra pra carregar tudo)"
+  :"🪶 Qualidade Leve: mais fluidez no Quest");});
+// FPS: se cair muito no VR, alivia sozinho (sem avisar no meio da festa)
+let fpsAcc=0,fpsN=0,fpsAliviado=false;
+const atualizarAntes16=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes16)seguro(()=>atualizarAntes16(t,dt),"atualizar v15");
+ if(poeiraGPU16)poeiraGPU16.material.uniforms.uTempo.value=t;
+ feixes16.forEach((f,i)=>{if(f.visible)f.material.opacity=(i?.035:.05)*
+  (.8+.2*Math.sin(t*1.7+i*2));});
+ if(renderer.xr.isPresenting&&dt>0&&!fpsAliviado){
+  fpsAcc+=1/Math.max(dt,.001);fpsN++;
+  if(fpsN>=240){const media=fpsAcc/fpsN;fpsAcc=0;fpsN=0;
+   if(media<50){fpsAliviado=true;
+    try{renderer.xr.setFoveation(1);}catch(e){}
+    try{renderer.xr.setFramebufferScaleFactor(.8);}catch(e){}
+    feixes16.forEach(f=>f.visible=false);
+    if(poeiraGPU16)poeiraGPU16.visible=false;}}
+ }
+};
 })();
 
 mostrarPagina();
