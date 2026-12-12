@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v18</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v19</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -353,12 +353,6 @@ function quadro(tex,w,h){
   const f=new THREE.Mesh(new THREE.BoxGeometry(p[2],p[3],.09),matOuro);f.position.set(p[0],p[1],.01);grp.add(f);});
  [[(w+.14)/2,0],[-(w+.14)/2,0]].forEach(p=>{
   const f=new THREE.Mesh(new THREE.BoxGeometry(.045,h+.2,.09),matOuro);f.position.set(p[0],p[1],.01);grp.add(f);});
- [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(c=>{
-  const ros=new THREE.Mesh(new THREE.OctahedronGeometry(.075),matOuro);
-  ros.scale.z=.45;ros.position.set(c[0]*(w+.14)/2,c[1]*(h+.14)/2,.06);grp.add(ros);
-  const miolo=new THREE.Mesh(new THREE.SphereGeometry(.032,10,8),
-   new THREE.MeshBasicMaterial({color:0xffe9a8}));
-  miolo.position.set(c[0]*(w+.14)/2,c[1]*(h+.14)/2,.10);grp.add(miolo);});
  // vidro: brilho diagonal suave por cima da foto
  const vidro=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.055,
@@ -406,7 +400,6 @@ function mudarTitulo(txt){
 }
 function fazerPorta(rotulo){
  const grp=new THREE.Group();
- caixa(1.5,2.9,.14,matOuro,0,1.45,0,grp);
  const luzPorta=new THREE.Mesh(new THREE.PlaneGeometry(1.24,2.64),new THREE.MeshBasicMaterial({color:0xffe9a8}));
  luzPorta.position.set(0,1.45,.09);grp.add(luzPorta);grp.userData.luz=luzPorta;
  const arte=new THREE.Mesh(new THREE.PlaneGeometry(2.05,2.73),
@@ -631,14 +624,14 @@ function codigoAtual(){return document.getElementById("inCodigo").value.trim().t
 function aplicarFotos(urls){
  if(!urls||!urls.length)return;
  texturasFotosAplicadas.forEach(t=>{try{t.dispose();}catch(e){}});
- fotos=urls.map(u=>{const t=new THREE.TextureLoader().load(u);t.colorSpace=THREE.SRGBColorSpace;return t;});
+ fotos=urls.map(u=>{const t=new THREE.TextureLoader().load(u);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;});
  texturasFotosAplicadas=fotos.slice();
  quadrosFoto.forEach((q,i)=>{q.userData.img.material.map=fotos[i%fotos.length];q.userData.img.material.needsUpdate=true;});
  pagina=0;mostrarPagina();if(window.__atualizarTelas)window.__atualizarTelas();
 }
 function aplicarFotoCasal(url){
  if(!url)return;fotoCasalUrl=url;
- const t=new THREE.TextureLoader().load(url);t.colorSpace=THREE.SRGBColorSpace;
+ const t=new THREE.TextureLoader().load(url);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  quadroCasal.userData.img.material.map=t;quadroCasal.userData.img.material.needsUpdate=true;
 }
 const musicaEl=new Audio();musicaEl.crossOrigin="anonymous";musicaEl.loop=true;musicaEl.volume=.32;musicaEl.preload="auto";
@@ -652,7 +645,7 @@ function aplicarVideos(urls){
  videosExemplo=false;
  videosAplicados.forEach(v=>{try{v.pause();v.removeAttribute("src");v.load();}catch(e){}});
  videosAplicados=[];
- videos=urls.map(u=>{const v=document.createElement("video");v.src=u;v.loop=true;v.muted=true;v.playsInline=true;v.crossOrigin="anonymous";v.play().catch(()=>{});
+ videos=urls.map(u=>{const v=document.createElement("video");v.src=u;v.loop=true;v.muted=true;v.playsInline=true;v.crossOrigin="anonymous";v.preload="auto";
   videosAplicados.push(v);
   const t=new THREE.VideoTexture(v);t.colorSpace=THREE.SRGBColorSpace;return t;});
  quadrosVideo.forEach((q,i)=>{q.userData.img.material.map=videos[i%videos.length];q.userData.img.material.needsUpdate=true;});
@@ -687,11 +680,11 @@ async function abrirCodigo(silencioso){
 function comprimirFoto(file){
  return new Promise(res=>{
   const img=new Image();img.onload=()=>{
-   const max=1600,esc=Math.min(1,max/Math.max(img.width,img.height));
+   const max=2048,esc=Math.min(1,max/Math.max(img.width,img.height));
    const cv=document.createElement("canvas");cv.width=Math.round(img.width*esc);cv.height=Math.round(img.height*esc);
    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
    URL.revokeObjectURL(img.src);
-   cv.toBlob(b=>res(b||file),"image/jpeg",.85);
+   cv.toBlob(b=>res(b||file),"image/jpeg",.92);
   };img.onerror=()=>{URL.revokeObjectURL(img.src);res(file);};img.src=URL.createObjectURL(file);
  });
 }
@@ -3419,6 +3412,784 @@ seguro(()=>{
   }catch(e){}};
  window.__avatarRealista=avatarR;
 },"avatar realista v18");
+})();
+
+
+// ============ v19: qualidade em tudo + menu organizado + fada assistente ============
+// Mesa de ouro de rei, album encantado fechado com nome, sem coroinhas na frente
+// das fotos, porta encantada em todo lugar, fada que so fala de perto olhando
+// pra ela (e responde perguntas), videos com play/pause, fotos/quadros no
+// nivel do video e encaixe fino do rosto no avatar realista.
+(function(){
+const aniso19=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+const $19=id=>document.getElementById(id);
+const ouro19=new THREE.MeshStandardMaterial({color:0xd8ae3e,metalness:.95,roughness:.18,envMapIntensity:1.5,emissive:0x2a1a00});
+const ouroEsc19=new THREE.MeshStandardMaterial({color:0xa87f1e,metalness:.92,roughness:.3,envMapIntensity:1.3});
+const veludo19=new THREE.MeshPhysicalMaterial({color:0x7a1f38,roughness:.94,sheen:1,sheenRoughness:.4,sheenColor:new THREE.Color(0xffc98a),envMapIntensity:.5});
+new THREE.TextureLoader().load("assets/veludo.webp",t=>{t.colorSpace=THREE.SRGBColorSpace;
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=aniso19;
+ veludo19.map=t;veludo19.needsUpdate=true;});
+
+// ---------- 4) MENU organizado, bonito e explicado ----------
+seguro(()=>{
+ const painel=$19("painel");if(!painel)return;
+ const css=document.createElement("style");
+ css.textContent=
+ "#painel{max-width:min(94vw,400px);max-height:78vh;padding:14px}"+
+ "#painel .sec19{border:1px solid rgba(212,175,55,.4);border-radius:14px;padding:11px 12px;margin:10px 0;background:rgba(255,255,255,.045)}"+
+ "#painel .sec19>h3{margin:0 0 3px;font-family:Georgia,serif;font-size:17px;color:#f3d27a}"+
+ "#painel .sec19>.explica{margin:0 0 8px;font-size:12.5px;color:#e8e2d0;line-height:1.45}"+
+ "#painel .sec19 button{width:100%;padding:13px 12px;font-size:15.5px;border-radius:13px;margin:4px 0;text-align:left}"+
+ "#painel .sec19 button.destaque{text-align:center;font-size:16.5px}"+
+ "#painel .sec19 label{font-size:13px;margin-top:10px}"+
+ "#painel .passos19{display:flex;gap:6px;margin:8px 0 2px}"+
+ "#painel .passos19 span{flex:1;text-align:center;font-size:11px;color:#ffe9a8;background:rgba(212,175,55,.14);border:1px solid rgba(212,175,55,.4);border-radius:999px;padding:5px 2px}"+
+ "#painel .ajusteRosto19{background:rgba(0,0,0,.3);border-radius:12px;padding:9px;margin-top:8px}"+
+ "#painel .ajusteRosto19 canvas{display:block;margin:4px auto;border-radius:10px;background:#181822;touch-action:none;max-width:100%}";
+ document.head.appendChild(css);
+ const intro=painel.querySelector("p");
+ if(intro)intro.innerHTML="<b>⚙️ Administrador da Galeria Virtual MK</b><br>Configure pelo celular, veja no Quest. Siga as caixinhas na ordem:";
+ const passos=document.createElement("div");passos.className="passos19";
+ passos.innerHTML="<span>1 · Evento</span><span>2 · Fotos</span><span>3 · Visual</span><span>4 · Experiências</span><span>5 · Salvar</span>";
+ if(intro)intro.after(passos);
+ function secao(titulo,explica){
+  const s=document.createElement("div");s.className="sec19";
+  const h=document.createElement("h3");h.textContent=titulo;s.appendChild(h);
+  const p=document.createElement("p");p.className="explica";p.textContent=explica;s.appendChild(p);
+  painel.appendChild(s);return s;}
+ const sEvento=secao("1 · 🎉 O evento","O código é a senha da galeria: quem tem o link com esse código entra. O nome aparece grande na sala e na capa do álbum.");
+ const sFotos=secao("2 · 📸 Fotos, vídeos e música","É o que a pessoa vê lá dentro: foto grande na parede, fotos do álbum e dos quadros, vídeos com play/pause e a música de fundo.");
+ const sVisual=secao("3 · ✨ Visual da sala e avatar","O estilo da casa, o cenário atrás da porta encantada, quem guia a pessoa (a fada assistente) e o avatar realista com o rosto dela.");
+ const sExp=secao("4 · 💛 Experiências inesquecíveis","Ligue só o que quiser. Cada uma tem a explicação e a mensagem pronta pra pedir o material pra família.");
+ const sSalvar=secao("5 · ☁️ Entrar, salvar e mandar pro Quest","Depois de configurar, toque em Salvar na nuvem e copie o link do Quest. Sem salvar, fica só neste celular.");
+ function mover(el,sec,comRotulo){
+  if(!el||!sec)return;
+  if(comRotulo){let a=el.previousElementSibling;
+   while(a&&a.tagName!=="LABEL")a=a.previousElementSibling;
+   if(a)sec.appendChild(a);}
+  sec.appendChild(el);}
+ function moverId(id,sec,comRotulo){mover($19(id),sec,comRotulo);}
+ // 1 evento
+ moverId("inCodigo",sEvento,true);moverId("btnAbrir",sEvento);
+ moverId("inTitulo",sEvento,true);moverId("inNomeFesta",sEvento,true);
+ moverId("inTipoEvento",sEvento,true);
+ // 2 fotos/videos/musica
+ ["btnFotoCasal","btnFotos","btnVideos","btnVideoImersivo","btnMusica","btnTrocarMusica"]
+  .forEach(id=>moverId(id,sFotos));
+ const notaVideo=document.createElement("p");notaVideo.className="explica";
+ notaVideo.textContent="🎥 Dentro da sala, a pessoa toca no botão do quadro do vídeo pra dar play e pausar, com som.";
+ sFotos.appendChild(notaVideo);
+ // 3 visual/avatar
+ moverId("inTema",sVisual,true);moverId("inCenario",sVisual,true);
+ moverId("inPersonagem",sVisual,true);moverId("inQualidade",sVisual,true);
+ moverId("inAvatarTipo",sVisual,true);moverId("btnRosto",sVisual);
+ // 4 experiencias: caixinhas, holograma, campos e explicacoes
+ painel.querySelectorAll("label.exp").forEach(l=>{
+  if(l.querySelector("input[id^='exp_']"))sExp.appendChild(l);});
+ const tituloHolo=[...painel.querySelectorAll(".ajuda-titulo")]
+  .find(d=>d.textContent.indexOf("holograma")>=0);
+ if(tituloHolo){sExp.appendChild(tituloHolo);
+  let n=tituloHolo.nextElementSibling;
+  // move o bloco do holograma (texto, botoes, controles) ate as explicacoes
+  const bloco=[];
+  while(n&&n.tagName!=="DETAILS"&&!n.classList.contains("sec19")){bloco.push(n);n=n.nextElementSibling;}
+  bloco.forEach(el=>sExp.appendChild(el));}
+ ["inVersiculo","inContagemQuando","inCapsulaTexto","inCapsulaData","inSaudadeNome"]
+  .forEach(id=>moverId(id,sExp,true));
+ const rotCont=$19("inContagem");
+ if(rotCont&&rotCont.parentElement&&rotCont.parentElement.tagName==="LABEL")
+  sExp.appendChild(rotCont.parentElement);
+ ["btnCapsulaMidia","btnHolograma","btnSaudadeFoto","btnTesouro","btnFogosAnoNovo"]
+  .forEach(id=>moverId(id,sExp));
+ const tituloAjuda=[...painel.querySelectorAll(".ajuda-titulo")]
+  .find(d=>d.textContent.indexOf("Como funciona")>=0);
+ if(tituloAjuda)sExp.appendChild(tituloAjuda);
+ painel.querySelectorAll("details").forEach(d=>sExp.appendChild(d));
+ // 5 entrar/salvar
+ ["btnMR","btnVR","btnSalvar","btnLink","btnPorta","btnAlbumAnt","btnAlbumProx","btnSairVR","btnMinimizar"]
+  .forEach(id=>moverId(id,sSalvar));
+ const statusEl19=$19("status");if(statusEl19)sSalvar.appendChild(statusEl19);
+ // qualquer sobra visivel do painel antigo vai pra secao de experiencias (nada some)
+ [...painel.children].forEach(el=>{
+  if(el.classList&&el.classList.contains("sec19"))return;
+  if(el===intro||el===passos)return;
+  if(el.tagName==="INPUT"&&el.type==="file")return; // ocultos, ficam onde estao
+  if(el.classList&&el.classList.contains("botoes")&&!el.children.length){el.remove();return;}
+  sExp.appendChild(el);});
+},"menu organizado v19");
+
+// ---------- 1) MESA DE OURO DE REI (some a mesa quadrada e as coroas) ----------
+let albumFechado19=true,albumAbrindo19=0,capaPivo19=null,capaTex19=null,capaNome19="";
+seguro(()=>{
+ // esconde tudo do pedestal antigo (coroa de pontas, gemas quadradas, almofada caixa)
+ albumGrp.children.slice().forEach(c=>{if(c!==livro)c.visible=false;});
+ const mesa=new THREE.Group();mesa.name="mesaRei19";albumGrp.add(mesa);
+ // pe torneado de ouro (perfil de movel classico, sem quina quadrada)
+ const perfil=[[.001,0],[.62,0],[.68,.05],[.60,.12],[.38,.18],[.30,.30],[.24,.46],
+  [.30,.60],[.42,.72],[.50,.82],[.46,.90],[.30,.96],[.001,.98]]
+  .map(p=>new THREE.Vector2(p[0],p[1]));
+ const pe=new THREE.Mesh(new THREE.LatheGeometry(perfil,44),ouro19);mesa.add(pe);
+ // aneis ornamentais lisos + pezinhos redondos
+ [[.60,.10,.035],[.31,.47,.04],[.47,.84,.045]].forEach(a=>{
+  const anel=new THREE.Mesh(new THREE.TorusGeometry(a[0],a[2],14,52),ouroEsc19);
+  anel.rotation.x=Math.PI/2;anel.position.y=a[1];mesa.add(anel);});
+ for(let i=0;i<4;i++){const a=i/4*Math.PI*2+Math.PI/4;
+  const pezinho=new THREE.Mesh(new THREE.SphereGeometry(.085,18,14),ouroEsc19);
+  pezinho.scale.y=.72;pezinho.position.set(Math.cos(a)*.55,.045,Math.sin(a)*.55);mesa.add(pezinho);}
+ // tampo de marmore real com borda de ouro
+ const tampo=new THREE.Mesh(new THREE.CylinderGeometry(.98,1.02,.07,52),
+  new THREE.MeshStandardMaterial({color:0xe8dcc4,roughness:.14,metalness:.05,envMapIntensity:1.2}));
+ tampo.position.y=1.0;mesa.add(tampo);
+ new THREE.TextureLoader().load("assets/marmore-diff.jpg",t=>{
+  t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.anisotropy=aniso19;tampo.material.map=t;tampo.material.needsUpdate=true;});
+ const bordaTampo=new THREE.Mesh(new THREE.TorusGeometry(1.0,.035,14,64),ouro19);
+ bordaTampo.rotation.x=Math.PI/2;bordaTampo.position.y=1.035;mesa.add(bordaTampo);
+ // almofada de veludo macia (arredondada) onde o album repousa
+ const almofada=new THREE.Mesh(new THREE.SphereGeometry(1,36,22),veludo19);
+ almofada.scale.set(.92,.085,.64);almofada.position.y=1.07;almofada.rotation.x=.46;mesa.add(almofada);
+ const cordao=new THREE.Mesh(new THREE.TorusGeometry(1,.022,10,64),ouro19);
+ cordao.scale.set(.92,.64,1);cordao.rotation.x=Math.PI/2+.46;cordao.position.y=1.07;mesa.add(cordao);
+ const brilhoChao19=new THREE.Mesh(new THREE.CircleGeometry(1.35,40),
+  new THREE.MeshBasicMaterial({map:texLuz,color:0xf3d27a,transparent:true,opacity:.30,
+   blending:THREE.AdditiveBlending,depthWrite:false}));
+ brilhoChao19.rotation.x=-Math.PI/2;brilhoChao19.position.y=.03;mesa.add(brilhoChao19);
+ livro.position.y=1.14;
+},"mesa de rei v19");
+
+// ---------- 3) ALBUM ENCANTADO FECHADO, com nome na capa ----------
+function desenharCapa19(nome){
+ const cv=document.createElement("canvas");cv.width=1024;cv.height=720;
+ const g=cv.getContext("2d");
+ const gr=g.createRadialGradient(512,340,70,512,360,760);
+ gr.addColorStop(0,"#7a2c42");gr.addColorStop(.6,"#4c1626");gr.addColorStop(1,"#2c0d18");
+ g.fillStyle=gr;g.fillRect(0,0,1024,720);
+ for(let i=0;i<5200;i++){g.fillStyle="rgba(0,0,0,"+(Math.random()*.18)+")";
+  g.fillRect(Math.random()*1024,Math.random()*720,2,2);}
+ for(let i=0;i<160;i++){g.fillStyle="rgba(255,233,168,"+(Math.random()*.5)+")";
+  g.beginPath();g.arc(Math.random()*1024,Math.random()*720,Math.random()*2.2+.6,0,7);g.fill();}
+ g.strokeStyle="#d4af37";g.lineWidth=9;g.strokeRect(36,36,952,648);
+ g.lineWidth=3;g.strokeRect(64,64,896,592);
+ g.strokeStyle="rgba(212,175,55,.65)";g.lineWidth=2;
+ g.beginPath();g.ellipse(512,330,330,215,0,0,7);g.stroke();
+ g.fillStyle="#f3d27a";g.textAlign="center";
+ g.font="54px Georgia";g.fillText("✦  ✦  ✦",512,138);
+ let fonte=92;g.font="bold "+fonte+"px Georgia";
+ const nomeCurto=(nome||"Nossa História").slice(0,34);
+ while(g.measureText(nomeCurto).width>840&&fonte>36){fonte-=6;g.font="bold "+fonte+"px Georgia";}
+ g.shadowColor="rgba(0,0,0,.8)";g.shadowBlur=16;
+ g.fillText(nomeCurto,512,332);
+ g.shadowBlur=8;g.font="italic 46px Georgia";g.fillStyle="#ffe9a8";
+ g.fillText("Seu álbum de fotos",512,438);
+ g.font="italic 42px Georgia";
+ g.fillText("abra aqui a sua história ✨",512,502);
+ g.font="40px Georgia";g.fillStyle="#f3d27a";
+ g.fillText("✦ toque pra abrir ✦",512,622);
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+ t.anisotropy=aniso19;return t;
+}
+seguro(()=>{
+ capaPivo19=new THREE.Group();capaPivo19.position.set(-.94,.075,0);livro.add(capaPivo19);
+ capaTex19=desenharCapa19("");
+ const capaMat=new THREE.MeshPhysicalMaterial({map:capaTex19,roughness:.5,
+  clearcoat:.7,clearcoatRoughness:.35,envMapIntensity:.8});
+ const couroLado=new THREE.MeshStandardMaterial({color:0x38121f,roughness:.6});
+ const capaMesh=new THREE.Mesh(new THREE.BoxGeometry(1.88,.055,1.30),
+  [couroLado,couroLado,capaMat,couroLado,couroLado,couroLado]);
+ capaMesh.position.x=.94;capaMesh.name="capaAlbum19";capaPivo19.add(capaMesh);
+ // fecho dourado redondo + brilho magico em volta do album fechado
+ const fecho=new THREE.Mesh(new THREE.SphereGeometry(.07,20,16),ouro19);
+ fecho.scale.set(1,.55,1);fecho.position.set(1.82,.05,0);capaPivo19.add(fecho);
+ const halo=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.9),
+  new THREE.MeshBasicMaterial({map:texLuz,color:0xffe9a8,transparent:true,opacity:.4,
+   blending:THREE.AdditiveBlending,depthWrite:false}));
+ halo.rotation.x=-Math.PI/2;halo.position.set(.94,.06,0);halo.name="haloAlbum19";
+ capaPivo19.add(halo);
+ const alvoCapa=new THREE.Mesh(new THREE.PlaneGeometry(1.95,1.4),
+  new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+ alvoCapa.rotation.x=-Math.PI/2;alvoCapa.position.set(.94,.09,0);
+ alvoCapa.userData.acao="albumAbrir19";capaPivo19.add(alvoCapa);
+ interativos.push(alvoCapa);
+ capaPivo19.userData={capaMesh,halo,alvoCapa};
+ pagEsq.visible=pagDir.visible=false; // comeca fechado
+},"album fechado v19");
+function nomeAlbum19(){
+ const tipo=($19("inTipoEvento")||{}).value||"";
+ const festa=($19("inNomeFesta")||{}).value||"";
+ const titulo=($19("inTitulo")||{}).value||"";
+ if(tipo==="igreja")return (titulo||festa||"Bíblica Church").trim();
+ return (titulo||festa||"Nossa História").trim();
+}
+function abrirAlbum19(){
+ if(!albumFechado19||albumAbrindo19>0)return;
+ albumAbrindo19=.0001;
+ if(window.__soltarFogos)seguro(()=>window.__soltarFogos(),"fogos album v19");
+ aviso("📖 Abrindo a sua história ✨");
+}
+
+// ---------- 5) PORTA ENCANTADA EM TODO LUGAR (nada de quadrado de porta) ----------
+seguro(()=>{
+ // porta do cenario e porta de volta: arte encantada maior, arco de luz atras
+ [porta,portaVolta].forEach(p=>{
+  if(!p)return;
+  p.traverse(o=>{
+   if(o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&
+      Math.abs(o.geometry.parameters.width-2.05)<.01){
+    o.scale.set(1.18,1.18,1);o.position.y=1.62;}
+   if(o.isMesh&&o.geometry&&o.geometry.type==="BoxGeometry"&&
+      Math.abs(o.geometry.parameters.width-1.5)<.01)o.visible=false; // o quadrado
+  });
+  const arco=new THREE.Mesh(new THREE.TorusGeometry(1.02,.05,14,56,Math.PI),ouro19);
+  arco.position.set(0,1.95,.10);p.add(arco);
+  const luzArco=new THREE.Mesh(new THREE.CircleGeometry(1.0,40),
+   new THREE.MeshBasicMaterial({map:texLuz,color:0xffe9a8,transparent:true,opacity:.5,
+    blending:THREE.AdditiveBlending,depthWrite:false}));
+  luzArco.scale.set(1,1.55,1);luzArco.position.set(0,1.55,.02);p.add(luzArco);
+ });
+ // porta do holograma: mesma arte encantada sobre a folha que abre
+ const folhaHolo=interativos.find(o=>o.userData&&o.userData.acao==="hologramaPorta");
+ if(folhaHolo&&folhaHolo.parent){
+  const pivo=folhaHolo.parent;
+  pivo.children.slice().forEach(c=>{
+   if(c!==folhaHolo&&c.isMesh&&c.geometry&&c.geometry.type==="BoxGeometry")c.visible=false;});
+  const arte=new THREE.Mesh(new THREE.PlaneGeometry(1.42,1.90),
+   new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,alphaTest:.015}));
+  arte.position.set(.50,1.18,.075);pivo.add(arte);
+  new THREE.TextureLoader().load("assets/porta-dourada.webp",t=>{
+   t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso19;
+   arte.material.map=t;arte.material.needsUpdate=true;});
+  const macaneta=new THREE.Mesh(new THREE.SphereGeometry(.06,18,14),ouro19);
+  macaneta.position.set(.90,1.05,.10);pivo.add(macaneta);
+ }
+},"porta encantada v19");
+
+// ---------- 1+9) TODOS OS ITENS no nivel do sofa + quadros igual ao video ----------
+seguro(()=>{
+ // polimento geral: todo material padrao ganha reflexo de salao e textura nitida
+ scene.traverse(o=>{
+  if(!o.isMesh||!o.material)return;
+  const mats=Array.isArray(o.material)?o.material:[o.material];
+  mats.forEach(m=>{
+   if(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial){
+    if(m.envMapIntensity===undefined||m.envMapIntensity<.55)m.envMapIntensity=.65;
+    if(m.metalness>.5&&m.envMapIntensity<1.2)m.envMapIntensity=1.25;}
+   if(m.map&&m.map.anisotropy!==undefined)m.map.anisotropy=aniso19;});
+ });
+ // quadros de museu igual ao video: filete interno de ouro fino, sem coroinha na foto
+ const todosQuadros=[...quadrosFoto,...quadrosVideo,quadroCasal];
+ todosQuadros.forEach(q=>{
+  const img=q.userData.img;if(!img)return;
+  const w=img.geometry.parameters.width,h=img.geometry.parameters.height;
+  img.material.anisotropy=aniso19;
+  const filete=(larg,alt,x,y)=>{
+   const f=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,larg,10),ouro19);
+   f.rotation.z=alt?0:Math.PI/2;f.position.set(x,y,.062);q.add(f);};
+  filete(w+.06,0,0,h/2+.03);filete(w+.06,0,0,-h/2-.03);
+  filete(h+.06,1,w/2+.03,0);filete(h+.06,1,-w/2-.03,0);
+  // brilho de vidro mais bonito (diagonal suave)
+  const vidro=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+   new THREE.MeshBasicMaterial({map:texLuz,color:0xffffff,transparent:true,opacity:.10,
+    blending:THREE.AdditiveBlending,depthWrite:false}));
+  vidro.position.set(-w*.18,h*.16,.066);vidro.scale.set(.7,.7,1);q.add(vidro);
+ });
+ // espelho: arco dourado ornamentado por cima da moldura quadrada
+ sala.traverse(o=>{
+  if(o.isGroup&&Math.abs(o.position.x+6.15)<.01&&Math.abs(o.position.z-1.8)<.01){
+   const arco=new THREE.Mesh(new THREE.TorusGeometry(.78,.05,14,48,Math.PI),ouro19);
+   arco.position.set(0,1.18,.06);o.add(arco);
+   [-.78,.78].forEach(x=>{
+    const coluna=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,2.35,14),ouro19);
+    coluna.position.set(x,0,.06);o.add(coluna);
+    const bola=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),ouro19);
+    bola.position.set(x,1.22,.06);o.add(bola);});
+  }});
+},"itens nivel sofa v19");
+
+// ---------- 8) VIDEOS com play/pause dentro da cena ----------
+const botoesVideo19=[];
+function iconeVideo19(cv,tocando){
+ const g=cv.getContext("2d");g.clearRect(0,0,256,256);
+ g.fillStyle="rgba(10,8,4,.62)";g.beginPath();g.arc(128,128,112,0,7);g.fill();
+ g.strokeStyle="#d4af37";g.lineWidth=9;g.beginPath();g.arc(128,128,106,0,7);g.stroke();
+ g.fillStyle="#ffe9a8";
+ if(tocando){g.fillRect(88,78,30,100);g.fillRect(138,78,30,100);}
+ else{g.beginPath();g.moveTo(102,72);g.lineTo(102,184);g.lineTo(196,128);g.closePath();g.fill();}
+}
+seguro(()=>{
+ quadrosVideo.forEach((q,i)=>{
+  // tira o selo antigo do meio da tela
+  q.children.slice().forEach(c=>{
+   if(c.isMesh&&c.geometry&&(c.geometry.type==="CircleGeometry"||
+      c.geometry.type==="ConeGeometry")&&Math.abs(c.position.z-.06)<.02)c.visible=false;});
+  const cv=document.createElement("canvas");cv.width=cv.height=256;
+  iconeVideo19(cv,false);
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+  const botao=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),
+   new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
+  botao.position.set(0,-.68,.085);botao.userData.acao="videoToggle19:"+i;
+  q.add(botao);interativos.push(botao);
+  const img=q.userData.img;
+  if(img){img.userData.acao="videoToggle19:"+i;interativos.push(img);}
+  botoesVideo19.push({botao,cv,tex,tocando:null,indice:i});
+ });
+},"botoes video v19");
+function videoDoQuadro19(i){
+ if(!videosAplicados||!videosAplicados.length)return null;
+ return videosAplicados[i%videosAplicados.length];
+}
+function alternarVideo19(i){
+ const v=videoDoQuadro19(i);
+ if(!v){aviso("🎥 Vídeo de exemplo — adicione um vídeo no administrador.");return;}
+ if(v.paused){v.muted=false;v.play().catch(()=>{v.muted=true;v.play().catch(()=>{});});
+  aviso("▶️ Tocando o vídeo 🎥 Toque de novo pra pausar.");}
+ else{v.pause();aviso("⏸️ Vídeo pausado. Toque pra continuar.");}
+}
+const aplicarVideosAntes19=aplicarVideos;
+aplicarVideos=(urls)=>{
+ aplicarVideosAntes19(urls);
+ // nao toca sozinho: a pessoa aperta play (com som, gesto dela libera o audio)
+ if(videosAplicados)videosAplicados.forEach(v=>{
+  try{v.pause();v.muted=false;v.preload="auto";}catch(e){}});
+ botoesVideo19.forEach(b=>b.tocando=null);
+};
+
+// ---------- 6+7) FADA ASSISTENTE: so fala de perto olhando pra ela ----------
+let guiaGrp19=null,balaoAntigo19=null,painelFada19=null,alvoFada19=null;
+let fadaPerto19=false,fadaOlhando19=false,fadaPainelAberto19=false;
+let fadaRespostaAte19=0,fadaSaudou19=0,balaoFada19=null,balaoFadaCv19=null,balaoFadaTex19=null;
+const camTmp19=new THREE.Vector3(),guiaTmp19=new THREE.Vector3(),dirTmp19=new THREE.Vector3();
+function fadaPodeFalar19(){
+ if(window.__fadaRespostaLiberada19)return true;
+ return fadaPerto19&&fadaOlhando19;
+}
+seguro(()=>{
+ // acha o grupo da guia pelo balaozinho antigo (1.85 x .54)
+ scene.traverse(o=>{
+  if(!guiaGrp19&&o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&
+     Math.abs(o.geometry.parameters.width-1.85)<.01&&
+     Math.abs(o.geometry.parameters.height-.54)<.01&&o.parent){
+   guiaGrp19=o.parent;balaoAntigo19=o;}});
+ if(!guiaGrp19)return;
+ balaoAntigo19.visible=false; // balao novo, so quando ela pode falar
+ // portao da voz: nenhuma fala da guia sai longe ou sem olhar pra ela
+ if("speechSynthesis" in window&&!speechSynthesis.__portao19){
+  const falarOriginal=speechSynthesis.speak.bind(speechSynthesis);
+  speechSynthesis.speak=(u)=>{
+   if(fadaPodeFalar19())falarOriginal(u);
+   // longe/sem olhar: silencio (pedido do dono — ela estava chata falando sozinha)
+  };
+  speechSynthesis.__portao19=true;
+ }
+ // balao de resposta (maior, com quebra de linha)
+ balaoFadaCv19=document.createElement("canvas");
+ balaoFadaCv19.width=1024;balaoFadaCv19.height=380;
+ balaoFadaTex19=new THREE.CanvasTexture(balaoFadaCv19);
+ balaoFadaTex19.colorSpace=THREE.SRGBColorSpace;
+ balaoFada19=new THREE.Mesh(new THREE.PlaneGeometry(2.05,.76),
+  new THREE.MeshBasicMaterial({map:balaoFadaTex19,transparent:true,depthWrite:false}));
+ balaoFada19.position.set(0,1.72,.05);balaoFada19.visible=false;
+ guiaGrp19.add(balaoFada19);
+ // alvo de toque na fada (so ativo de perto, pra nao bloquear a porta atras)
+ alvoFada19=new THREE.Mesh(new THREE.PlaneGeometry(1.7,2.3),
+  new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));
+ alvoFada19.position.set(0,0,.12);alvoFada19.userData.acao="fadaAssistente19";
+ alvoFada19.visible=false;guiaGrp19.add(alvoFada19);interativos.push(alvoFada19);
+ // painel de perguntas prontas
+ painelFada19=new THREE.Group();painelFada19.position.set(1.45,-.15,.10);
+ painelFada19.visible=false;guiaGrp19.add(painelFada19);
+ const fundo=new THREE.Mesh(new THREE.PlaneGeometry(1.55,2.05),
+  new THREE.MeshBasicMaterial({color:0x14101e,transparent:true,opacity:.88,depthWrite:false}));
+ painelFada19.add(fundo);
+ const borda=new THREE.Mesh(new THREE.PlaneGeometry(1.62,2.12),
+  new THREE.MeshBasicMaterial({color:0xd4af37,transparent:true,opacity:.55,depthWrite:false}));
+ borda.position.z=-.01;painelFada19.add(borda);
+ const tituloP=textoSprite("🧚 Pergunte pra fada","#ffe9a8",1.35);
+ tituloP.position.set(0,.88,.02);painelFada19.add(tituloP);
+ const perguntas=["O que é isso aqui?","Onde fica o álbum?","Como abro a porta?",
+  "Como vejo os vídeos?","Quem é você?","🎤 Falar com a fada"];
+ perguntas.forEach((txt,i)=>{
+  const cv=document.createElement("canvas");cv.width=640;cv.height=110;
+  const g=cv.getContext("2d");
+  g.fillStyle="rgba(255,250,238,.97)";g.strokeStyle="#d4af37";g.lineWidth=5;
+  g.beginPath();g.roundRect(6,6,628,98,44);g.fill();g.stroke();
+  g.fillStyle="#5a2c14";g.textAlign="center";g.font="bold 44px Georgia";
+  g.fillText(txt,320,72);
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+  tex.anisotropy=aniso19;
+  const btn=new THREE.Mesh(new THREE.PlaneGeometry(1.38,.237),
+   new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));
+  btn.position.set(0,.60-i*.27,.03);
+  btn.userData.acao=(i===5?"fadaMic19":"fadaPergunta19:"+i);
+  painelFada19.add(btn);interativos.push(btn);});
+},"fada assistente monta v19");
+function mostrarRespostaFada19(txt){
+ if(!balaoFada19)return;
+ const g=balaoFadaCv19.getContext("2d");g.clearRect(0,0,1024,380);
+ g.fillStyle="rgba(255,250,238,.97)";g.strokeStyle="#d4af37";g.lineWidth=7;
+ const r=56,x=24,y=20,w=976,h=288;
+ g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.quadraticCurveTo(x+w,y,x+w,y+r);
+ g.lineTo(x+w,y+h-r);g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+ g.lineTo(560,y+h);g.lineTo(512,y+h+54);g.lineTo(464,y+h);
+ g.lineTo(x+r,y+h);g.quadraticCurveTo(x,y+h,x,y+h-r);
+ g.lineTo(x,y+r);g.quadraticCurveTo(x,y,x+r,y);g.closePath();g.fill();g.stroke();
+ g.fillStyle="#5a2c14";g.textAlign="center";g.font="bold 54px Georgia";
+ const palavras=txt.split(" "),linhas=[];let linha="";
+ palavras.forEach(p=>{
+  if(g.measureText(linha+" "+p).width>880&&linha){linhas.push(linha);linha=p;}
+  else linha=linha?linha+" "+p:p;});
+ if(linha)linhas.push(linha);
+ const usar=linhas.slice(0,4);
+ usar.forEach((l,i)=>g.fillText(l,512,150+(i-(usar.length-1)/2)*66));
+ balaoFadaTex19.needsUpdate=true;
+ balaoFada19.visible=true;
+ fadaRespostaAte19=performance.now()+8000;
+}
+function responderFada19(txt){
+ mostrarRespostaFada19(txt);
+ if("speechSynthesis" in window){
+  try{
+   window.__fadaRespostaLiberada19=true;
+   if(speechSynthesis.speaking)speechSynthesis.cancel();
+   const u=new SpeechSynthesisUtterance(txt.replace(/[✨📖🚪💛🧚🎥▶️]/g,""));
+   u.lang="pt-BR";u.rate=1.03;u.pitch=1.35;u.volume=.95;
+   const voz=speechSynthesis.getVoices().find(v=>/pt[-_]BR/i.test(v.lang))||
+             speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang));
+   if(voz)u.voice=voz;
+   u.onend=u.onerror=()=>{window.__fadaRespostaLiberada19=false;};
+   speechSynthesis.speak(u);
+   setTimeout(()=>{window.__fadaRespostaLiberada19=false;},12000);
+  }catch(e){window.__fadaRespostaLiberada19=false;}
+ }
+}
+function respostaPara19(pergunta){
+ const p=(pergunta||"").toLowerCase();
+ const nome=nomeAlbum19();
+ if(/album|álbum|foto|livro|historia|história/.test(p))
+  return "O álbum fica na mesa de ouro, bem no meio da sala. Toque na capa com o nome "+nome+" pra abrir e passe as páginas arrastando.";
+ if(/porta|ensaio|cenario|cenário|entrar|sair daqui/.test(p))
+  return "A porta encantada dourada fica do lado direito da sala. Chegue perto, aponte pra ela e toque pra entrar no ensaio. Pra voltar, toque na porta de lá.";
+ if(/video|vídeo|assistir|play/.test(p))
+  return "Os vídeos ficam nos quadros grandes das paredes laterais. Toque no botão redondo do quadro pra dar play com som, e toque de novo pra pausar.";
+ if(/quem|voce|você|fada|nome/.test(p))
+  return "Eu sou a fada assistente da Galeria Virtual MK. Fico aqui pra te guiar: chegue perto, olhe pra mim e toque em mim pra perguntar.";
+ if(/sair|fechar|embora|tchau/.test(p))
+  return "Pra sair, aponte pro X discreto lá em cima, ou tire o óculos com calma. Foi um prazer te receber!";
+ if(/espelho|avatar|rosto/.test(p))
+  return "O espelho dourado fica na parede esquerda, com o avatar realista do lado. Anda até lá pra se olhar.";
+ if(/holograma|longe|nao pode|não pode|saudade/.test(p))
+  return "Quem não pôde vir aparece aqui em holograma, em tamanho real. Procure a portinha azul e toque nela pra abrir.";
+ if(/musica|música|som/.test(p))
+  return "A música de fundo toca baixinho na sala toda. Ela foi escolhida pra esse momento.";
+ if(/igreja|versiculo|versículo|retrospectiva|ano/.test(p))
+  return "Essa é a sala da retrospectiva: fotos do ano nos quadros, o versículo dourado na parede e, tocando nele, fogos com o nome "+nome+".";
+ if(/oi|ola|olá|bom dia|boa noite|boa tarde/.test(p))
+  return "Oi! Que bom te ver aqui. Quer que eu te mostre o álbum, os vídeos ou a porta encantada?";
+ return "Isso aqui é a Galeria Virtual MK de "+nome+": ande pela sala, abra o álbum na mesa de ouro, veja as fotos e os vídeos nos quadros e entre pela porta encantada. Toque em mim se quiser perguntar mais.";
+}
+function ouvirFada19(){
+ const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Rec){
+  responderFada19("Nesse aparelho eu ainda não consigo ouvir sua voz. Toque numa pergunta do painel que eu respondo na hora.");
+  return;}
+ try{
+  const rec=new Rec();rec.lang="pt-BR";rec.interimResults=false;rec.maxAlternatives=1;
+  mostrarRespostaFada19("🎤 Pode falar, estou ouvindo…");
+  rec.onresult=e=>{
+   const dito=e.results[0][0].transcript||"";
+   responderFada19(respostaPara19(dito));};
+  rec.onerror=()=>{
+   responderFada19("Não consegui ouvir agora. Toque numa pergunta do painel que eu respondo.");};
+  rec.start();
+ }catch(e){
+  responderFada19("Não consegui ouvir agora. Toque numa pergunta do painel que eu respondo.");}
+}
+
+// ---------- ENCAIXE DO ROSTO no avatar: so o miolo, certinho, com ajuste fino ----------
+const ROSTO_TIPOS19={
+ homem:{alt:1.78,asp:.305,fx:.515,fy:.052,fw:.205,fh:.088},
+ mulher:{alt:1.70,asp:.300,fx:.56,fy:.048,fw:.175,fh:.080},
+ crianca:{alt:1.28,asp:.294,fx:.50,fy:.062,fw:.27,fh:.115},
+ jovem:{alt:1.72,asp:.288,fx:.50,fy:.052,fw:.205,fh:.088}};
+let rostoImg19=null,rostoCanvas19=null,rostoTex19=null,rostoUrlVista19="",rostoTipoVista19="";
+function ajusteRosto19(tipo){
+ try{const a=JSON.parse(localStorage.getItem("mk-rosto-ajuste-"+tipo)||"{}");
+  return{x:a.x||0,y:a.y||0,esc:a.esc||1};}catch(e){return{x:0,y:0,esc:1};}
+}
+function salvarAjusteRosto19(tipo,a){
+ try{localStorage.setItem("mk-rosto-ajuste-"+tipo,JSON.stringify(a));}catch(e){}
+}
+// acha o miolo do rosto: mancha de pele mais densa na parte de cima da foto
+function detectarMiolo19(img){
+ const W=240,H=Math.max(80,Math.round(240*img.height/Math.max(1,img.width)));
+ const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+ const g=cv.getContext("2d",{willReadFrequently:true});
+ g.drawImage(img,0,0,W,H);
+ let dados;try{dados=g.getImageData(0,0,W,H).data;}catch(e){return null;}
+ const pele=new Uint8Array(W*H);
+ for(let i=0;i<W*H;i++){
+  const r=dados[i*4],gg=dados[i*4+1],b=dados[i*4+2];
+  const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);
+  pele[i]=(r>95&&gg>40&&b>20&&r>gg&&r>b&&(mx-mn)>15&&Math.abs(r-gg)>15)?1:0;}
+ // linhas/colunas com pele na metade de cima (rosto), ignorando maos embaixo
+ const limiteY=Math.floor(H*.72);
+ const linhas=new Array(H).fill(0),colunas=new Array(W).fill(0);
+ for(let y=0;y<limiteY;y++)for(let x=0;x<W;x++)if(pele[y*W+x]){linhas[y]++;colunas[x]++;}
+ const maxLinha=Math.max(...linhas),maxCol=Math.max(...colunas);
+ if(maxLinha<W*.08||maxCol<H*.05)return null;
+ let y0=0,y1=H-1,x0=0,x1=W-1;
+ while(y0<H&&linhas[y0]<maxLinha*.18)y0++;
+ while(y1>0&&linhas[y1]<maxLinha*.18)y1--;
+ while(x0<W&&colunas[x0]<maxCol*.18)x0++;
+ while(x1>0&&colunas[x1]<maxCol*.18)x1--;
+ if(x1-x0<W*.10||y1-y0<H*.08)return null;
+ // miolo: tira orelha/cabelo das laterais e a testa com cabelo de cima
+ const larg=x1-x0,alt=y1-y0;
+ return{sx:(x0+larg*.16)/W,sy:(y0+alt*.10)/H,
+        sw:(larg*.68)/W,sh:(alt*.88)/H};
+}
+function texturaMiolo19(img){
+ const miolo=detectarMiolo19(img)||{sx:.27,sy:.08,sw:.46,sh:.56};
+ const cv=document.createElement("canvas");cv.width=320;cv.height=400;
+ const g=cv.getContext("2d");
+ g.save();g.beginPath();g.ellipse(160,200,154,194,0,0,7);g.clip();
+ g.drawImage(img,miolo.sx*img.width,miolo.sy*img.height,
+  miolo.sw*img.width,miolo.sh*img.height,0,0,320,400);
+ // luz quente suave pra casar com o corpo de festa
+ const gr=g.createRadialGradient(160,150,40,160,200,300);
+ gr.addColorStop(0,"rgba(255,226,170,.14)");gr.addColorStop(1,"rgba(60,25,10,.16)");
+ g.fillStyle=gr;g.fillRect(0,0,320,400);
+ g.restore();
+ g.globalCompositeOperation="destination-in";
+ const pena=g.createRadialGradient(160,200,105,160,200,198);
+ pena.addColorStop(0,"rgba(0,0,0,1)");pena.addColorStop(.80,"rgba(0,0,0,1)");
+ pena.addColorStop(1,"rgba(0,0,0,0)");
+ g.fillStyle=pena;g.save();g.translate(160,200);g.scale(.8,1);g.translate(-160,-200);
+ g.fillRect(-60,0,440,400);g.restore();
+ rostoCanvas19=cv;
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+ t.anisotropy=aniso19;return t;
+}
+function avatares19(){
+ const lista=[];
+ if(window.__avatarRealista)lista.push(window.__avatarRealista);
+ sala.traverse(o=>{
+  if(o.isGroup&&Math.abs(o.position.x+6.85)<.05&&Math.abs(o.position.z-1.8)<.05&&
+     o.getObjectByName&&o.getObjectByName("rostoRealista")&&lista.indexOf(o)<0)lista.push(o);});
+ return lista;
+}
+function aplicarEncaixe19(){
+ const tipo=($19("inAvatarTipo")||{}).value||"homem";
+ const T=ROSTO_TIPOS19[tipo]||ROSTO_TIPOS19.homem;
+ const aj=ajusteRosto19(tipo),larg=T.alt*T.asp;
+ avatares19().forEach(gr=>{
+  const r=gr.getObjectByName("rostoRealista");if(!r)return;
+  if(rostoTex19&&r.material.map!==rostoTex19){
+   r.material.map=rostoTex19;r.material.needsUpdate=true;r.visible=true;}
+  r.scale.set(T.fw*larg*aj.esc,T.fh*T.alt*aj.esc,1);
+  r.position.set((T.fx-.5)*larg+aj.x,T.alt*(1-T.fy)+aj.y,.014);
+ });
+ desenharPreviewRosto19();
+}
+function conferirRosto19(forcar){
+ const url=window.__avatarUrl||"";
+ const tipo=($19("inAvatarTipo")||{}).value||"homem";
+ if(url&&url!==rostoUrlVista19){
+  rostoUrlVista19=url;
+  const img=new Image();img.crossOrigin="anonymous";
+  img.onload=()=>{rostoImg19=img;
+   const tex=texturaMiolo19(img);rostoTex19=tex;
+   avatares19().forEach(gr=>{const r=gr.getObjectByName("rostoRealista");
+    if(r){r.material.map=tex;r.material.needsUpdate=true;r.visible=true;}});
+   aplicarEncaixe19();};
+  img.onerror=()=>{rostoUrlVista19="";};
+  img.src=url;
+ }else if(forcar||tipo!==rostoTipoVista19){
+  rostoTipoVista19=tipo;aplicarEncaixe19();
+ }
+}
+// ajuste fino no administrador: previa arrastavel + escala
+let previewCv19=null,previewCorpo19=null;
+function desenharPreviewRosto19(){
+ if(!previewCv19)return;
+ const tipo=($19("inAvatarTipo")||{}).value||"homem";
+ const T=ROSTO_TIPOS19[tipo]||ROSTO_TIPOS19.homem;
+ const aj=ajusteRosto19(tipo);
+ const g=previewCv19.getContext("2d");
+ g.clearRect(0,0,previewCv19.width,previewCv19.height);
+ const desenhar=()=>{
+  if(previewCorpo19&&previewCorpo19.complete&&previewCorpo19.naturalWidth){
+   const h=previewCv19.height,w=h*T.asp;
+   g.drawImage(previewCorpo19,(previewCv19.width-w)/2,0,w,h);
+   if(rostoCanvas19){
+    const rw=T.fw*w*aj.esc*1.9,rh=T.fh*h*aj.esc*1.9; // ampliado na previa pra enxergar
+    const cx=previewCv19.width/2+(T.fx-.5)*w+aj.x*260;
+    const cy=h*T.fy*1.9-aj.y*260;
+    g.save();g.beginPath();g.ellipse(cx,cy,rw/2,rh/2,0,0,7);g.clip();
+    g.drawImage(rostoCanvas19,cx-rw/2,cy-rh/2,rw,rh);g.restore();
+    g.strokeStyle="rgba(212,175,55,.9)";g.lineWidth=2;
+    g.beginPath();g.ellipse(cx,cy,rw/2,rh/2,0,0,7);g.stroke();
+   }
+  }else{
+   g.fillStyle="#e8e2d0";g.font="15px system-ui";g.textAlign="center";
+   g.fillText("Envie a foto do rosto",previewCv19.width/2,previewCv19.height/2);
+   g.fillText("pra ajustar o encaixe",previewCv19.width/2,previewCv19.height/2+22);
+  }};
+ if(!previewCorpo19||previewCorpo19.dataset.tipo!==tipo){
+  previewCorpo19=new Image();previewCorpo19.dataset.tipo=tipo;
+  previewCorpo19.onload=desenhar;
+  previewCorpo19.src="assets/avatar-"+tipo+".webp";
+ }
+ desenhar();
+}
+seguro(()=>{
+ const sel=$19("inAvatarTipo"),btn=$19("btnRosto");
+ if(!sel)return;
+ const caixa=document.createElement("div");caixa.className="ajusteRosto19";
+ caixa.innerHTML="<label style='margin-top:0'>🎯 Encaixe do rosto no avatar</label>"+
+  "<p class='explica'>Arraste o rosto na prévia até encaixar certinho na cabeça, igual ao Kotobi. Ajuste o tamanho na barrinha. Fica guardado neste aparelho, por tipo de avatar.</p>";
+ previewCv19=document.createElement("canvas");
+ previewCv19.width=220;previewCv19.height=300;
+ caixa.appendChild(previewCv19);
+ const rot=document.createElement("label");rot.textContent="Tamanho do rosto";
+ caixa.appendChild(rot);
+ const escala=document.createElement("input");
+ escala.type="range";escala.min="70";escala.max="140";escala.value="100";
+ caixa.appendChild(escala);
+ const btnReset=document.createElement("button");
+ btnReset.type="button";btnReset.textContent="↩️ Voltar ao encaixe automático";
+ caixa.appendChild(btnReset);
+ (btn||sel).after(caixa);
+ const sincronizar=()=>{
+  const tipo=sel.value||"homem";
+  escala.value=Math.round(ajusteRosto19(tipo).esc*100);
+  desenharPreviewRosto19();};
+ escala.addEventListener("input",()=>{
+  const tipo=sel.value||"homem",aj=ajusteRosto19(tipo);
+  aj.esc=Number(escala.value)/100;salvarAjusteRosto19(tipo,aj);aplicarEncaixe19();});
+ btnReset.onclick=()=>{
+  salvarAjusteRosto19(sel.value||"homem",{x:0,y:0,esc:1});
+  sincronizar();aplicarEncaixe19();
+  aviso("Encaixe do rosto voltou ao automático 🎯");};
+ let arrastando=false,px=0,py=0;
+ previewCv19.addEventListener("pointerdown",e=>{
+  arrastando=true;px=e.clientX;py=e.clientY;
+  previewCv19.setPointerCapture&&previewCv19.setPointerCapture(e.pointerId);});
+ previewCv19.addEventListener("pointermove",e=>{
+  if(!arrastando)return;
+  const tipo=sel.value||"homem",aj=ajusteRosto19(tipo);
+  aj.x=Math.max(-.12,Math.min(.12,aj.x+(e.clientX-px)/260));
+  aj.y=Math.max(-.12,Math.min(.12,aj.y-(e.clientY-py)/260));
+  px=e.clientX;py=e.clientY;
+  salvarAjusteRosto19(tipo,aj);aplicarEncaixe19();});
+ ["pointerup","pointercancel"].forEach(ev=>
+  previewCv19.addEventListener(ev,()=>{arrastando=false;}));
+ sel.addEventListener("change",()=>{rostoTipoVista19="";sincronizar();
+  setTimeout(()=>aplicarEncaixe19(),60);});
+ sincronizar();
+},"ajuste rosto admin v19");
+
+// ---------- acoes novas (album, videos, fada) ----------
+const agirAntes19=window.__agirV9;
+window.__agirV9=(a,obj,ponto)=>{
+ if(a==="albumAbrir19"){abrirAlbum19();return;}
+ if(a&&a.indexOf("videoToggle19:")===0){alternarVideo19(Number(a.slice(14)));return;}
+ if(a==="fadaAssistente19"){
+  fadaPainelAberto19=!fadaPainelAberto19;
+  if(painelFada19)painelFada19.visible=fadaPainelAberto19;
+  if(fadaPainelAberto19)
+   responderFada19("Oi! Toque numa pergunta que eu respondo. Pode chegar mais perto.");
+  return;}
+ if(a&&a.indexOf("fadaPergunta19:")===0){
+  const perguntas=["O que é isso aqui?","Onde fica o álbum?","Como abro a porta?",
+   "Como vejo os vídeos?","Quem é você?"];
+  responderFada19(respostaPara19(perguntas[Number(a.slice(15))]||""));
+  return;}
+ if(a==="fadaMic19"){ouvirFada19();return;}
+ if(agirAntes19)seguro(()=>agirAntes19(a,obj,ponto),"agir v9");
+};
+// botoes do administrador tambem abrem o album fechado
+["btnAlbumAnt","btnAlbumProx"].forEach(id=>{
+ const b=$19(id);if(!b)return;
+ const antes=b.onclick;
+ b.onclick=e=>{if(albumFechado19){abrirAlbum19();return;}
+  if(antes)antes.call(b,e);};});
+
+// ---------- loop v19 ----------
+const atualizarAntes19=window.__atualizarV5;
+let tick19=0;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes19)seguro(()=>atualizarAntes19(t,dt),"atualizar v18");
+ try{
+  tick19++;
+  // capa do album com o nome certo (igreja/casal/festa), atualiza se mudar
+  if(tick19%40===0){
+   const nome=nomeAlbum19();
+   if(nome!==capaNome19&&capaPivo19){
+    capaNome19=nome;
+    const nova=desenharCapa19(nome);
+    const mesh=capaPivo19.userData.capaMesh;
+    if(mesh){mesh.material[2].map=nova;mesh.material[2].needsUpdate=true;}
+    if(capaTex19)capaTex19.dispose();capaTex19=nova;
+   }
+   conferirRosto19(false);aplicarEncaixe19();
+  }
+  // album abrindo: capa gira pra tras com brilho, paginas aparecem
+  if(capaPivo19){
+   const halo=capaPivo19.userData.halo;
+   if(halo)halo.material.opacity=albumFechado19?.32+.16*Math.sin(t*2.6):0;
+   if(albumAbrindo19>0){
+    albumAbrindo19=Math.min(1,albumAbrindo19+dt*.85);
+    const e=albumAbrindo19*albumAbrindo19*(3-2*albumAbrindo19);
+    capaPivo19.rotation.z=e*2.75; // abre deitada pra tras, estilo livro encantado
+    if(albumAbrindo19>.35&&albumFechado19){
+     albumFechado19=false;pagEsq.visible=pagDir.visible=true;}
+    if(albumAbrindo19>=1){albumAbrindo19=0;
+     capaPivo19.visible=false;
+     if(capaPivo19.userData.alvoCapa)capaPivo19.userData.alvoCapa.visible=false;}
+   }else if(albumFechado19){
+    capaPivo19.rotation.z=Math.sin(t*1.8)*.012; // respira, chamando pra abrir
+   }
+  }
+  // fada: perto + olhando = pode falar; longe/sem olhar = silencio e sem painel
+  if(guiaGrp19&&guiaGrp19.visible){
+   camera.getWorldPosition(camTmp19);
+   guiaGrp19.getWorldPosition(guiaTmp19);
+   const dist=camTmp19.distanceTo(guiaTmp19);
+   fadaPerto19=dist<2.7;
+   camera.getWorldDirection(dirTmp19);
+   const paraFada=guiaTmp19.clone().sub(camTmp19).normalize();
+   fadaOlhando19=dirTmp19.angleTo(paraFada)<.62; // ~35 graus
+   if(alvoFada19)alvoFada19.visible=dist<3.4;
+   if(painelFada19){
+    if(!fadaPerto19&&fadaPainelAberto19){
+     fadaPainelAberto19=false;painelFada19.visible=false;}
+    painelFada19.lookAt(camTmp19);
+   }
+   if(balaoFada19){
+    balaoFada19.lookAt(camTmp19);
+    if(balaoFada19.visible&&performance.now()>fadaRespostaAte19)
+     balaoFada19.visible=false;
+   }
+   // saudacao uma vez por chegada, so de perto e olhando pra ela
+   if(fadaPerto19&&fadaOlhando19&&!fadaPainelAberto19&&
+      performance.now()-fadaSaudou19>45000&&
+      (!balaoFada19||!balaoFada19.visible)){
+    fadaSaudou19=performance.now();
+    responderFada19("Oi! Chegou pertinho de mim. Toque em mim que eu te mostro tudo.");
+   }
+   if(!fadaPerto19)fadaSaudou19=0;
+  }else{fadaPerto19=false;fadaOlhando19=false;}
+  // icones play/pause acompanham o estado real do video
+  botoesVideo19.forEach(b=>{
+   const v=videoDoQuadro19(b.indice);
+   const tocando=v?!v.paused:false;
+   if(tocando!==b.tocando){b.tocando=tocando;
+    iconeVideo19(b.cv,tocando);b.tex.needsUpdate=true;}
+   const pulso=tocando?1:1+.07*Math.sin(t*3.2);
+   b.botao.scale.set(pulso,pulso,1);
+  });
+ }catch(e){if(window.console)console.warn("[galeria] atualizar v19",e);}
+};
 })();
 
 mostrarPagina();
