@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v19</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v20</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -3239,7 +3239,7 @@ const PECAS=[
  ["planta",[[-5.85,-4.35,0,1.65],[5.85,-4.35,2.2,1.65]],[[-5.9,-4.4,.75],[5.9,-4.4,.75]]],
  ["aparador",[[0,-4.62,0,1.6]],[]],
  ["vaso",[[0,0,0,.5]],[]], // em cima do aparador (y ajustado abaixo)
- ["pufe",[[4.95,3.55,.4,1]],[]],
+ ["pufe",[[4.3,4.85,.4,1]],[]],
  ["lustre",[[0,.4,0,1.7]],[]]
 ];
 seguro(()=>{
@@ -3905,11 +3905,11 @@ function ouvirFada19(){
 }
 
 // ---------- ENCAIXE DO ROSTO no avatar: so o miolo, certinho, com ajuste fino ----------
-const ROSTO_TIPOS19={
- homem:{alt:1.78,asp:.305,fx:.515,fy:.052,fw:.205,fh:.088},
- mulher:{alt:1.70,asp:.300,fx:.56,fy:.048,fw:.175,fh:.080},
- crianca:{alt:1.28,asp:.294,fx:.50,fy:.062,fw:.27,fh:.115},
- jovem:{alt:1.72,asp:.288,fx:.50,fy:.052,fw:.205,fh:.088}};
+const ROSTO_TIPOS19={ // medido na pele da cabeca de cada corpo (v20)
+ homem:{alt:1.78,asp:.305,fx:.482,fy:.097,fw:.305,fh:.122,pele:[203,133,111]},
+ mulher:{alt:1.70,asp:.300,fx:.500,fy:.092,fw:.335,fh:.118,pele:[184,108,76]},
+ crianca:{alt:1.28,asp:.294,fx:.500,fy:.088,fw:.395,fh:.142,pele:[208,132,110]},
+ jovem:{alt:1.72,asp:.288,fx:.478,fy:.102,fw:.320,fh:.110,pele:[208,127,102]}};
 let rostoImg19=null,rostoCanvas19=null,rostoTex19=null,rostoUrlVista19="",rostoTipoVista19="";
 function ajusteRosto19(tipo){
  try{const a=JSON.parse(localStorage.getItem("mk-rosto-ajuste-"+tipo)||"{}");
@@ -3948,23 +3948,56 @@ function detectarMiolo19(img){
         sw:(larg*.68)/W,sh:(alt*.88)/H};
 }
 function texturaMiolo19(img){
+ const tipo=(($19("inAvatarTipo")||{}).value)||"homem";
+ const T=ROSTO_TIPOS19[tipo]||ROSTO_TIPOS19.homem;
  const miolo=detectarMiolo19(img)||{sx:.27,sy:.08,sw:.46,sh:.56};
- const cv=document.createElement("canvas");cv.width=320;cv.height=400;
- const g=cv.getContext("2d");
- g.save();g.beginPath();g.ellipse(160,200,154,194,0,0,7);g.clip();
- g.drawImage(img,miolo.sx*img.width,miolo.sy*img.height,
-  miolo.sw*img.width,miolo.sh*img.height,0,0,320,400);
- // luz quente suave pra casar com o corpo de festa
- const gr=g.createRadialGradient(160,150,40,160,200,300);
- gr.addColorStop(0,"rgba(255,226,170,.14)");gr.addColorStop(1,"rgba(60,25,10,.16)");
- g.fillStyle=gr;g.fillRect(0,0,320,400);
- g.restore();
+ // recorte um pouco mais largo que o miolo: o rosto inteiro entra na cabeca
+ const sx=Math.max(0,miolo.sx-miolo.sw*.20),sy=Math.max(0,miolo.sy-miolo.sh*.07);
+ const sw=Math.min(1-sx,miolo.sw*1.40),sh=Math.min(1-sy,miolo.sh*1.14);
+ const cv=document.createElement("canvas");cv.width=384;cv.height=480;
+ const g=cv.getContext("2d",{willReadFrequently:true});
+ g.drawImage(img,sx*img.width,sy*img.height,sw*img.width,sh*img.height,0,0,384,480);
+ // casa cor/luz/contraste da foto com a pele do corpo (mistura parcial)
+ try{
+  const dados=g.getImageData(0,0,384,480),px=dados.data;
+  let sr=0,sg=0,sb=0,n=0;
+  for(let i=0;i<px.length;i+=16){
+   const r=px[i],gg=px[i+1],b=px[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);
+   if(r>95&&gg>40&&b>20&&r>gg&&r>b&&(mx-mn)>15&&Math.abs(r-gg)>15){sr+=r;sg+=gg;sb+=b;n++;}}
+  if(n>40){
+   const media=[sr/n,sg/n,sb/n];
+   const ganho=T.pele.map((alvo,i)=>Math.max(.72,Math.min(1.32,alvo/Math.max(1,media[i]))));
+   for(let i=0;i<px.length;i+=4){
+    for(let c=0;c<3;c++){
+     let v=px[i+c]*(0.42+0.58*ganho[c]);       // tom casando com o corpo
+     v=(v-128)*1.04+128+4;                     // contraste/luz de festa, suave
+     px[i+c]=Math.max(0,Math.min(255,v));}}}
+  g.putImageData(dados,0,0);
+ }catch(e){}
+ // luz quente do salao + sombra suave nas bordas (volume, sem contorno)
+ const gr=g.createRadialGradient(192,175,50,192,240,360);
+ gr.addColorStop(0,"rgba(255,228,175,.13)");gr.addColorStop(.72,"rgba(255,228,175,0)");
+ gr.addColorStop(1,"rgba(52,24,10,.30)");
+ g.fillStyle=gr;g.fillRect(0,0,384,480);
+ // mascara no formato do rosto do corpo: testa larga, bochechas, queixo fino
+ const masc=document.createElement("canvas");masc.width=384;masc.height=480;
+ const m=masc.getContext("2d");
+ m.fillStyle="#fff";m.beginPath();
+ m.moveTo(192,26);
+ m.bezierCurveTo(292,26,348,104,344,205);   // testa -> tempora direita
+ m.bezierCurveTo(340,300,300,398,238,448);  // bochecha -> mandibula
+ m.bezierCurveTo(216,466,168,466,146,448);  // queixo
+ m.bezierCurveTo(84,398,44,300,40,205);     // mandibula -> bochecha esquerda
+ m.bezierCurveTo(36,104,92,26,192,26);      // tempora -> testa
+ m.closePath();m.fill();
+ // pena LARGA: borra a mascara em varias passadas (sem borda oval visivel)
+ const borrada=document.createElement("canvas");borrada.width=384;borrada.height=480;
+ const bg2=borrada.getContext("2d");
+ try{bg2.filter="blur(26px)";}catch(e){}
+ bg2.drawImage(masc,0,0);bg2.drawImage(masc,0,0);
  g.globalCompositeOperation="destination-in";
- const pena=g.createRadialGradient(160,200,105,160,200,198);
- pena.addColorStop(0,"rgba(0,0,0,1)");pena.addColorStop(.80,"rgba(0,0,0,1)");
- pena.addColorStop(1,"rgba(0,0,0,0)");
- g.fillStyle=pena;g.save();g.translate(160,200);g.scale(.8,1);g.translate(-160,-200);
- g.fillRect(-60,0,440,400);g.restore();
+ g.drawImage(borrada,0,0);
+ g.globalCompositeOperation="source-over";
  rostoCanvas19=cv;
  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
  t.anisotropy=aniso19;return t;
@@ -3986,7 +4019,7 @@ function aplicarEncaixe19(){
   if(rostoTex19&&r.material.map!==rostoTex19){
    r.material.map=rostoTex19;r.material.needsUpdate=true;r.visible=true;}
   r.scale.set(T.fw*larg*aj.esc,T.fh*T.alt*aj.esc,1);
-  r.position.set((T.fx-.5)*larg+aj.x,T.alt*(1-T.fy)+aj.y,.014);
+  r.position.set((T.fx-.5)*larg+aj.x,T.alt*(1-T.fy)+aj.y,.006);
  });
  desenharPreviewRosto19();
 }
@@ -4018,16 +4051,16 @@ function desenharPreviewRosto19(){
  g.clearRect(0,0,previewCv19.width,previewCv19.height);
  const desenhar=()=>{
   if(previewCorpo19&&previewCorpo19.complete&&previewCorpo19.naturalWidth){
-   const h=previewCv19.height,w=h*T.asp;
-   g.drawImage(previewCorpo19,(previewCv19.width-w)/2,0,w,h);
+   // zoom na cabeca: corpo ampliado, rosto no tamanho REAL do encaixe
+   const Z=2.3,h=previewCv19.height*Z,w=h*T.asp;
+   const cx0=previewCv19.width/2,cy0=118;
+   const bx=cx0-T.fx*w,by=cy0-T.fy*h;
+   g.drawImage(previewCorpo19,bx,by,w,h);
    if(rostoCanvas19){
-    const rw=T.fw*w*aj.esc*1.9,rh=T.fh*h*aj.esc*1.9; // ampliado na previa pra enxergar
-    const cx=previewCv19.width/2+(T.fx-.5)*w+aj.x*260;
-    const cy=h*T.fy*1.9-aj.y*260;
-    g.save();g.beginPath();g.ellipse(cx,cy,rw/2,rh/2,0,0,7);g.clip();
-    g.drawImage(rostoCanvas19,cx-rw/2,cy-rh/2,rw,rh);g.restore();
-    g.strokeStyle="rgba(212,175,55,.9)";g.lineWidth=2;
-    g.beginPath();g.ellipse(cx,cy,rw/2,rh/2,0,0,7);g.stroke();
+    const rw=T.fw*w*aj.esc,rh=T.fh*h*aj.esc;
+    const pxm=h/T.alt; // pixels por metro na previa
+    const cx=cx0+aj.x*pxm,cy=cy0-aj.y*pxm;
+    g.drawImage(rostoCanvas19,cx-rw/2,cy-rh/2,rw,rh); // sem clip, sem contorno
    }
   }else{
    g.fillStyle="#e8e2d0";g.font="15px system-ui";g.textAlign="center";
@@ -4077,8 +4110,8 @@ seguro(()=>{
  previewCv19.addEventListener("pointermove",e=>{
   if(!arrastando)return;
   const tipo=sel.value||"homem",aj=ajusteRosto19(tipo);
-  aj.x=Math.max(-.12,Math.min(.12,aj.x+(e.clientX-px)/260));
-  aj.y=Math.max(-.12,Math.min(.12,aj.y-(e.clientY-py)/260));
+  aj.x=Math.max(-.12,Math.min(.12,aj.x+(e.clientX-px)/390));
+  aj.y=Math.max(-.12,Math.min(.12,aj.y-(e.clientY-py)/390));
   px=e.clientX;py=e.clientY;
   salvarAjusteRosto19(tipo,aj);aplicarEncaixe19();});
  ["pointerup","pointercancel"].forEach(ev=>
@@ -4191,6 +4224,255 @@ window.__atualizarV5=(t,dt)=>{
  }catch(e){if(window.console)console.warn("[galeria] atualizar v19",e);}
 };
 })();
+
+
+// ============ v20: album limpo + mesa real + textos separados + layout livre ============
+// Nada sobre as paginas/fotos em nenhum estado, mesa proporcional no nivel
+// dos moveis reais, nenhum texto sobre foto/quadro, nenhum movel sobreposto
+// e caminho livre ate portas, album, espelho e avatar.
+(function(){
+const aniso20=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+let qualidade20="alta";try{qualidade20=localStorage.getItem("mk-qualidade")||"alta";}catch(e){}
+const ouro20=new THREE.MeshStandardMaterial({color:0xd8ae3e,metalness:.95,roughness:.2,envMapIntensity:1.45,emissive:0x2a1a00});
+const veludo20=new THREE.MeshPhysicalMaterial({color:0x7a1f38,roughness:.94,sheen:1,sheenRoughness:.4,
+ sheenColor:new THREE.Color(0xffc98a),envMapIntensity:.5});
+new THREE.TextureLoader().load("assets/veludo.webp",t=>{t.colorSpace=THREE.SRGBColorSpace;
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=aniso20;
+ veludo20.map=t;veludo20.needsUpdate=true;});
+function remover20(obj){
+ if(!obj||!obj.parent)return;
+ obj.parent.remove(obj);
+ obj.traverse(o=>{if(o.isMesh){if(o.geometry)o.geometry.dispose();
+  const ms=Array.isArray(o.material)?o.material:[o.material];
+  ms.forEach(m=>{if(m&&m.dispose)m.dispose();});}});}
+
+// ---------- 1) ALBUM LIMPO: nenhum pendente/bolinha/coroa/almofada sobre as paginas ----------
+seguro(()=>{
+ // pedestal antigo (coroa de pontas, bolinhas, gemas): REMOVIDO de vez, nao so escondido
+ albumGrp.children.slice().forEach(c=>{
+  if(c!==livro&&c.name!=="mesaRei19")remover20(c);});
+ // mesa procedural da v19: fora almofada oval, cordao e pezinhos; tampo proporcional
+ const mesa19=albumGrp.getObjectByName("mesaRei19");
+ if(mesa19){
+  mesa19.children.slice().forEach(c=>{
+   if(!c.isMesh)return;
+   const tipo=c.geometry&&c.geometry.type;
+   if(tipo==="SphereGeometry")remover20(c);                    // almofada oval + pezinhos
+   else if(tipo==="TorusGeometry"&&Math.abs(c.scale.x-1)>.01)remover20(c); // cordao
+  });
+  mesa19.scale.set(.84,.94,.84); // tampo de 1,96m -> 1,65m, proporcional ao album
+ }
+ // dentro do livro: fora fecho, halo e rastro sobre as paginas
+ const tirar=[];
+ livro.traverse(o=>{
+  if(!o.isMesh||!o.geometry)return;
+  const tipo=o.geometry.type,par=o.geometry.parameters||{};
+  if(tipo==="SphereGeometry"||tipo==="ConeGeometry"||tipo==="OctahedronGeometry")tirar.push(o);
+  else if(tipo==="PlaneGeometry"&&Math.abs(par.width-2.6)<.01)tirar.push(o); // halo da capa
+  else if(tipo==="PlaneGeometry"&&Math.abs(par.width-.86)<.01&&
+          Math.abs(par.height-1.14)<.01)tirar.push(o); // rastro de luz sobre a folha
+ });
+ tirar.forEach(remover20);
+ // borda dourada: embaixo do album, sem passar das paginas
+ livro.traverse(o=>{
+  if(o.isMesh&&o.geometry&&o.geometry.type==="BoxGeometry"&&
+     Math.abs(o.geometry.parameters.width-1.94)<.01){
+   o.scale.set(.97,1,.97);o.position.y=-.105;}});
+ // almofada de veludo EMBAIXO do album (filha do livro, sempre sob a capa)
+ const almofada=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.055,44),veludo20);
+ almofada.scale.set(.94,1,.66);almofada.position.y=-.135;almofada.name="almofadaAlbum20";
+ livro.add(almofada);
+ const friso=new THREE.Mesh(new THREE.TorusGeometry(1,.016,10,56),ouro20);
+ friso.scale.set(.94,.66,1);friso.rotation.x=Math.PI/2;friso.position.y=-.135;
+ livro.add(friso);
+ livro.position.y=1.22; // paginas acima da mesa em qualquer estado
+ // suporte de leitura: dois bracos de ouro da mesa ate embaixo do album
+ const suporte=new THREE.Group();suporte.name="suporteAlbum20";albumGrp.add(suporte);
+ [-.68,.68].forEach(x=>{
+  const de=new THREE.Vector3(x,.88,-.28),para=new THREE.Vector3(x,1.30,-.52);
+  const dir=para.clone().sub(de),comp=dir.length();
+  const braco=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,comp,12),ouro20);
+  braco.position.copy(de).add(para).multiplyScalar(.5);
+  braco.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+  suporte.add(braco);
+  const pe=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.03,20),ouro20);
+  pe.position.set(x,.885,-.28);suporte.add(pe);});
+ const travessa=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,1.36,12),ouro20);
+ travessa.rotation.z=Math.PI/2;travessa.position.set(0,1.30,-.52);suporte.add(travessa);
+},"album limpo v20");
+
+// ---------- 2) MESA REAL CC0 (Poly Haven round_wooden_table_01) na qualidade Alta ----------
+seguro(()=>{
+ if(qualidade20!=="alta")return;
+ import("three/addons/loaders/GLTFLoader.js").then(mod=>{
+  new mod.GLTFLoader().load("assets/moveis/mesa-album.glb",gltf=>{
+   try{
+    const obj=gltf.scene;
+    const caixa=new THREE.Box3().setFromObject(obj);
+    const tam=new THREE.Vector3();caixa.getSize(tam);
+    const escala=.90/Math.max(tam.y,.01); // 90cm de altura, tampo ~1,26m
+    obj.scale.setScalar(escala);
+    const caixa2=new THREE.Box3().setFromObject(obj);
+    obj.position.set(0,-caixa2.min.y,0);
+    obj.name="mesaAlbum20";
+    obj.traverse(o=>{if(o.isMesh&&o.material){
+     const ms=Array.isArray(o.material)?o.material:[o.material];
+     ms.forEach(m=>{m.envMapIntensity=.7;
+      if(m.map)m.map.anisotropy=aniso20;});}});
+    albumGrp.add(obj);
+    const mesa19=albumGrp.getObjectByName("mesaRei19");
+    if(mesa19)remover20(mesa19); // a real assume; procedural some
+   }catch(e){}
+  },undefined,()=>{}); // falhou: fica a mesa procedural proporcional
+ }).catch(()=>{});
+},"mesa real album v20");
+
+// ---------- 3) TEXTOS SEPARADOS: nenhum sobre foto, quadro ou outro texto ----------
+let versiculo20=null,contagem20=null,retro20=null,nomeCeu20=null,holoBase20=null;
+seguro(()=>{
+ sala.traverse(o=>{
+  if(!o.isMesh||!o.geometry||o.geometry.type!=="PlaneGeometry")return;
+  const par=o.geometry.parameters||{};
+  if(Math.abs(par.width-4.9)<.01&&Math.abs(par.height-1.82)<.01)versiculo20=o;
+  if(Math.abs(par.width-3.4)<.01&&Math.abs(o.position.z+4.82)<.05&&
+     Math.abs(o.position.y-2.02)<.05)contagem20=o;
+  if(Math.abs(par.width-2.6)<.01&&Math.abs(o.position.z-1.28)<.05&&
+     Math.abs(o.position.y-.62)<.05)retro20=o;
+  if(Math.abs(par.width-7.5)<.01)nomeCeu20=o;
+ });
+ // titulo no topo, menor, sem encostar no versiculo nem no quadro
+ tituloSala.scale.set(.60,.60,1);tituloSala.position.set(0,3.90,-4.90);
+ sala.traverse(o=>{ // brilho atras do titulo acompanha
+  if(o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&
+     Math.abs(o.geometry.parameters.width-6.4)<.01){
+   o.scale.set(.55,.55,1);o.position.set(0,3.90,-4.96);}});
+ // rotulo do album: pequeno, logo acima do album aberto (longe da parede)
+ rotAlbum.scale.set(.55,.55,1);rotAlbum.position.set(0,1.86,.4);
+ if(versiculo20){versiculo20.scale.set(.74,.74,1);
+  versiculo20.position.set(0,2.86,-4.86);}
+ if(contagem20){contagem20.scale.set(.52,.52,1);
+  contagem20.position.set(0,2.04,-4.82);}
+ if(retro20){retro20.scale.set(.72,.72,1);
+  retro20.position.set(0,.22,-4.84);retro20.rotation.x=0;}
+ // legendas das fotos: sempre ABAIXO da moldura, nunca sobre a foto
+ [...quadrosFoto,...quadrosVideo,quadroCasal].forEach(q=>{
+  const img=q.userData&&q.userData.img;if(!img)return;
+  const h=(img.geometry.parameters||{}).height||1.5;
+  q.children.forEach(c=>{
+   if(c.isMesh&&c.geometry&&c.geometry.type==="PlaneGeometry"&&
+      Math.abs(c.geometry.parameters.width-1.5)<.01)
+    c.position.y=-(h/2)-.34;});});
+},"textos separados v20");
+
+// ---------- 4) LAYOUT DA SALA: movel nenhum sobre outro, caminho livre ----------
+seguro(()=>{
+ // janela da parede esquerda ficava sobre dois quadros: fora
+ sala.traverse(o=>{
+  if(o.isGroup&&Math.abs(o.position.x+6.38)<.03&&
+     Math.abs(o.position.y-2.35)<.03&&Math.abs(o.position.z+2.2)<.03)o.visible=false;});
+ // cortinas estreitas, sem cobrir o quadro do casal nem os vizinhos
+ sala.traverse(o=>{
+  if(o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&
+     Math.abs(o.geometry.parameters.width-.85)<.01&&Math.abs(o.position.z+4.9)<.05){
+   o.scale.x=.55;o.position.x=o.position.x<0?-1.66:1.66;}});
+ // cantinho da saudade entre os quadros da esquerda, sem sobrepor o video
+ sala.traverse(o=>{
+  if(o.isGroup&&Math.abs(o.position.x+6.32)<.03&&Math.abs(o.position.z+.9)<.03)
+   o.position.z=-1.95;});
+ // video da direita afastado das plaquinhas de cenario e da porta
+ if(quadrosVideo[1])quadrosVideo[1].position.z=1.30;
+ // plaquinhas de cenario: menores, no vao entre o video e a porta
+ sala.traverse(o=>{
+  if(Math.abs(o.position.x-6.28)<.03||Math.abs(o.position.x-6.33)<.03){
+   if(o.position.y>0.8&&o.position.y<3.4&&Math.abs(o.position.z-2.15)<.03){
+    o.position.z=2.82;o.scale.set(.74,.74,1);}}});
+ // bau do tesouro fora do caminho album -> porta
+ sala.traverse(o=>{
+  if(o.isGroup&&Math.abs(o.position.x-2.9)<.03&&Math.abs(o.position.z-2.9)<.03)
+   o.position.set(2.15,0,4.55);});
+ // rotulos das experiencias menores, sem cobrir quadros atras
+ sala.traverse(o=>{
+  if(!o.isMesh||!o.geometry||o.geometry.type!=="PlaneGeometry")return;
+  const par=o.geometry.parameters||{};
+  const pai=o.parent;
+  if(pai&&Math.abs(pai.position.x+3.55)<.03&&Math.abs(pai.position.z+3.1)<.03&&
+     (Math.abs(par.width-2.1)<.01||Math.abs(par.width-1.9)<.01))
+   o.scale.set(.78,.78,1);
+  if(pai&&Math.abs(pai.position.x-4.55)<.03&&Math.abs(pai.position.z+2.9)<.03&&
+     Math.abs(par.width-2.0)<.01)o.scale.set(.8,.8,1);});
+},"layout sala v20");
+
+// ---------- 5) HOLOGRAMA ENCANTADO: porta igual as outras, sem tampar quadro ----------
+seguro(()=>{
+ const folha=interativos.find(o=>o.userData&&o.userData.acao==="hologramaPorta");
+ if(!folha||!folha.parent)return;
+ const pivo=folha.parent;               // folha que abre
+ const portaGrp=pivo.parent;            // batentes/verga
+ const grupo=portaGrp.parent;           // holoGrp inteiro
+ // posicao nova: parede direita, no vao livre entre os quadros (sem tampar foto)
+ grupo.position.set(6.02,0,-2.0);
+ grupo.rotation.y=-Math.PI/2;
+ // folha encantada: madeira escura nobre + luz quente + arte dourada grande
+ folha.material=new THREE.MeshPhysicalMaterial({color:0x2c1c34,roughness:.42,
+  clearcoat:.55,clearcoatRoughness:.35,envMapIntensity:.9});
+ new THREE.TextureLoader().load("assets/parede.webp",t=>{
+  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso20;
+  folha.material.map=t;folha.material.color.set(0x8a6a9a);
+  folha.material.needsUpdate=true;});
+ const luzFolha=new THREE.Mesh(new THREE.PlaneGeometry(.94,2.16),
+  new THREE.MeshBasicMaterial({map:texLuz,color:0xffdf9e,transparent:true,opacity:.55,
+   blending:THREE.AdditiveBlending,depthWrite:false}));
+ luzFolha.position.set(.50,1.12,.045);pivo.add(luzFolha);
+ pivo.children.forEach(c=>{ // arte dourada da v19 maior, igual as outras portas
+  if(c.isMesh&&c.geometry&&c.geometry.type==="PlaneGeometry"&&
+     Math.abs(c.geometry.parameters.width-1.42)<.01){
+   c.scale.set(1.12,1.14,1);c.position.set(.50,1.20,.085);}});
+ // arco dourado + estrelinhas na verga
+ const arco=new THREE.Mesh(new THREE.TorusGeometry(.62,.04,12,44,Math.PI),ouro20);
+ arco.position.set(0,2.34,.12);portaGrp.add(arco);
+ for(let i=0;i<7;i++){const a=i/6*Math.PI;
+  const estrela=new THREE.Mesh(new THREE.OctahedronGeometry(.035),
+   new THREE.MeshBasicMaterial({color:0xffe9a8}));
+  estrela.position.set(Math.cos(a)*.62,2.34+Math.sin(a)*.62,.14);
+  portaGrp.add(estrela);}
+ // base azul estranha -> anel dourado discreto no chao, sem quadrado tampando
+ grupo.children.forEach(c=>{
+  if(c.isMesh&&c.geometry&&c.geometry.type==="CylinderGeometry"&&
+     Math.abs(c.geometry.parameters.radiusTop-.55)<.01){
+   holoBase20=c;c.scale.set(.72,.55,.72);
+   c.material=new THREE.MeshStandardMaterial({color:0xd8ae3e,metalness:.95,
+    roughness:.22,envMapIntensity:1.4,emissive:0x1c2e3e});}
+  if(c.isMesh&&c.geometry&&c.geometry.type==="ConeGeometry"){
+   c.material.opacity=.14;c.scale.set(.85,1,.85);} // cone de luz bonito e leve
+ });
+ // texto inteiro legivel: na frente da porta, acima da verga, sem corte atras
+ grupo.children.forEach(c=>{
+  if(c.isMesh&&c.geometry&&c.geometry.type==="PlaneGeometry"&&
+     Math.abs(c.geometry.parameters.width-2.0)<.01){
+   c.scale.set(.82,.82,1);c.position.set(0,3.18,.55);}});
+},"holograma encantado v20");
+
+// ---------- vigia: layout da parede no modo igreja + nome dos fogos sem sobrepor ----------
+const atualizarAntes20=window.__atualizarV5;
+let tick20=0;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes20)seguro(()=>atualizarAntes20(t,dt),"atualizar v19");
+ try{
+  if((tick20++%30)!==0)return;
+  if(holoBase20)holoBase20.scale.set(.72,.55,.72); // base discreta sempre
+  const igreja=!!(versiculo20&&versiculo20.parent&&versiculo20.parent.visible);
+  if(igreja){ // versiculo / contagem / foto / retrospectiva em faixas separadas
+   quadroCasal.position.y=1.12;quadroCasal.scale.set(.58,.58,1);
+  }
+  // nome dos fogos ocupa o lugar do titulo (titulo some enquanto ele brilha)
+  const fogosNome=!!(nomeCeu20&&nomeCeu20.visible&&nomeCeu20.position.z>-6);
+  tituloSala.visible=!fogosNome;
+  if(fogosNome){nomeCeu20.position.set(0,3.90,-4.35);
+   nomeCeu20.scale.set(.52,.52,1);}
+ }catch(e){}
+};
+})();
+
 
 mostrarPagina();
 window.__galeriaCompleto=true;
