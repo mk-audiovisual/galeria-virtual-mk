@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Galeria Virtual MK</title>
+<meta name="theme-color" content="#0b0b10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23000'/%3E%3Ctext x='96' y='122' font-family='Georgia' font-size='74' font-weight='bold' fill='%23d4af37' text-anchor='middle'%3EMK%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b0b10;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff}
+#c{position:fixed;inset:0;display:block;touch-action:none}
+#topo{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 14px;pointer-events:none;z-index:5}
+#titulo{font-family:Georgia,serif;font-size:22px;color:#f3d27a;text-shadow:0 2px 10px #000}
+#titulo small{display:block;font-family:system-ui;font-size:12px;color:#e8e2d0;margin-top:2px}
+#versao{background:rgba(0,0,0,.45);border:1px solid rgba(212,175,55,.5);color:#f3d27a;border-radius:999px;padding:2px 9px;font-size:12px}
+#painel{position:fixed;left:12px;bottom:12px;z-index:6;background:rgba(10,10,16,.78);border:1px solid rgba(212,175,55,.45);border-radius:16px;padding:12px;max-width:min(92vw,360px);backdrop-filter:blur(6px)}
+#painel p{margin:0 0 10px;font-size:13px;line-height:1.45;color:#f0ead8}
+.botoes{display:flex;flex-wrap:wrap;gap:8px}
+button{border:1px solid rgba(212,175,55,.65);background:#1a1a24;color:#ffe9a8;border-radius:999px;padding:9px 13px;font-size:14px;cursor:pointer}
+button:active{transform:scale(.97)}button.destaque{background:linear-gradient(180deg,#e8c65a,#b98a1e);color:#1a1200;font-weight:700}
+#credito{position:fixed;right:12px;bottom:12px;z-index:5;font-size:12px;color:rgba(255,255,255,.75);text-shadow:0 1px 6px #000;pointer-events:none}
+#aviso{position:fixed;left:50%;top:74px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.72);border:1px solid rgba(212,175,55,.6);color:#ffe9a8;padding:9px 16px;border-radius:999px;font-size:14px;display:none;max-width:92vw;text-align:center}
+@media(max-width:560px){#titulo{font-size:18px}#painel{max-width:calc(100vw - 24px)}#credito{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>Arraste pra olhar em volta · toque no álbum e na porta</small></div><div id="versao">v1</div></div>
+<div id="aviso"></div>
+<div id="painel">
+<p><b>Como testar:</b> no Quest, abra este link no navegador do óculos e toque em <b>Entrar no VR</b>. No celular, arraste pra olhar e toque no álbum e na porta brilhante.</p>
+<div class="botoes">
+<button id="btnVR" class="destaque">🥽 Entrar no VR</button>
+<button id="btnFotos">🖼️ Trocar fotos</button>
+<button id="btnVideos">🎥 Trocar vídeos</button>
+<button id="btnAlbumAnt">◀ Álbum</button>
+<button id="btnAlbumProx">Álbum ▶</button>
+<button id="btnPorta">🚪 Entrar no ensaio</button>
+</div>
+<input id="inFotos" type="file" accept="image/*" multiple hidden>
+<input id="inVideos" type="file" accept="video/*" multiple hidden>
+</div>
+<div id="credito">Desenvolvido por Claudinho Maceió</div>
+<script>
+(function(){try{var SB_URL="https://pxgseazqbdsiqinrosio.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+fetch(SB_URL+"/rest/v1/uso_mk",{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({app:"galeria-virtual",event:"open",device:(navigator.userAgent||"").slice(0,120)})}).catch(function(){});}catch(e){}})();
+if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}
+</script>
+<script type="module">
+import * as THREE from "three";
+const canvas=document.getElementById("c");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.xr.enabled=true;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x141018);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,100);
+const rig=new THREE.Group(); rig.position.set(0,0,3.6); rig.add(camera); camera.position.set(0,1.6,0); scene.add(rig);
+scene.add(new THREE.HemisphereLight(0xfff2d8,0x33261a,1.15));
+const luz=new THREE.PointLight(0xffd98a,55,22,1.6); luz.position.set(0,3.4,0); scene.add(luz);
+const avisoEl=document.getElementById("aviso");let avisoT=null;
+function aviso(t){avisoEl.textContent=t;avisoEl.style.display="block";clearTimeout(avisoT);avisoT=setTimeout(()=>avisoEl.style.display="none",3600);}
+const temas=[["#f7c8d8","#8e4a72","Ensaio na praia"],["#f9e2ae","#b96a2c","O grande dia"],["#bfe3ff","#2c5f8a","Primeira dança"],["#d9f2d0","#3f7a4a","Jardim"],["#e6d7ff","#5b4390","A festa"],["#ffd9c2","#9a4a2c","Pôr do sol"],["#c2f0ea","#1f6f6a","O mar"],["#f6e7c8","#8a6d2c","Detalhes"]];
+function fotoExemplo(i){
+ const[c1,c2,nome]=temas[i%temas.length],cv=document.createElement("canvas");cv.width=640;cv.height=800;const g=cv.getContext("2d");
+ const gr=g.createLinearGradient(0,0,0,800);gr.addColorStop(0,c1);gr.addColorStop(1,c2);g.fillStyle=gr;g.fillRect(0,0,640,800);
+ g.fillStyle="rgba(255,255,255,.85)";g.beginPath();g.arc(470,190,72,0,7);g.fill();
+ g.fillStyle="rgba(0,0,0,.22)";g.beginPath();g.moveTo(0,800);g.lineTo(210,430);g.lineTo(420,800);g.fill();
+ g.beginPath();g.moveTo(240,800);g.lineTo(470,500);g.lineTo(640,800);g.fill();
+ g.fillStyle="rgba(255,255,255,.9)";g.font="90px Georgia";g.textAlign="center";g.fillText("♥",320,400);
+ g.font="italic 44px Georgia";g.fillText(nome,320,720);
+ g.strokeStyle="rgba(255,255,255,.65)";g.lineWidth=10;g.strokeRect(22,22,596,756);
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+let fotos=temas.map((_,i)=>fotoExemplo(i));
+const videosAnim=[];
+function videoExemplo(nome,cor){
+ const cv=document.createElement("canvas");cv.width=640;cv.height=800;const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+ videosAnim.push({cv,g:cv.getContext("2d"),tex,nome,cor});return tex;
+}
+let videos=[videoExemplo("Vídeo do ensaio","#2c7a9a"),videoExemplo("Vídeo da festa","#9a2c6a")];
+const sala=new THREE.Group();scene.add(sala);
+const matParede=new THREE.MeshStandardMaterial({color:0x2a2130,roughness:.95});
+const matChao=new THREE.MeshStandardMaterial({color:0x4a3421,roughness:.8});
+const matOuro=new THREE.MeshStandardMaterial({color:0xc9a227,metalness:.75,roughness:.35});
+function caixa(w,h,d,mat,x,y,z,grupo){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);(grupo||sala).add(m);return m;}
+const chao=new THREE.Mesh(new THREE.PlaneGeometry(13,11),matChao);chao.rotation.x=-Math.PI/2;sala.add(chao);
+const teto=new THREE.Mesh(new THREE.PlaneGeometry(13,11),new THREE.MeshStandardMaterial({color:0x1c1622}));teto.rotation.x=Math.PI/2;teto.position.y=4.2;sala.add(teto);
+caixa(13,4.2,.2,matParede,0,2.1,-5.1);caixa(13,4.2,.2,matParede,0,2.1,5.6);
+caixa(.2,4.2,11,matParede,-6.5,2.1,0);caixa(.2,4.2,11,matParede,6.5,2.1,0);
+const tapete=new THREE.Mesh(new THREE.CircleGeometry(2.5,48),new THREE.MeshStandardMaterial({color:0x6a1f3a,roughness:1}));
+tapete.rotation.x=-Math.PI/2;tapete.position.set(0,.01,.4);sala.add(tapete);
+const interativos=[];
+function quadro(tex,w,h){
+ const grp=new THREE.Group();
+ const mold=new THREE.Mesh(new THREE.BoxGeometry(w+.14,h+.14,.07),matOuro);grp.add(mold);
+ const img=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));img.position.z=.045;grp.add(img);
+ grp.userData.img=img;return grp;
+}
+const quadrosFoto=[],quadrosVideo=[];
+[[-4.4,2.2,-4.95,0],[-2.2,2.2,-4.95,0],[2.2,2.2,-4.95,0],[4.4,2.2,-4.95,0],
+ [-6.35,2.2,-2,Math.PI/2],[-6.35,2.2,1.4,Math.PI/2],[6.35,2.2,-2,-Math.PI/2],[6.35,2.2,1.4,-Math.PI/2]
+].forEach((p,i)=>{const q=quadro(fotos[i%fotos.length],1.25,1.56);q.position.set(p[0],p[1],p[2]);q.rotation.y=p[3];sala.add(q);quadrosFoto.push(q);});
+[[-3.3,2.15,-4.95],[3.3,2.15,-4.95]].forEach((p,i)=>{
+ const q=quadro(videos[i%videos.length],1.05,1.32);q.position.set(p[0],p[1],p[2]);sala.add(q);quadrosVideo.push(q);
+ const selo=new THREE.Mesh(new THREE.CircleGeometry(.16,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9}));
+ selo.position.set(0,0,.06);q.add(selo);
+ const tri=new THREE.Mesh(new THREE.ConeGeometry(.09,.18,3),new THREE.MeshBasicMaterial({color:0x8e2c5a}));
+ tri.rotation.z=-Math.PI/2;tri.position.set(.02,0,.07);q.add(tri);
+});
+function textoSprite(txt,cor,tam){
+ const cv=document.createElement("canvas");cv.width=1024;cv.height=192;const g=cv.getContext("2d");
+ g.font="bold 84px Georgia";g.textAlign="center";g.shadowColor="#000";g.shadowBlur=18;g.fillStyle=cor||"#f3d27a";
+ g.fillText(txt,512,120);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+ return new THREE.Mesh(new THREE.PlaneGeometry(tam||3.4,(tam||3.4)*192/1024),new THREE.MeshBasicMaterial({map:t,transparent:true}));
+}
+const tituloSala=textoSprite("Galeria do Evento","#f3d27a",4.4);tituloSala.position.set(0,3.75,-4.9);sala.add(tituloSala);
+function fazerPorta(rotulo){
+ const grp=new THREE.Group();
+ caixa(1.5,2.9,.14,matOuro,0,1.45,0,grp);
+ const luzPorta=new THREE.Mesh(new THREE.PlaneGeometry(1.24,2.64),new THREE.MeshBasicMaterial({color:0xffe9a8}));
+ luzPorta.position.set(0,1.45,.09);grp.add(luzPorta);grp.userData.luz=luzPorta;
+ const t=textoSprite(rotulo,"#fff3cf",2.5);t.position.set(0,3.25,.1);grp.add(t);
+ return grp;
+}
+const porta=fazerPorta("🚪 Entrar no ensaio");porta.position.set(0,0,-4.9);sala.add(porta);
+porta.userData.luz.userData.acao="entrar";interativos.push(porta.userData.luz);
+const albumGrp=new THREE.Group();albumGrp.position.set(0,0,.4);sala.add(albumGrp);
+const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.55,.7,1.0,24),new THREE.MeshStandardMaterial({color:0x3a2a1c,roughness:.7}));
+pedestal.position.y=.5;albumGrp.add(pedestal);
+const livro=new THREE.Group();livro.position.y=1.12;livro.rotation.x=-.5;albumGrp.add(livro);
+caixa(1.7,.07,1.15,new THREE.MeshStandardMaterial({color:0x5a1f3a,roughness:.6}),0,-.045,0,livro);
+const pagEsq=new THREE.Mesh(new THREE.PlaneGeometry(.8,1.05),new THREE.MeshBasicMaterial({map:fotos[0]}));
+pagEsq.rotation.x=-Math.PI/2;pagEsq.position.set(-.41,0,0);livro.add(pagEsq);
+const pagDir=new THREE.Mesh(new THREE.PlaneGeometry(.8,1.05),new THREE.MeshBasicMaterial({map:fotos[1]}));
+pagDir.rotation.x=-Math.PI/2;pagDir.position.set(.41,0,0);livro.add(pagDir);
+pagEsq.userData.acao="albumAnt";pagDir.userData.acao="albumProx";interativos.push(pagEsq,pagDir);
+const rotAlbum=textoSprite("📖 Álbum do evento","#f3d27a",2.2);rotAlbum.position.set(0,2.05,.4);sala.add(rotAlbum);
+let pagina=0,virando=0;
+function mostrarPagina(){
+ const total=Math.max(1,Math.ceil(fotos.length/2));pagina=((pagina%total)+total)%total;
+ pagEsq.material.map=fotos[(pagina*2)%fotos.length];
+ pagDir.material.map=fotos[(pagina*2+1)%fotos.length];
+ pagEsq.material.needsUpdate=pagDir.material.needsUpdate=true;
+}
+function virar(dir){pagina+=dir;virando=dir;mostrarPagina();}
+const praia=new THREE.Group();praia.visible=false;scene.add(praia);
+(function(){
+ const cv=document.createElement("canvas");cv.width=2048;cv.height=1024;const g=cv.getContext("2d");
+ const gr=g.createLinearGradient(0,0,0,1024);gr.addColorStop(0,"#7ec8f7");gr.addColorStop(.48,"#cfeeff");
+ gr.addColorStop(.52,"#2e9ec4");gr.addColorStop(.68,"#57c4d8");gr.addColorStop(.72,"#f7e3ae");gr.addColorStop(1,"#e8cf92");
+ g.fillStyle=gr;g.fillRect(0,0,2048,1024);
+ g.fillStyle="#fff6c8";g.beginPath();g.arc(1500,240,90,0,7);g.fill();
+ g.fillStyle="rgba(255,255,255,.9)";
+ for(let i=0;i<14;i++){const x=(i*173)%2048,y=110+(i%4)*55;g.beginPath();g.ellipse(x,y,120,34,0,0,7);g.fill();}
+ g.fillStyle="rgba(255,255,255,.75)";
+ for(let i=0;i<40;i++){g.fillRect((i*137)%2048,560+(i%5)*26,90,5);}
+ const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+ praia.add(new THREE.Mesh(new THREE.SphereGeometry(40,32,20),new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide})));
+ const areia=new THREE.Mesh(new THREE.CircleGeometry(18,40),new THREE.MeshStandardMaterial({color:0xf0dca4,roughness:1}));
+ areia.rotation.x=-Math.PI/2;areia.position.y=-.02;praia.add(areia);
+ const mar=new THREE.Mesh(new THREE.PlaneGeometry(60,16),new THREE.MeshStandardMaterial({color:0x2e9ec4,roughness:.25,transparent:true,opacity:.92}));
+ mar.rotation.x=-Math.PI/2;mar.position.set(0,.02,-14);praia.add(mar);praia.userData.mar=mar;
+ const matTronco=new THREE.MeshStandardMaterial({color:0x7a5230,roughness:1});
+ const matFolha=new THREE.MeshStandardMaterial({color:0x2e8a4a,roughness:1});
+ [[-4.5,-3,.25],[4.8,-4,-.3],[-6.5,1,.35]].forEach(p=>{
+  const tronco=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,3.6,8),matTronco);
+  tronco.position.set(p[0],1.8,p[1]);tronco.rotation.z=p[2];praia.add(tronco);
+  for(let i=0;i<6;i++){const f=new THREE.Mesh(new THREE.ConeGeometry(.28,2.2,6),matFolha);
+   f.position.set(p[0]-Math.sin(p[2])*3.4,3.7,p[1]);f.rotation.z=1.9;f.rotation.y=i*Math.PI/3;praia.add(f);}
+ });
+ const t=textoSprite("🌅 Ensaio na praia","#ffffff",5);t.position.set(0,3.4,-7);praia.add(t);
+})();
+const portaVolta=fazerPorta("🚪 Voltar pra galeria");portaVolta.position.set(2.8,0,3.2);portaVolta.rotation.y=Math.PI;praia.add(portaVolta);
+portaVolta.userData.luz.userData.acao="voltar";interativos.push(portaVolta.userData.luz);
+let naPraia=false;
+const btnPorta=document.getElementById("btnPorta");
+function irPraia(v){
+ naPraia=v;sala.visible=!v;praia.visible=v;
+ btnPorta.textContent=v?"🚪 Voltar pra galeria":"🚪 Entrar no ensaio";
+ aviso(v?"Você entrou no ensaio 🌅 Toque na porta pra voltar.":"De volta à galeria ✨");
+}
+btnPorta.onclick=()=>irPraia(!naPraia);
+document.getElementById("btnAlbumAnt").onclick=()=>virar(-1);
+document.getElementById("btnAlbumProx").onclick=()=>virar(1);
+const inFotos=document.getElementById("inFotos"),inVideos=document.getElementById("inVideos");
+document.getElementById("btnFotos").onclick=()=>inFotos.click();
+document.getElementById("btnVideos").onclick=()=>inVideos.click();
+inFotos.onchange=()=>{
+ const arqs=[...inFotos.files];if(!arqs.length)return;
+ fotos=arqs.map(f=>{const t=new THREE.TextureLoader().load(URL.createObjectURL(f));t.colorSpace=THREE.SRGBColorSpace;return t;});
+ quadrosFoto.forEach((q,i)=>{q.userData.img.material.map=fotos[i%fotos.length];q.userData.img.material.needsUpdate=true;});
+ pagina=0;mostrarPagina();aviso("Fotos trocadas! "+arqs.length+" foto(s) nos quadros e no álbum 🖼️");
+};
+inVideos.onchange=()=>{
+ const arqs=[...inVideos.files];if(!arqs.length)return;
+ videos=arqs.map(f=>{const v=document.createElement("video");v.src=URL.createObjectURL(f);v.loop=true;v.muted=true;v.playsInline=true;v.play().catch(()=>{});
+  const t=new THREE.VideoTexture(v);t.colorSpace=THREE.SRGBColorSpace;return t;});
+ quadrosVideo.forEach((q,i)=>{q.userData.img.material.map=videos[i%videos.length];q.userData.img.material.needsUpdate=true;});
+ aviso("Vídeos trocados! "+arqs.length+" vídeo(s) tocando nos quadros 🎥");
+};
+let yaw=0,pitch=0,arrastando=false,px=0,py=0,mexeu=0;
+canvas.addEventListener("pointerdown",e=>{arrastando=true;mexeu=0;px=e.clientX;py=e.clientY;});
+addEventListener("pointermove",e=>{if(!arrastando||renderer.xr.isPresenting)return;
+ const dx=e.clientX-px,dy=e.clientY-py;mexeu+=Math.abs(dx)+Math.abs(dy);px=e.clientX;py=e.clientY;
+ yaw-=dx*.004;pitch=Math.max(-1.1,Math.min(1.1,pitch-dy*.004));});
+addEventListener("pointerup",e=>{arrastando=false;if(mexeu<8&&!renderer.xr.isPresenting)tocar(e.clientX,e.clientY);});
+const ray=new THREE.Raycaster();
+function visivel(o){let p=o;while(p){if(!p.visible)return false;p=p.parent;}return true;}
+function agir(obj){
+ const a=obj&&obj.userData.acao;if(!a)return;
+ if(a==="entrar")irPraia(true);else if(a==="voltar")irPraia(false);
+ else if(a==="albumProx")virar(1);else if(a==="albumAnt")virar(-1);
+}
+function tocar(x,y){
+ const v=new THREE.Vector2((x/innerWidth)*2-1,-(y/innerHeight)*2+1);
+ ray.setFromCamera(v,camera);
+ const hits=ray.intersectObjects(interativos.filter(visivel),false);
+ if(hits.length)agir(hits[0].object);
+}
+for(let i=0;i<2;i++){
+ const ctrl=renderer.xr.getController(i);rig.add(ctrl);
+ const linha=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-6)]),
+  new THREE.LineBasicMaterial({color:0xf3d27a}));ctrl.add(linha);
+ ctrl.addEventListener("selectstart",()=>{
+  const m=new THREE.Matrix4().identity().extractRotation(ctrl.matrixWorld);
+  ray.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+  ray.ray.direction.set(0,0,-1).applyMatrix4(m);
+  const hits=ray.intersectObjects(interativos.filter(visivel),false);
+  if(hits.length)agir(hits[0].object);
+ });
+}
+document.getElementById("btnVR").onclick=async()=>{
+ if(!navigator.xr){aviso("Este aparelho não tem VR aqui. No Quest, abra no navegador do óculos 🥽");return;}
+ try{
+  const ok=await navigator.xr.isSessionSupported("immersive-vr");
+  if(!ok){aviso("VR não liberado neste aparelho. Teste arrastando na tela, ou abra no Quest 🥽");return;}
+  const sessao=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor","bounded-floor"]});
+  await renderer.xr.setSession(sessao);
+ }catch(e){aviso("Não consegui abrir o VR agora. Tente de novo no navegador do Quest.");}
+};
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+const relogio=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+ const t=relogio.getElapsedTime();
+ if(!renderer.xr.isPresenting){camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;}
+ const pulso=.82+.18*Math.sin(t*2.4);
+ porta.userData.luz.material.color.setRGB(pulso,.91*pulso,.66*pulso);
+ portaVolta.userData.luz.material.color.setRGB(pulso,.91*pulso,.66*pulso);
+ if(praia.visible&&praia.userData.mar)praia.userData.mar.position.z=-14+Math.sin(t*.7)*.7;
+ if(virando!==0){livro.rotation.y=Math.sin(Math.min(1,Math.abs(virando))*.5)*.12*virando;virando*=.86;if(Math.abs(virando)<.02){virando=0;livro.rotation.y=0;}}
+ videosAnim.forEach((v,idx)=>{
+  const g=v.g,gr=g.createLinearGradient(0,0,0,800);gr.addColorStop(0,"#bfe9ff");gr.addColorStop(1,v.cor);
+  g.fillStyle=gr;g.fillRect(0,0,640,800);
+  g.fillStyle="rgba(255,255,255,.85)";
+  for(let i=0;i<5;i++){const y=620+Math.sin(t*2+i+idx)*26-i*36;g.beginPath();g.ellipse(320,y,300,42,0,0,7);g.fill();}
+  g.font="90px Georgia";g.textAlign="center";g.fillText("♥",320+Math.sin(t*1.6+idx)*60,330);
+  g.font="italic 42px Georgia";g.fillText(v.nome,320,720);
+  v.tex.needsUpdate=true;
+ });
+ renderer.render(scene,camera);
+});
+mostrarPagina();
+</script>
+</body>
+</html>
