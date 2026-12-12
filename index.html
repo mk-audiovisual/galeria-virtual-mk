@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v20</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v22</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -579,6 +579,10 @@ function irPraia(v){
  claraoMagico(()=>{
   try{
    naPraia=v;sala.visible=!v;praia.visible=v;
+   // v21: nada tocando escondido na cena que ficou pra tras
+   if(v){if(window.__pararSonsSala21)seguro(()=>window.__pararSonsSala21(),"parar sons sala v21");
+    try{videosAplicados.forEach(x=>x.pause());}catch(e){}}
+   else if(window.__pararVideoImersivo21)seguro(()=>window.__pararVideoImersivo21(),"parar video imersivo v21");
    btnPorta.textContent=v?"🚪 Voltar pra galeria":"🚪 Entrar no ensaio";
    aviso(v?"Você entrou no ensaio 🌅 Toque na porta pra voltar.":"De volta à galeria ✨");
    if(!v)iniciarEntrada();
@@ -1283,6 +1287,7 @@ let videoIm360=false;
 videoImEl.onerror=()=>{avisoVideo.visible=true;
  status("Não consegui carregar o vídeo imersivo. Confira o arquivo e salve de novo 🎬");};
 window.__tocarVideoImersivo=()=>{if(cenarioAtual==="video"&&videoImEl.src&&videoImEl.paused)videoImEl.play().catch(()=>{});};
+window.__pararVideoImersivo21=()=>{try{videoImEl.pause();}catch(e){}}; // v21: sair do cenario para o som
 function aplicarVideoImersivo(url){
  if(!url)return;window.__videoImersivoUrl=url;
  videoImEl.src=url;
@@ -2421,6 +2426,11 @@ function aplicarModoHolograma(){
   const sel=$("inHoloModo");
   if(sel&&["porta","sala","mesa"].indexOf(sel.value)>=0)holoModo=sel.value;
   const modo=modoEfetivoHolograma();
+  // v21: porta fechada (ou holograma desligado) = audio parado na hora
+  if(!holoGrp.visible||(modo==="porta"&&!holoPortaAberta)){
+   holoEl.muted=true;
+   if(holoEl.readyState>=2&&!holoEl.paused)holoEl.pause();
+  }
   if(modo==="classico"){
    // exatamente o holograma da v12 (que funciona): flutuando, cone e base
    holoTela.scale.set(1,1,1);
@@ -2464,9 +2474,10 @@ function aplicarModoHolograma(){
 function abrirPortaHolograma(){
  try{
   holoPortaAberta=!holoPortaAberta;
-  if(holoPortaAberta){holoEl.muted=false;holoEl.play().catch(()=>{});
+  if(holoPortaAberta){holoEl.muted=false;holoEl.play().catch(()=>{}); // retoma do ponto onde parou
    aviso("🚪💙 Quem não pôde vir, veio!");}
-  else aviso("🚪 Porta fechada. Toque pra abrir de novo 💙");
+  else{holoEl.pause();holoEl.muted=true; // v21: fechou a porta, o audio para na hora
+   aviso("🚪 Porta fechada. Toque pra abrir de novo 💙");}
   aplicarModoHolograma();
  }catch(e){if(window.console)console.warn("[galeria] abrir porta holograma",e);}
 }
@@ -2480,8 +2491,12 @@ seguro(()=>{
 function aplicarHolograma(url){if(!url)return;dados.holograma=url;
  holoCorFundo=null;holoUltimaAnalise=0;holoAvisouRecorte=false;
  holoEl.onloadedmetadata=()=>seguro(()=>aplicarModoHolograma(),"holograma metadata");
+ holoEl.onloadeddata=()=>seguro(()=>aplicarModoHolograma(),"holograma quadro v21");
  if(holoEl.src!==url)holoEl.src=url;holoEl.muted=true;holoEl.play().catch(()=>{});
  seguro(()=>aplicarModoHolograma(),"holograma aplicar modo");}
+window.__pararSonsSala21=()=>{ // v21: sair da sala para holograma e capsula
+ try{holoEl.pause();holoEl.muted=true;}catch(e){}
+ try{capMidiaEl.pause();}catch(e){}};
 
 
 // ---------- 3) Cantinho da saudade (danca da memoria) ----------
@@ -4473,6 +4488,84 @@ window.__atualizarV5=(t,dt)=>{
 };
 })();
 
+
+// ============ v21: audio para ao fechar a porta / sair da cena ============
+seguro(()=>{
+ const pararTudo21=()=>{
+  if(window.__pararSonsSala21)window.__pararSonsSala21();
+  if(window.__pararVideoImersivo21)window.__pararVideoImersivo21();
+  try{videosAplicados.forEach(x=>x.pause());}catch(e){}
+ };
+ document.addEventListener("visibilitychange",()=>{if(document.hidden)pararTudo21();});
+ addEventListener("pagehide",pararTudo21);
+},"audio porta v21");
+
+
+// ============ v22: porta encantada sem moldura feia ============
+// Pedido dele na foto: tirar a moldura lateral marrom e deixar SO a parte
+// encantada. Vale pra todas as portas (cenario, volta, holograma e
+// realidade mista): arte dourada + arco + luz, sem caixa/moldura marrom
+// e sem base estranha. Os alvos de toque continuam existindo, invisiveis,
+// entao tocar/abrir funciona igual (a folha do holograma segue girando
+// no pivo, com a arte encantada nela).
+seguro(()=>{
+ const alvoInvisivel=()=>new THREE.MeshBasicMaterial({transparent:true,opacity:0,
+  depthWrite:false,colorWrite:false,side:THREE.DoubleSide});
+ const brilhoArco=(larg,alt,opacidade)=>{
+  const b=new THREE.Mesh(new THREE.CircleGeometry(.5,40),
+   new THREE.MeshBasicMaterial({map:texLuz,color:0xffe9a8,transparent:true,
+    opacity:opacidade,blending:THREE.AdditiveBlending,depthWrite:false,
+    side:THREE.DoubleSide}));
+  b.scale.set(larg,alt,1);return b;};
+ // --- portas do cenario e de volta: fora o retangulo de luz atras da arte ---
+ [porta,portaVolta].forEach(p=>{
+  if(!p)return;
+  p.traverse(o=>{
+   if(!o.isMesh||!o.geometry)return;
+   const par=o.geometry.parameters||{};
+   if(o.geometry.type==="BoxGeometry")o.visible=false; // nenhuma caixa/moldura
+   if(o.geometry.type==="PlaneGeometry"&&Math.abs(par.width-1.24)<.01)
+    o.material=alvoInvisivel(); // era o retangulo claro: vira so alvo de toque
+  });
+  const brilho=brilhoArco(2.5,3.6,.42);brilho.position.set(0,1.58,.03);p.add(brilho);
+ });
+ // --- realidade mista: fora a caixa e o retangulo de dentro, so a arte ---
+ portaMR.traverse(o=>{
+  if(!o.isMesh||!o.geometry)return;
+  const par=o.geometry.parameters||{};
+  if(o.geometry.type==="BoxGeometry")o.visible=false;
+  if(o.geometry.type==="PlaneGeometry"&&Math.abs(par.width-1.42)<.01)
+   o.material=alvoInvisivel(); // alvo de toque invisivel (animacao mexe so na opacidade)
+ });
+ const brilhoMR=brilhoArco(2.7,3.9,.45);brilhoMR.position.set(0,1.58,.04);portaMR.add(brilhoMR);
+ // --- holograma: fora batentes, verga, soleira, folha marrom e base ---
+ const folha=interativos.find(o=>o.userData&&o.userData.acao==="hologramaPorta");
+ if(folha&&folha.parent){
+  const pivo=folha.parent;          // gira ao abrir/fechar
+  const portaGrp=pivo.parent;       // batentes/verga/arco
+  const grupo=portaGrp?portaGrp.parent:null; // holoGrp (base/cone/texto)
+  // batentes, filetes, verga e soleira: tudo que e caixa sai; arco e
+  // estrelinhas douradas ficam (sao a parte encantada)
+  if(portaGrp)portaGrp.children.forEach(c=>{
+   if(c!==pivo&&c.isMesh&&c.geometry&&c.geometry.type==="BoxGeometry")
+    c.visible=false;});
+  // folha marrom vira alvo de toque invisivel; paineis, janela, aro,
+  // macaneta e o retangulo de luz saem; fica so a arte encantada
+  folha.material=alvoInvisivel();
+  pivo.children.forEach(c=>{
+   if(c===folha||!c.isMesh||!c.geometry)return;
+   const par=c.geometry.parameters||{};
+   const ehArte=c.geometry.type==="PlaneGeometry"&&Math.abs(par.width-1.42)<.01;
+   if(ehArte){c.scale.set(1.18,1.20,1);c.position.set(.50,1.22,.085);}
+   else c.visible=false;});
+  const brilhoHolo=brilhoArco(1.9,2.7,.40);
+  brilhoHolo.position.set(.50,1.24,.02);pivo.add(brilhoHolo);
+  // base estranha no chao: fora (o cone de luz leve continua)
+  if(grupo)grupo.children.forEach(c=>{
+   if(c.isMesh&&c.geometry&&c.geometry.type==="CylinderGeometry"&&
+      Math.abs(c.geometry.parameters.radiusTop-.55)<.01)c.visible=false;});
+ }
+},"porta encantada sem moldura v22");
 
 mostrarPagina();
 window.__galeriaCompleto=true;
