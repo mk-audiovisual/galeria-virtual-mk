@@ -27,13 +27,18 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 #painel .exp{display:flex;align-items:center;gap:8px;font-size:14px;color:#fff;margin:6px 0}
 #painel .exp input{width:20px;height:20px;accent-color:#d4af37}
 #status{font-size:12px;color:#ffe9a8;margin-top:8px;line-height:1.4}
+#painel details{border:1px solid rgba(212,175,55,.35);border-radius:12px;padding:8px 10px;margin:7px 0;background:rgba(255,255,255,.04)}
+#painel summary{cursor:pointer;font-size:14px;color:#ffe9a8;font-weight:600}
+#painel details p{margin:7px 0 4px;font-size:13px}
+#painel input[type=range]{width:100%;accent-color:#d4af37}
+.ajuda-titulo{font-size:13px;color:#ffe9a8;font-weight:700;margin:14px 0 4px}
 @media(max-width:560px){#titulo{font-size:18px}#painel{max-width:calc(100vw - 24px)}#credito{display:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v9</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v10</div></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
 <button id="btnExpandir">⚙️ Administrador</button>
@@ -58,6 +63,25 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <label class="exp"><input type="checkbox" id="exp_quinze"> 👑 Castelo + espelho mágico (15 anos)</label>
 <label class="exp"><input type="checkbox" id="exp_tesouro"> 🏴‍☠️ Caça ao tesouro (criança)</label>
 <label class="exp"><input type="checkbox" id="exp_petalas"> 🌸 Chuva de pétalas + estações na música</label>
+
+<div class="ajuda-titulo">💙 Pedir o holograma (mensagem pronta)</div>
+<p>Envie esta mensagem pra quem não pode vir. O sistema recorta o fundo de cor fixa e a pessoa aparece como holograma de verdade.</p>
+<div class="botoes">
+<button id="btnMsgHoloWhats" class="destaque">📲 Pedir holograma no WhatsApp</button>
+<button id="btnMsgHoloCopiar">📋 Copiar mensagem do holograma</button>
+</div>
+<label class="exp"><input type="checkbox" id="inHoloRecortar" checked> ✂️ Remover fundo de cor fixa do holograma</label>
+<label>Força do recorte do fundo <span id="holoTolValor">(média)</span></label>
+<input id="inHoloTol" type="range" min="15" max="90" value="45">
+<p>Se sobrar fundo, aumente a força. Se comer a roupa/cabelo da pessoa, diminua.</p>
+<div class="ajuda-titulo">💡 Como funciona cada experiência (o que preparar)</div>
+<details><summary>⏳ Cápsula do tempo</summary><p>Você grava um recado em áudio/vídeo ou escreve um texto e escolhe a data. Na galeria ela fica selada mostrando quantos dias faltam e só abre no dia, com fogos e pétalas. Prepare: recado de 30s a 1 min e a data (ex.: 1 ano depois).</p><div class="botoes"><button class="btnCopiarMsg" data-msg="capsula">📋 Copiar pedido de recado</button></div></details>
+<details><summary>💙 Holograma de quem não pôde ir</summary><p>A pessoa grava um vídeo falando, manda no WhatsApp e você adiciona aqui. O sistema recorta o fundo de cor fixa (preto, branco ou parede lisa) e ela aparece flutuando como holograma, com som ao tocar. Prepare: vídeo vertical, de frente, luz no rosto, 30s a 1 min.</p><div class="botoes"><button class="btnCopiarMsg" data-msg="holograma">📋 Copiar pedido de holograma</button></div></details>
+<details><summary>🕊️ Cantinho da saudade</summary><p>Foto de uma pessoa querida que já se foi, num quadro vivo que respira de leve, com luz quente e pétalas. Prepare: uma foto bonita e o nome dela. Toque no quadro pra chuva de pétalas.</p><div class="botoes"><button class="btnCopiarMsg" data-msg="saudade">📋 Copiar pedido de foto</button></div></details>
+<details><summary>👑 15 anos: castelo + espelho mágico</summary><p>Torres de castelo na sala, espelho mágico com coroa e vestido brilhante sobre a foto/avatar e fogos com o nome da debutante ao tocar no espelho. Prepare: nome da festa e foto do rosto dela (avatar).</p></details>
+<details><summary>🏴‍☠️ Caça ao tesouro (criança)</summary><p>A fada esconde 5 estrelas brilhando pela sala, uma de cada vez, com dicas. Achando todas, o baú abre com ouro, fogos e parabéns com o nome da criança. Prepare: nome da criança no campo “Nome da festa”.</p></details>
+<details><summary>🎬 Vídeo imersivo do ensaio</summary><p>Você envia o vídeo do ensaio e a porta entra dentro dele: se for vídeo 360, toca em volta da pessoa; se for vídeo comum, vira uma tela curva grande em volta. Prepare: vídeo curto e leve, de preferência 360.</p><div class="botoes"><button class="btnCopiarMsg" data-msg="imersivo">📋 Copiar explicação do vídeo</button></div></details>
+<details><summary>🤳 Avatar com foto + espelho</summary><p>Foto do rosto vira um bonequinho bonitinho (homem ou mulher, você escolhe) ao lado de um espelho dourado, pra pessoa se olhar. Prepare: foto de frente, rosto bem visível e com luz.</p><div class="botoes"><button class="btnCopiarMsg" data-msg="avatar">📋 Copiar pedido de foto do rosto</button></div></details>
 <label>Nome da festa (debutante / criança, pros fogos e parabéns)</label>
 <input id="inNomeFesta" type="text" placeholder="ex.: Maria Clara" autocomplete="off">
 <label>Cápsula do tempo: recado escrito</label>
@@ -1906,6 +1930,63 @@ function abrirCapsula(){
 const holoGrp=new THREE.Group();holoGrp.position.set(4.55,0,-2.9);holoGrp.rotation.y=-.42;sala.add(holoGrp);
 const holoEl=document.createElement("video");holoEl.loop=true;holoEl.playsInline=true;holoEl.crossOrigin="anonymous";
 const holoTex=new THREE.VideoTexture(holoEl);holoTex.colorSpace=THREE.SRGBColorSpace;
+// v10: recorte do fundo de cor fixa (chroma key no aparelho)
+const holoCanvas=document.createElement("canvas");holoCanvas.width=288;holoCanvas.height=426;
+const holoCtx=holoCanvas.getContext("2d",{willReadFrequently:true});
+const holoCanvasTex=new THREE.CanvasTexture(holoCanvas);holoCanvasTex.colorSpace=THREE.SRGBColorSpace;
+const holoAmostra=document.createElement("canvas");holoAmostra.width=72;holoAmostra.height=106;
+const holoAmostraCtx=holoAmostra.getContext("2d",{willReadFrequently:true});
+let holoRecortado=false,holoCorFundo=null,holoUltimoQuadro=0,holoUltimaAnalise=0,holoAvisouRecorte=false;
+function analisarFundoHolograma(){
+ try{
+  holoAmostraCtx.drawImage(holoEl,0,0,72,106);
+  const d=holoAmostraCtx.getImageData(0,0,72,106).data;
+  let r=0,g=0,b=0,n=0;const bordas=[];
+  for(let x=0;x<72;x+=3){bordas.push(x);bordas.push(105*72+x);}
+  for(let y=0;y<106;y+=3){bordas.push(y*72);bordas.push(y*72+71);}
+  bordas.forEach(i=>{r+=d[i*4];g+=d[i*4+1];b+=d[i*4+2];n++;});
+  r/=n;g/=n;b/=n;
+  let perto=0;
+  bordas.forEach(i=>{const dr=d[i*4]-r,dg=d[i*4+1]-g,db=d[i*4+2]-b;
+   if(Math.sqrt(dr*dr+dg*dg+db*db)<52)perto++;});
+  const uniforme=perto/bordas.length;
+  if(uniforme>=.55){holoCorFundo=[r,g,b];return true;}
+  holoCorFundo=null;return false;
+ }catch(e){holoCorFundo=null;return false;}
+}
+function processarHolograma(t){
+ const querRecortar=!$("inHoloRecortar")||$("inHoloRecortar").checked;
+ if(!querRecortar||holoEl.readyState<2||!holoEl.videoWidth){
+  if(holoRecortado){holoRecortado=false;holoTela.material.map=holoTex;holoTela.material.needsUpdate=true;}
+  return;
+ }
+ if(t-holoUltimaAnalise>2){holoUltimaAnalise=t;analisarFundoHolograma();}
+ if(!holoCorFundo){
+  if(holoRecortado){holoRecortado=false;holoTela.material.map=holoTex;holoTela.material.needsUpdate=true;}
+  return;
+ }
+ if(t-holoUltimoQuadro<1/14)return;
+ holoUltimoQuadro=t;
+ try{
+  holoCtx.drawImage(holoEl,0,0,288,426);
+  const img=holoCtx.getImageData(0,0,288,426),d=img.data;
+  const tol=Number(($("inHoloTol")||{}).value||45);
+  const dentro=tol*.55,fora=tol*1.45,kr=holoCorFundo[0],kg=holoCorFundo[1],kb=holoCorFundo[2];
+  for(let i=0;i<d.length;i+=4){
+   const dr=d[i]-kr,dg=d[i+1]-kg,db=d[i+2]-kb;
+   const dist=Math.sqrt(dr*dr+dg*dg+db*db);
+   let a=(dist-dentro)/(fora-dentro);a=a<0?0:a>1?1:a;
+   d[i+3]=Math.round(255*a*a*(3-2*a));
+  }
+  holoCtx.putImageData(img,0,0);
+  if(!holoRecortado){holoRecortado=true;holoTela.material.map=holoCanvasTex;holoTela.material.needsUpdate=true;
+   if(!holoAvisouRecorte){holoAvisouRecorte=true;
+    status("✂️ Fundo do holograma removido! A pessoa apareceu recortada 💙");}}
+  holoCanvasTex.needsUpdate=true;
+ }catch(e){
+  if(holoRecortado){holoRecortado=false;holoTela.material.map=holoTex;holoTela.material.needsUpdate=true;}
+ }
+}
 const holoTela=new THREE.Mesh(new THREE.PlaneGeometry(1.25,1.85),
  new THREE.MeshBasicMaterial({map:holoTex,transparent:true,opacity:.72,side:THREE.DoubleSide,
   blending:THREE.AdditiveBlending,depthWrite:false}));
@@ -1920,6 +2001,7 @@ holoCone.position.y=.95;holoGrp.add(holoCone);
 const holoLuz=new THREE.PointLight(0x6fe3ff,9,5,1.8);holoLuz.position.y=1.6;holoGrp.add(holoLuz);
 rotulo("💙 Quem não pôde vir, veio","#aeeaff",2.0,0,2.92,0,holoGrp);
 function aplicarHolograma(url){if(!url)return;dados.holograma=url;
+ holoCorFundo=null;holoUltimaAnalise=0;holoAvisouRecorte=false;
  if(holoEl.src!==url)holoEl.src=url;holoEl.muted=true;holoEl.play().catch(()=>{});}
 
 // ---------- 3) Cantinho da saudade (danca da memoria) ----------
@@ -2114,8 +2196,8 @@ window.__atualizarV5=(t,dt)=>{
  if(capsulaGrp.visible){capEsfera.rotation.y=t*.7;
   capEsfera.position.y=1.32+Math.sin(t*1.8)*.05;
   capAnel.rotation.z=t*.9;capAnel.position.y=capEsfera.position.y;}
- if(holoGrp.visible){holoTela.position.y=1.75+Math.sin(t*1.5)*.05;
-  holoTela.material.opacity=.62+.16*Math.sin(t*7)+.06*Math.sin(t*23); // tremida de holograma
+ if(holoGrp.visible){processarHolograma(t);holoTela.position.y=1.75+Math.sin(t*1.5)*.05;
+  holoTela.material.opacity=holoRecortado?.90+.06*Math.sin(t*7):.62+.16*Math.sin(t*7)+.06*Math.sin(t*23); // tremida de holograma
   holoCone.material.opacity=.08+.04*Math.sin(t*3);}
  if(saudadeGrp.visible){const p=1+Math.sin(t*1.1)*.018; // foto viva: respira de leve
   saudadeQuadro.scale.set(p,p,1);
@@ -2144,6 +2226,32 @@ window.__atualizarV5=(t,dt)=>{
   luz.intensity=46+22*nivel;
  }
 };
+
+// ---------- v10: mensagens prontas pra pedir o material ----------
+const MENSAGENS={
+ holograma:"Olá! 💙 Você foi escolhido(a) pra aparecer como HOLOGRAMA na festa, já que não vai poder ir pessoalmente. É rapidinho:\n\n📱 Grave um vídeo com o celular EM PÉ (vertical)\n🧱 Atrás de você, um fundo de UMA COR SÓ: parede lisa, fundo preto ou fundo branco (sem quadros, sem gente passando)\n🙂 De frente pra câmera, olhando pra ela, com luz no rosto\n🗣️ Fale devagar, como se estivesse abraçando a pessoa: parabéns, um recado bonito, o que seu coração mandar\n⏱️ De 30 segundos a 1 minuto\n\nDepois manda o vídeo aqui no WhatsApp mesmo. O sistema recorta o fundo e você aparece flutuando na festa, como holograma de verdade! ✨",
+ capsula:"Olá! ⏳ Estamos montando uma CÁPSULA DO TEMPO pra festa: um recado que só vai ser aberto numa data especial no futuro.\n\n📱 Grave um áudio ou vídeo curto (30s a 1 min), celular em pé se for vídeo\n🙂 De frente pra câmera, com luz no rosto\n💌 Fale como se estivesse falando com eles no futuro: o que você deseja, uma lembrança, um conselho\n\nManda aqui no WhatsApp que a gente guarda selado até o dia de abrir! ✨",
+ saudade:"Olá! 🕊️ Estamos montando o Cantinho da Saudade na festa, uma homenagem linda pra quem já se foi e continua com a gente no coração.\n\n📸 Manda uma foto bonita da pessoa, de preferência de frente e bem nítida\n✍️ E o nome dela do jeitinho que vocês chamavam\n\nA foto vai aparecer num quadro vivo, com luz quente e pétalas caindo. Vai ser emocionante 💛",
+ imersivo:"Olá! 🎬 Pra experiência imersiva da festa, precisamos do vídeo do ensaio:\n\n📱 Se tiver vídeo 360, manda ele (a pessoa entra DENTRO do vídeo no óculos!)\n🎥 Se for vídeo comum, manda também: ele vira uma tela curva gigante em volta da pessoa\n⏱️ Curto e leve é melhor (até 1 minuto)\n\nManda aqui que a gente coloca na porta mágica da galeria ✨",
+ avatar:"Olá! 🤳 Pra criar seu bonequinho (avatar) na galeria virtual da festa:\n\n📸 Manda uma foto do seu rosto, de frente, olhando pra câmera\n💡 Com luz boa no rosto e sem óculos de sol\n🙂 Sorriso liberado!\n\nSeu avatar vai ficar do lado de um espelho dourado pra todo mundo se olhar ✨"};
+async function copiarTexto(txt,ok){
+ try{await navigator.clipboard.writeText(txt);}
+ catch(e){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);
+  ta.select();try{document.execCommand("copy");}catch(_){}ta.remove();}
+ aviso(ok);status(ok);
+}
+document.querySelectorAll(".btnCopiarMsg").forEach(b=>{
+ b.onclick=()=>copiarTexto(MENSAGENS[b.dataset.msg]||"","📋 Mensagem copiada! Cola no WhatsApp da pessoa 💬");});
+$("btnMsgHoloCopiar").onclick=()=>copiarTexto(MENSAGENS.holograma,"📋 Mensagem do holograma copiada! Cola no WhatsApp 💙");
+$("btnMsgHoloWhats").onclick=()=>{
+ window.open("https://wa.me/?text="+encodeURIComponent(MENSAGENS.holograma),"_blank");};
+$("inHoloTol").addEventListener("input",e=>{
+ const v=Number(e.target.value);
+ $("holoTolValor").textContent=v<32?"(fraca)":v>62?"(forte)":"(média)";});
+$("inHoloRecortar").addEventListener("change",e=>{
+ holoUltimaAnalise=0;
+ aviso(e.target.checked?"✂️ Recorte do fundo ligado":"Recorte do fundo desligado");});
+
 aplicarTipo($("inTipoEvento").value);
 })();
 
