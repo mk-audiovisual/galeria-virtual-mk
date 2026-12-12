@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v17</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v18</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -3305,6 +3305,120 @@ seguro(()=>{
    faiscas.position.y=Math.sin(t*1.9)*.05;
   }catch(e){}};
 },"faiscas fada v17");
+})();
+
+// ============ v18: AVATAR REALISTA (corpo quase humano + rosto da pessoa) ============
+(function(){
+seguro(()=>{
+ const TIPOS={
+  homem:{alt:1.78,asp:.305,fx:.515,fy:.052,fw:.23,fh:.082,rot:"Avatar masculino"},
+  mulher:{alt:1.70,asp:.300,fx:.56,fy:.048,fw:.19,fh:.075,rot:"Avatar feminino"},
+  crianca:{alt:1.28,asp:.294,fx:.50,fy:.062,fw:.31,fh:.105,rot:"Avatar criança"},
+  jovem:{alt:1.72,asp:.288,fx:.50,fy:.052,fw:.23,fh:.082,rot:"Avatar jovem"}};
+ // administrador de volta: seletor com os 4 tipos + botao da foto
+ const sel=document.getElementById("inAvatarTipo"),btn=document.getElementById("btnRosto");
+ if(sel){sel.innerHTML='<option value="homem">🧑 Masculino</option><option value="mulher">👩 Feminino</option><option value="crianca">🧒 Criança</option><option value="jovem">🧑‍🎓 Jovem</option>';
+  sel.style.display="";
+  if(sel.previousElementSibling&&sel.previousElementSibling.tagName==="LABEL"){
+   sel.previousElementSibling.style.display="";
+   sel.previousElementSibling.textContent="Avatar realista com a foto do rosto (corpo quase humano)";}}
+ if(btn)btn.style.display="";
+ document.querySelectorAll("details").forEach(d=>{
+  if(d.textContent.indexOf("Avatar com foto")>=0){d.style.display="";
+   const p=d.querySelector("p");if(p)p.textContent="Corpo realista de festa (masculino, feminino, criança ou jovem) ao lado do espelho dourado, com o rosto da pessoa mapeado na cabeça — só o miolo do rosto, sem o cabelo da foto. Prepare: foto de frente, rosto bem visível, luz boa e sem óculos de sol.";}});
+ // vidro do espelho mais transparente pra ver o reflexo do avatar
+ sala.traverse(o=>{if(o.isGroup&&Math.abs(o.position.x+6.15)<.01&&Math.abs(o.position.z-1.8)<.01)
+  o.traverse(m=>{if(m.isMesh&&m.geometry&&m.geometry.type==="PlaneGeometry"&&
+    Math.abs(m.geometry.parameters.width-1.3)<.01)m.material.opacity=.34;});});
+ const loader=new THREE.TextureLoader();
+ function fazerRealista(){
+  const grp=new THREE.Group();
+  const sombra=new THREE.Mesh(new THREE.CircleGeometry(.34,28),
+   new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.3,depthWrite:false}));
+  sombra.rotation.x=-Math.PI/2;sombra.position.y=.015;grp.add(sombra);
+  const corpo=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+   new THREE.MeshBasicMaterial({transparent:true,alphaTest:.06,side:THREE.DoubleSide}));
+  corpo.name="corpoRealista";grp.add(corpo);
+  const rosto=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+   new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}));
+  rosto.name="rostoRealista";rosto.visible=false;grp.add(rosto);
+  grp.userData={corpo,rosto};
+  return grp;}
+ const avatarR=fazerRealista();
+ avatarR.position.set(-4.95,0,1.8);sala.add(avatarR);
+ const reflexoR=fazerRealista();reflexoR.scale.x=-1;
+ reflexoR.position.set(-6.85,0,1.8);reflexoR.rotation.y=Math.PI/2;sala.add(reflexoR);
+ const rotR=textoSprite("🪞 Seu avatar","#ffe9a8",1.7);
+ rotR.position.set(-4.95,2.15,1.8);sala.add(rotR);
+ let tipoAtual="homem";
+ function aplicarTipo(tipo){
+  if(!TIPOS[tipo])tipo="homem";tipoAtual=tipo;
+  const T=TIPOS[tipo],larg=T.alt*T.asp;
+  loader.load("assets/avatar-"+tipo+".webp",tex=>{
+   tex.colorSpace=THREE.SRGBColorSpace;
+   tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+   [avatarR,reflexoR].forEach(g=>{
+    const c=g.userData.corpo;c.material.map=tex;c.material.needsUpdate=true;
+    c.scale.set(larg,T.alt,1);c.position.y=T.alt/2;
+    const r=g.userData.rosto;
+    r.scale.set(T.fw*larg*1.06,T.fh*T.alt*1.06,1);
+    r.position.set((T.fx-.5)*larg,T.alt*(1-T.fy),.012);});
+  },undefined,()=>{});
+  rotR.position.y=T.alt+.32;
+  if(sel)sel.value=tipo;}
+ // rosto: so o miolo (oval interno, sem cabelo), borda suave, tom casando
+ function texturaRosto(img){
+  const cv=document.createElement("canvas");cv.width=256;cv.height=320;
+  const g=cv.getContext("2d");
+  const sw=img.width*.46,sh=img.height*.58;
+  const sx=(img.width-sw)/2,sy=img.height*.10;
+  g.save();g.beginPath();g.ellipse(128,160,124,156,0,0,7);g.clip();
+  g.drawImage(img,sx,sy,sw,sh,0,0,256,320);
+  g.restore();
+  // pena nas bordas do oval
+  g.globalCompositeOperation="destination-in";
+  const grad=g.createRadialGradient(128,160,86,128,160,158);
+  grad.addColorStop(0,"rgba(0,0,0,1)");grad.addColorStop(.82,"rgba(0,0,0,1)");
+  grad.addColorStop(1,"rgba(0,0,0,0)");
+  g.fillStyle=grad;g.save();g.translate(128,160);g.scale(.8,1);g.translate(-128,-160);
+  g.fillRect(-40,0,336,320);g.restore();
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t;}
+ let urlRostoVista="";
+ function conferirRosto(){
+  const url=window.__avatarUrl||"";
+  if(!url||url===urlRostoVista)return;urlRostoVista=url;
+  const img=new Image();img.crossOrigin="anonymous";
+  img.onload=()=>{const t=texturaRosto(img);
+   [avatarR,reflexoR].forEach(gr=>{const r=gr.userData.rosto;
+    r.material.map=t;r.material.needsUpdate=true;r.visible=true;});
+   aviso("Avatar realista com o rosto 🤳 Olhe no espelho!");};
+  img.onerror=()=>{urlRostoVista="";};
+  img.src=url;}
+ const aplicarTipoAntes=window.__aplicarAvatarTipo;
+ window.__aplicarAvatarTipo=(tipo)=>{
+  if(aplicarTipoAntes)seguro(()=>aplicarTipoAntes(tipo==="crianca"||tipo==="jovem"?"homem":tipo),"avatar antigo");
+  aplicarTipo(tipo);conferirRosto();};
+ if(sel)sel.addEventListener("change",()=>{
+  aplicarTipo(sel.value);
+  aviso(TIPOS[sel.value].rot+" 🤳 Salve na nuvem pra valer no Quest!");});
+ aplicarTipo("homem");
+ const extrasAntes=window.__aplicarExtras;
+ window.__aplicarExtras=(ev)=>{
+  if(extrasAntes)seguro(()=>extrasAntes(ev),"extras v17");
+  if(ev&&ev.avatar_tipo)aplicarTipo(ev.avatar_tipo);
+  conferirRosto();};
+ const antes18=window.__atualizarV5;let tick=0;
+ window.__atualizarV5=(t,dt)=>{
+  if(antes18)seguro(()=>antes18(t,dt),"atualizar v17");
+  try{
+   if((tick++%45)===0)conferirRosto();
+   avatarR.position.y=Math.sin(t*1.6)*.012; // respira de leve
+   reflexoR.position.y=avatarR.position.y;
+   const alvo=camera.getWorldPosition(new THREE.Vector3());
+   avatarR.lookAt(alvo.x,avatarR.position.y,alvo.z); // sempre de frente pra pessoa
+  }catch(e){}};
+ window.__avatarRealista=avatarR;
+},"avatar realista v18");
 })();
 
 mostrarPagina();
