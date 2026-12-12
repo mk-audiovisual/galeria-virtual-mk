@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v16</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v17</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -1968,17 +1968,18 @@ function novaVariante(nome){const g=new THREE.Group();g.visible=false;guiaGrp.ad
   if(l>0){braco.rotation.z=-2.5;v.braco=braco;}});
 })();
 // v15: guia ilustrado realista (sprite gerado, igual ao video de apresentacao)
-(function(){const ARTES={fada:["assets/fada.webp",1.42,1.90,.02],
+(function(){const ARTES={fada:["assets/fada.webp",1.50,2.14,.02],
   borboleta:["assets/borboleta.webp",1.18,1.18,0],
   passarinho:["assets/passarinho.webp",1.10,1.10,0],
   estrela:["assets/estrela.webp",1.05,1.05,0]};
  Object.keys(ARTES).forEach(nome=>{const v=variantes[nome];if(!v)return;
   v.grp.children.slice().forEach(c=>{c.visible=false;});
   const[a,larg,alt,dy]=ARTES[nome];
-  const mat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide});
+  const mat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,alphaTest:.015});
   const sprite=new THREE.Mesh(new THREE.PlaneGeometry(larg,alt),mat);
   sprite.position.y=dy;v.grp.add(sprite);v.spriteV15=sprite;
   new THREE.TextureLoader().load(a,t=>{t.colorSpace=THREE.SRGBColorSpace;
+   t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
    mat.map=t;mat.needsUpdate=true;});});
  const luzGuia=new THREE.PointLight(0xffd98a,7,4.5,1.7);luzGuia.position.set(0,.2,.5);guiaGrp.add(luzGuia);})();
 // brilho em volta + balaozinho de fala
@@ -1990,7 +1991,7 @@ const balaoCv=document.createElement("canvas");balaoCv.width=1024;balaoCv.height
 const balaoTex=new THREE.CanvasTexture(balaoCv);balaoTex.colorSpace=THREE.SRGBColorSpace;
 const balao=new THREE.Mesh(new THREE.PlaneGeometry(1.85,.54),
  new THREE.MeshBasicMaterial({map:balaoTex,transparent:true,depthWrite:false}));
-balao.position.set(0,1.32,0);guiaGrp.add(balao);
+balao.position.set(0,1.58,0);guiaGrp.add(balao);
 let balaoTexto="";
 function mostrarBalao(txt){
  if(txt===balaoTexto)return;balaoTexto=txt;
@@ -2022,7 +2023,8 @@ addEventListener("pointerdown",()=>{jaTocou=true;},{passive:true});
 function falarGuia(txt){
  if(!jaTocou||!("speechSynthesis" in window))return;
  try{
-  speechSynthesis.cancel();
+  if(speechSynthesis.paused)speechSynthesis.resume();
+  if(speechSynthesis.speaking)return;
   const u=new SpeechSynthesisUtterance(txt.replace(/[✨📖🚪💛]/g,""));
   u.lang="pt-BR";u.rate=1.04;u.pitch=1.35;u.volume=.9;
   const voz=speechSynthesis.getVoices().find(v=>/pt[-_]BR/i.test(v.lang))||
@@ -3158,6 +3160,151 @@ window.__atualizarV5=(t,dt)=>{
     if(poeiraGPU16)poeiraGPU16.visible=false;}}
  }
 };
+})();
+
+// ============ v17: moveis reais CC0 (mesma qualidade do sofa) + fada do video + audio + sem avatar ============
+(function(){
+// --- sem bonequinho/avatar: fora da sala e do espelho (pedido do dono) ---
+seguro(()=>{
+ if(window.__avatar)window.__avatar.visible=false;
+ if(window.__avatarEspelho)window.__avatarEspelho.visible=false;
+ sala.traverse(o=>{ // rotulo "Seu avatar" e reflexo: some; espelho fica bonito sem boneco
+  if(o.isMesh&&Math.abs(o.position.x+4.95)<.01&&Math.abs(o.position.y-2.35)<.01)o.visible=false;
+  if(o.isGroup&&Math.abs(o.position.x+6.15)<.01&&Math.abs(o.position.z-1.8)<.01){
+   o.traverse(m=>{if(m.isMesh&&m.geometry&&m.geometry.type==="PlaneGeometry"&&
+     Math.abs(m.geometry.parameters.width-1.3)<.01){ // vidro do espelho: reflexo de salao
+     m.material=new THREE.MeshStandardMaterial({color:0xd9e6ee,roughness:.05,metalness:.9,
+      envMapIntensity:1.6,transparent:true,opacity:.88});}});}});
+ ["btnRosto","inAvatarTipo"].forEach(id=>{const el=document.getElementById(id);
+  if(el){el.style.display="none";
+   if(el.previousElementSibling&&el.previousElementSibling.tagName==="LABEL")
+    el.previousElementSibling.style.display="none";}});
+ document.querySelectorAll("details").forEach(d=>{
+  if(d.textContent.indexOf("Avatar com foto")>=0)d.style.display="none";});
+},"remover avatar v17");
+// --- audio: voz da guia sem engolir a fala + musica destrava no primeiro toque ---
+seguro(()=>{
+ if("speechSynthesis" in window){speechSynthesis.getVoices();
+  speechSynthesis.addEventListener&&speechSynthesis.addEventListener("voiceschanged",
+   ()=>speechSynthesis.getVoices());}
+ let destravou=false;
+ const destravar=()=>{if(destravou)return;destravou=true;
+  try{if("speechSynthesis" in window)speechSynthesis.resume();}catch(e){}
+  if(typeof musicaUrl!=="undefined"&&musicaUrl&&musicaEl.paused&&!window.__musicaPausada)
+   musicaEl.play().catch(()=>{});};
+ addEventListener("pointerdown",destravar,{passive:true});
+ try{renderer.xr.addEventListener("sessionstart",()=>{
+   setTimeout(destravar,350);
+   if(typeof musicaUrl!=="undefined"&&musicaUrl&&musicaEl.paused&&!window.__musicaPausada)
+    musicaEl.play().catch(()=>{});});}catch(e){}
+ const btnM=document.getElementById("btnMusica");
+ if(btnM)btnM.addEventListener("click",()=>{
+  window.__musicaPausada=!!(musicaUrl&&!musicaEl.paused);});
+ if(typeof musicaEl!=="undefined")musicaEl.volume=.4;
+},"audio destravar v17");
+// cortinas com dobras de verdade + tapete com franja dourada (barato, sempre)
+seguro(()=>{
+ sala.traverse(o=>{
+  if(o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&
+     Math.abs(o.geometry.parameters.width-.85)<.01&&Math.abs(o.position.z+4.9)<.05){
+   const geo=new THREE.PlaneGeometry(.95,3.5,56,28),pos=geo.attributes.position;
+   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);
+    const queda=(1.75-y)/3.5; // abre embaixo, junta em cima
+    pos.setX(i,x*(0.72+queda*.45));
+    pos.setZ(i,Math.sin(x*22)*.075*(0.5+queda*.7)+Math.sin(x*47+1.3)*.02);}
+   geo.computeVertexNormals();o.geometry.dispose();o.geometry=geo;
+   o.material=new THREE.MeshPhysicalMaterial({map:o.material.map,color:o.material.color,
+    roughness:.92,sheen:1,sheenRoughness:.4,sheenColor:new THREE.Color(0xffc98a),
+    side:THREE.DoubleSide,envMapIntensity:.5});
+   const laco=new THREE.Mesh(new THREE.TorusGeometry(.30,.035,10,28),
+    new THREE.MeshStandardMaterial({color:0xd4af37,metalness:.9,roughness:.25,envMapIntensity:1.3}));
+   laco.position.set(o.position.x,1.15,-4.82);laco.scale.set(1,1.5,.55);sala.add(laco);}});
+ const franja=new THREE.Mesh(new THREE.RingGeometry(2.5,2.72,72),
+  new THREE.MeshStandardMaterial({color:0xd4af37,metalness:.55,roughness:.5,
+   transparent:true,opacity:.85,side:THREE.DoubleSide}));
+ franja.rotation.x=-Math.PI/2;franja.position.set(0,.012,.4);sala.add(franja);
+ tapete.material.roughness=.96;tapete.material.envMapIntensity=.35;
+ // molduras/pedestal: ouro com reflexo de salao mais forte
+ matOuro.envMapIntensity=1.45;matOuro.roughness=.2;
+},"cortina tapete ouro v17");
+// --- moveis GLB reais CC0: so na Alta, um por vez, fallback silencioso ---
+let qualidade17="alta";try{qualidade17=localStorage.getItem("mk-qualidade")||"alta";}catch(e){}
+const moveis17=new THREE.Group();sala.add(moveis17);
+function esconderPerto(cx,cz,raio,soGrupos){
+ sala.traverse(o=>{
+  if(o===moveis17||moveis17.children.indexOf(o)>=0)return;
+  let p=o;while(p){if(p===moveis17)return;p=p.parent;}
+  const wp=new THREE.Vector3();o.getWorldPosition(wp);
+  if(Math.hypot(wp.x-cx,wp.z-cz)<raio&&wp.y<2.2){
+   if(soGrupos){if(o.isGroup&&o.children.length>3)o.visible=false;}
+   else if(o.isMesh)o.visible=false;}});}
+const PECAS=[
+ // arquivo, posicoes [x,z,rotY,escalaAlturaOuLargura], esconder procedural [x,z,raio]
+ ["poltrona",[[-2.65,4.72,Math.PI,1.02],[-0.55,4.72,Math.PI,1.02]],[[-1.6,4.85,1.9]]],
+ ["mesa-centro",[[-1.6,3.5,0,1.35]],[[-1.6,3.55,.85]]],
+ ["criado",[[1.15,4.85,Math.PI,1],[-4.35,4.85,Math.PI,1]],[[1.15,4.85,.55],[-4.35,4.85,.55]]],
+ ["planta",[[-5.85,-4.35,0,1.65],[5.85,-4.35,2.2,1.65]],[[-5.9,-4.4,.75],[5.9,-4.4,.75]]],
+ ["aparador",[[0,-4.62,0,1.6]],[]],
+ ["vaso",[[0,0,0,.5]],[]], // em cima do aparador (y ajustado abaixo)
+ ["pufe",[[4.95,3.55,.4,1]],[]],
+ ["lustre",[[0,.4,0,1.7]],[]]
+];
+seguro(()=>{
+ if(qualidade17!=="alta")return;
+ import("three/addons/loaders/GLTFLoader.js").then(mod=>{
+  const loader=new mod.GLTFLoader();let i=0;
+  const proxima=()=>{if(i>=PECAS.length)return;
+   const[nome,posicoes,esconder]=PECAS[i++];
+   loader.load("assets/moveis/"+nome+".glb",gltf=>{
+    try{
+     posicoes.forEach(p=>{
+      const obj=gltf.scene.clone(true);
+      const caixa=new THREE.Box3().setFromObject(obj);
+      const tam=new THREE.Vector3();caixa.getSize(tam);
+      const alvo=p[3];
+      const escala=(nome==="lustre"||nome==="planta"||nome==="vaso"||nome==="poltrona")
+        ?alvo/Math.max(tam.y,.01):alvo/Math.max(tam.x,.01);
+      obj.scale.setScalar(escala);obj.rotation.y=p[2];
+      const caixa2=new THREE.Box3().setFromObject(obj);
+      if(nome==="lustre")obj.position.set(p[0],4.18-caixa2.max.y+ (obj.position.y),p[1]);
+      else if(nome==="vaso")obj.position.set(-.45,.98-caixa2.min.y,-4.62);
+      else obj.position.set(p[0],-caixa2.min.y,p[1]);
+      obj.traverse(o=>{if(o.isMesh&&o.material){
+       const mats=Array.isArray(o.material)?o.material:[o.material];
+       mats.forEach(m=>{m.envMapIntensity=.65;
+        if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());});}});
+      moveis17.add(obj);});
+     esconder.forEach(e=>esconderPerto(e[0],e[1],e[2],nome==="poltrona"));
+     if(nome==="lustre"&&typeof lustre!=="undefined")lustre.visible=false;
+    }catch(e){}
+    setTimeout(proxima,120);
+   },undefined,()=>setTimeout(proxima,120));};
+  setTimeout(proxima,600); // depois do sofa, sem travar a entrada
+ }).catch(()=>{});
+},"moveis GLB v17");
+// fada: faiscas douradas em volta + balanco suave (sprite novo, igual ao video)
+seguro(()=>{
+ const N=90,pos=new Float32Array(N*3);
+ for(let i=0;i<N;i++){const a=Math.random()*Math.PI*2,r=.25+Math.random()*.75;
+  pos[i*3]=Math.cos(a)*r;pos[i*3+1]=(Math.random()-.5)*1.9;pos[i*3+2]=Math.sin(a)*r*.5;}
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+ const faiscas=new THREE.Points(geo,new THREE.PointsMaterial({color:0xffd98a,size:.045,
+  map:texLuz,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
+ faiscas.name="faiscasFada17";
+ const antes17=window.__atualizarV5;
+ window.__atualizarV5=(t,dt)=>{
+  if(antes17)seguro(()=>antes17(t,dt),"atualizar v16");
+  try{
+   if(!faiscas.parent){scene.traverse(o=>{if(o.isGroup&&o.children.length>2&&
+     o.children.some(c=>c.isMesh&&c.geometry&&c.geometry.type==="PlaneGeometry"&&
+      Math.abs(c.geometry.parameters.height-1.85)<.3)&&!o.getObjectByName("faiscasFada17"))
+     o.add(faiscas);});}
+   faiscas.rotation.y=t*.55;
+   faiscas.material.opacity=.65+.3*Math.sin(t*3.4);
+   faiscas.position.y=Math.sin(t*1.9)*.05;
+  }catch(e){}};
+},"faiscas fada v17");
 })();
 
 mostrarPagina();
