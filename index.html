@@ -23,7 +23,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 #aviso{position:fixed;left:50%;top:74px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.72);border:1px solid rgba(212,175,55,.6);color:#ffe9a8;padding:9px 16px;border-radius:999px;font-size:14px;display:none;max-width:92vw;text-align:center}
 #painel.minimizado{display:none}#btnExpandir{position:fixed;left:12px;bottom:12px;z-index:7;display:none}#painel select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px}
 #painel label{display:block;font-size:12px;color:#e8e2d0;margin:8px 0 3px}
-#painel input[type=text],#painel input[type=date]{width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px}
+#painel input[type=text],#painel input[type=date],#painel input[type=datetime-local]{width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px}
 #painel .exp{display:flex;align-items:center;gap:8px;font-size:14px;color:#fff;margin:6px 0}
 #painel .exp input{width:20px;height:20px;accent-color:#d4af37}
 #status{font-size:12px;color:#ffe9a8;margin-top:8px;line-height:1.4}
@@ -38,7 +38,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v13</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v14</div></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
 <button id="btnExpandir">⚙️ Administrador</button>
@@ -55,7 +55,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <label>Avatar com a foto do rosto (corpinho)</label>
 <select id="inAvatarTipo"><option value="homem">🧑 Homem</option><option value="mulher">👩 Mulher</option></select>
 <label>Tipo de evento (já liga as experiências certas)</label>
-<select id="inTipoEvento"><option value="casamento">💍 Casamento</option><option value="quinze">👑 15 anos</option><option value="crianca">🎂 Aniversário de criança</option><option value="adulto">🎉 Aniversário adulto</option><option value="empresa">🏢 Empresa</option></select>
+<select id="inTipoEvento"><option value="casamento">💍 Casamento</option><option value="quinze">👑 15 anos</option><option value="crianca">🎂 Aniversário de criança</option><option value="adulto">🎉 Aniversário adulto</option><option value="empresa">🏢 Empresa</option><option value="igreja">⛪ Igreja / Fim de Ano</option></select>
 <label>✨ Experiências inesquecíveis (ligue/desligue uma a uma)</label>
 <label class="exp"><input type="checkbox" id="exp_capsula"> ⏳ Cápsula do tempo</label>
 <label class="exp"><input type="checkbox" id="exp_holograma"> 💙 Holograma de quem não pôde ir</label>
@@ -63,6 +63,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <label class="exp"><input type="checkbox" id="exp_quinze"> 👑 Castelo + espelho mágico (15 anos)</label>
 <label class="exp"><input type="checkbox" id="exp_tesouro"> 🏴‍☠️ Caça ao tesouro (criança)</label>
 <label class="exp"><input type="checkbox" id="exp_petalas"> 🌸 Chuva de pétalas + estações na música</label>
+<label class="exp"><input type="checkbox" id="exp_igreja"> ⛪ Sala da retrospectiva + versículo + Ano Novo</label>
 
 <div class="ajuda-titulo">💙 Pedir o holograma (mensagem pronta)</div>
 <p>Envie esta mensagem pra quem não pode vir. O sistema recorta o fundo de cor fixa e a pessoa aparece em pé, em tamanho real, dentro da sala — atrás da porta que se abre, em pé na sala ou sentada numa mesinha, do jeito que você escolher abaixo.</p>
@@ -87,16 +88,22 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <details><summary>👑 15 anos: castelo + espelho mágico</summary><p>Torres de castelo na sala, espelho mágico com coroa e vestido brilhante sobre a foto/avatar e fogos com o nome da debutante ao tocar no espelho. Prepare: nome da festa e foto do rosto dela (avatar).</p></details>
 <details><summary>🏴‍☠️ Caça ao tesouro (criança)</summary><p>A fada esconde 5 estrelas brilhando pela sala, uma de cada vez, com dicas. Achando todas, o baú abre com ouro, fogos e parabéns com o nome da criança. Prepare: nome da criança no campo “Nome da festa”.</p></details>
 <details><summary>🎬 Vídeo imersivo do ensaio</summary><p>Você envia o vídeo do ensaio e a porta entra dentro dele: se for vídeo 360, toca em volta da pessoa; se for vídeo comum, vira uma tela curva grande em volta. Prepare: vídeo curto e leve, de preferência 360.</p><div class="botoes"><button class="btnCopiarMsg" data-msg="imersivo">📋 Copiar explicação do vídeo</button></div></details>
+<details><summary>⛪ Igreja / Fim de Ano (retrospectiva)</summary><p>Escolha o tipo “Igreja / Fim de Ano”: já vem tudo preenchido (nome, versículo, tema luxo, estrela guia, cápsula de pedidos pra 31/12/2027 e contagem pra meia-noite). Você só troca as fotos do ano (quadros + álbum), a foto grande e o nome da igreja, salva na nuvem e abre no Quest começando pela <b>realidade mista</b>: a porta aparece no salão de verdade, a pessoa entra andando no espaço mapeado e cai na sala da retrospectiva. Toque no versículo pra fogos com o nome da igreja. Holograma de quem tá longe atrás da portinha continua valendo.</p></details>
 <details><summary>🤳 Avatar com foto + espelho</summary><p>Foto do rosto vira um bonequinho bonitinho (homem ou mulher, você escolhe) ao lado de um espelho dourado, pra pessoa se olhar. Prepare: foto de frente, rosto bem visível e com luz.</p><div class="botoes"><button class="btnCopiarMsg" data-msg="avatar">📋 Copiar pedido de foto do rosto</button></div></details>
-<label>Nome da festa (debutante / criança, pros fogos e parabéns)</label>
+<label>Nome da festa / da igreja (pros fogos e parabéns)</label>
 <input id="inNomeFesta" type="text" placeholder="ex.: Maria Clara" autocomplete="off">
-<label>Cápsula do tempo: recado escrito</label>
+<label>⛪ Versículo na parede (modo Igreja)</label>
+<input id="inVersiculo" type="text" placeholder="ex.: “Coroas o ano com a tua bondade.” — Salmo 65:11" autocomplete="off">
+<label class="exp"><input type="checkbox" id="inContagem"> 🎆 Contagem regressiva pra meia-noite</label>
+<label>Contagem até (data e hora da virada)</label>
+<input id="inContagemQuando" type="datetime-local">
+<label>Cápsula do tempo / de pedidos: recado escrito</label>
 <input id="inCapsulaTexto" type="text" placeholder="ex.: Daqui a 1 ano, a gente abre juntos 💌" autocomplete="off">
 <label>Cápsula do tempo: data pra abrir</label>
 <input id="inCapsulaData" type="date">
 <label>Cantinho da saudade: nome da pessoa querida</label>
 <input id="inSaudadeNome" type="text" placeholder="ex.: Vovó Maria" autocomplete="off">
-<label>Nome do casal (aparece grande na sala)</label>
+<label>Nome do casal / da igreja (aparece grande na sala)</label>
 <input id="inTitulo" type="text" placeholder="ex.: Ana &amp; Pedro" autocomplete="off">
 <div class="botoes" style="margin-top:10px">
 <button id="btnMR" class="destaque">✨ Realidade mista (porta no seu mundo)</button>
@@ -119,6 +126,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <button id="btnHolograma">💙 Vídeo do holograma</button>
 <button id="btnSaudadeFoto">🕊️ Foto do cantinho da saudade</button>
 <button id="btnTesouro">🏴‍☠️ Reiniciar caça ao tesouro</button>
+<button id="btnFogosAnoNovo">🎆 Testar fogos do Ano Novo</button>
 <button id="btnMinimizar">➖ Minimizar painel</button>
 </div>
 <div id="status"></div>
@@ -671,7 +679,7 @@ async function salvarNuvem(){
   // v13: se o SQL novo ainda nao rodou no Supabase, salva sem as colunas novas em vez de falhar tudo
   const tentativas=[payload,
    (()=>{const p={...payload};delete p.holograma_modo;delete p.holograma_altura;delete p.holograma_porta;return p;})(),
-   (()=>{const p={...payload};["holograma_modo","holograma_altura","holograma_porta","tipo_evento","experiencias","capsula_texto","capsula_data","capsula_midia","holograma","saudade_foto","saudade_nome","nome_festa","cenario","tema","personagem","avatar_tipo","avatar","video_imersivo"].forEach(k=>delete p[k]);return p;})()];
+   (()=>{const p={...payload};["holograma_modo","holograma_altura","holograma_porta","versiculo","contagem_ano_novo","contagem_quando","tipo_evento","experiencias","capsula_texto","capsula_data","capsula_midia","holograma","saudade_foto","saudade_nome","nome_festa","cenario","tema","personagem","avatar_tipo","avatar","video_imersivo"].forEach(k=>delete p[k]);return p;})()];
   let salvo=false,ultimoStatus=0;
   for(let i=0;i<tentativas.length&&!salvo;i++){
    const r=await fetch(SB_URL+"/rest/v1/galeria_eventos",{method:"POST",
@@ -2024,11 +2032,12 @@ window.__atualizarV5=(t,dt)=>{
 const $=id=>document.getElementById(id);
 const dados={capsula_midia:"",holograma:"",saudade_foto:""};
 const PRESETS={
- casamento:{capsula:1,holograma:1,saudade:1,quinze:0,tesouro:0,petalas:1},
- quinze:{capsula:1,holograma:1,saudade:0,quinze:1,tesouro:0,petalas:1},
- crianca:{capsula:0,holograma:0,saudade:0,quinze:0,tesouro:1,petalas:1},
- adulto:{capsula:1,holograma:1,saudade:1,quinze:0,tesouro:0,petalas:1},
- empresa:{capsula:0,holograma:1,saudade:0,quinze:0,tesouro:0,petalas:0}};
+ casamento:{capsula:1,holograma:1,saudade:1,quinze:0,tesouro:0,petalas:1,igreja:0},
+ quinze:{capsula:1,holograma:1,saudade:0,quinze:1,tesouro:0,petalas:1,igreja:0},
+ crianca:{capsula:0,holograma:0,saudade:0,quinze:0,tesouro:1,petalas:1,igreja:0},
+ adulto:{capsula:1,holograma:1,saudade:1,quinze:0,tesouro:0,petalas:1,igreja:0},
+ empresa:{capsula:0,holograma:1,saudade:0,quinze:0,tesouro:0,petalas:0,igreja:0},
+ igreja:{capsula:1,holograma:1,saudade:0,quinze:0,tesouro:0,petalas:1,igreja:1}};
 function expLigada(nome){const el=$("exp_"+nome);return !!(el&&el.checked);}
 function fogos(){if(window.__soltarFogos)seguro(()=>window.__soltarFogos(),"fogos");}
 function rotulo(txt,cor,tam,x,y,z,pai,ry){const s=textoSprite(txt,cor,tam);s.position.set(x,y,z);if(ry)s.rotation.y=ry;(pai||sala).add(s);return s;}
@@ -2448,6 +2457,128 @@ quadrosFoto.forEach(q=>{q.userData.img.userData.acao="beijo";interativos.push(q.
 const ESTACOES=[0xffd98a,0xffb7d5,0xaee6ff,0xc9a8ff]; // dourado, primavera, inverno, entardecer
 const corTmp=new THREE.Color(),corTmp2=new THREE.Color();
 
+
+// ---------- 7) v14: Igreja / Fim de Ano (retrospectiva, versiculo, fogos, contagem) ----------
+const VERSICULO_PADRAO="“Coroas o ano com a tua bondade.” — Salmo 65:11";
+const igrejaGrp=new THREE.Group();sala.add(igrejaGrp);igrejaGrp.visible=false;
+function placaTexto(linhas,largura,altura){
+ const cv=document.createElement("canvas");cv.width=1400;cv.height=520;
+ const g=cv.getContext("2d");
+ const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+ const malha=new THREE.Mesh(new THREE.PlaneGeometry(largura,altura),
+  new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
+ malha.userData.desenhar=(texto,sub)=>{
+  g.clearRect(0,0,1400,520);
+  g.fillStyle="rgba(12,10,20,.88)";g.strokeStyle="#d4af37";g.lineWidth=10;
+  const caixa=(x,y,w,h,r)=>{g.beginPath();
+   if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);};
+  caixa(14,14,1372,492,42);g.fill();g.stroke();
+  g.strokeStyle="rgba(243,210,122,.45)";g.lineWidth=3;
+  caixa(38,38,1324,444,32);g.stroke();
+  g.textAlign="center";g.shadowColor="#000";g.shadowBlur=14;
+  // quebra o versiculo em ate 3 linhas
+  const palavras=String(texto||"").split(/\s+/).filter(Boolean);
+  const linhasTxt=[];let atual="";
+  g.font="italic bold 74px Georgia";
+  palavras.forEach(pal=>{const teste=atual?atual+" "+pal:pal;
+   if(g.measureText(teste).width>1180&&atual){linhasTxt.push(atual);atual=pal;}else atual=teste;});
+  if(atual)linhasTxt.push(atual);
+  const mostra=linhasTxt.slice(0,3);
+  g.fillStyle="#ffe9a8";
+  const y0=mostra.length===1?250:(mostra.length===2?205:160);
+  mostra.forEach((l,i)=>g.fillText(l,700,y0+i*92));
+  if(sub){g.font="bold 52px Georgia";g.fillStyle="#f3d27a";
+   g.fillText(sub,700,448);}
+  tex.needsUpdate=true;
+ };
+ malha.userData.desenhar(linhas,"");
+ return malha;
+}
+const versiculoPlaca=placaTexto(VERSICULO_PADRAO,4.9,1.82);
+versiculoPlaca.position.set(0,3.18,-4.86);
+versiculoPlaca.userData.acao="igrejaFogos";igrejaGrp.add(versiculoPlaca);interativos.push(versiculoPlaca);
+const retroRotulo=rotulo("📸 Retrospectiva do ano","#ffe9a8",2.6,0,.62,1.28,igrejaGrp);
+retroRotulo.rotation.x=-.18;
+const contagemRotulo=rotulo("","#ffffff",3.4,0,2.02,-4.82,igrejaGrp);
+const igrejaLuz=new THREE.PointLight(0xffd98a,14,9,1.7);
+igrejaLuz.position.set(0,3.4,-2.6);igrejaGrp.add(igrejaLuz);
+let versiculoAtual="",contagemDisparou="";
+function nomeIgreja(){return $("inNomeFesta").value.trim()||$("inTitulo").value.trim()||"Feliz Ano Novo";}
+function fogosIgreja(){
+ const nome=nomeIgreja();
+ trocarTexto(nomeCeu,"🎆 "+nome+" 🎆","#ffe9a8",7.5);
+ if(naPraia){nomeCeu.position.set(0,6.4,-9);nomeCeu.scale.set(1,1,1);}
+ else{nomeCeu.position.set(0,3.55,-4.3);nomeCeu.scale.set(.62,.62,1);}
+ nomeCeu.material.opacity=1;nomeCeu.visible=true;nomeCeuT=0;
+ fogos();chuvaPetalas();
+ aviso("🎆 Feliz Ano Novo, "+nome+"! ✨");
+}
+function alvoContagem(){
+ const v=($("inContagemQuando")||{}).value;if(!v)return null;
+ const d=new Date(v);return isNaN(d)?null:d;
+}
+function atualizarContagem(){
+ const ligada=expLigada("igreja")&&$("inContagem")&&$("inContagem").checked;
+ contagemRotulo.visible=!!ligada;
+ if(!ligada)return;
+ const alvo=alvoContagem();
+ if(!alvo){trocarTexto(contagemRotulo,"🎆 defina a hora da virada","#ffffff",3.4);return;}
+ let ms=alvo-new Date();
+ if(ms<=0){
+  trocarTexto(contagemRotulo,"🎆 Feliz Ano Novo! 🎆","#ffe9a8",3.4);
+  const chave=alvo.toISOString();
+  if(contagemDisparou!==chave){contagemDisparou=chave;fogosIgreja();}
+  return;
+ }
+ const seg=Math.floor(ms/1000),dias=Math.floor(seg/86400),
+  hh=String(Math.floor(seg%86400/3600)).padStart(2,"0"),
+  mm=String(Math.floor(seg%3600/60)).padStart(2,"0"),
+  ss=String(seg%60).padStart(2,"0");
+ trocarTexto(contagemRotulo,"🎆 "+(dias>0?dias+(dias===1?" dia ":" dias "):"")+hh+":"+mm+":"+ss,"#ffffff",3.4);
+}
+function aplicarIgreja(){
+ const ligada=expLigada("igreja");
+ igrejaGrp.visible=ligada;
+ const txt=($("inVersiculo").value.trim()||VERSICULO_PADRAO);
+ if(txt!==versiculoAtual){versiculoAtual=txt;
+  versiculoPlaca.userData.desenhar(txt,"✨ Feliz Ano Novo ✨");}
+ // foto grande desce/encolhe um pouco pra caber o versiculo na parede
+ if(ligada){quadroCasal.position.y=1.62;quadroCasal.scale.set(.8,.8,1);}
+ else{quadroCasal.position.y=2.1;quadroCasal.scale.set(1,1,1);}
+ trocarTexto(capRotulo,ligada?"🙏 Cápsula de pedidos 2027":"⏳ Cápsula do tempo","#ffe9a8",2.1);
+ const btnMR=$("btnMR");
+ if(btnMR)btnMR.textContent=ligada?"✨ Começar: porta em realidade mista":"✨ Realidade mista (porta no seu mundo)";
+ atualizarContagem();
+}
+function viradaPadrao(){
+ const agora=new Date();let ano=agora.getFullYear();
+ let alvo=new Date(ano,11,31,23,59,0);
+ if(alvo<agora){ano++;alvo=new Date(ano,11,31,23,59,0);}
+ const p=n=>String(n).padStart(2,"0");
+ return ano+"-12-31T23:59";
+}
+function presetIgreja(forcar){
+ const por=(id,valor)=>{const el=$(id);if(el&&(forcar||!el.value.trim()))el.value=valor;};
+ por("inCodigo","biblica-church-fim-de-ano");
+ por("inTitulo","Bíblica Church");
+ por("inNomeFesta","Bíblica Church");
+ por("inVersiculo",VERSICULO_PADRAO);
+ por("inCapsulaTexto","Meu pedido pra 2027 🙏 (abre em 31/12/2027)");
+ if(forcar||!$("inCapsulaData").value)$("inCapsulaData").value="2027-12-31";
+ if(forcar&&$("inContagem"))$("inContagem").checked=true;
+ if(forcar||!$("inContagemQuando").value)$("inContagemQuando").value=viradaPadrao();
+ contagemDisparou="";
+ // tema/personagem/cenario so no preset escolhido agora: ao abrir da nuvem
+ // vale o que foi salvo, nao sobrescreve a escolha dele
+ if(forcar&&$("inTema")){$("inTema").value="luxo";if(window.__aplicarTema)window.__aplicarTema("luxo");}
+ if(forcar&&$("inPersonagem")){$("inPersonagem").value="estrela";
+  if(window.__aplicarPersonagem)window.__aplicarPersonagem("estrela");}
+ if(forcar&&$("inCenario"))$("inCenario").value="salao";
+ if(forcar&&$("inHoloModo"))$("inHoloModo").value="porta";
+ if(window.__atualizarTelas)seguro(()=>window.__atualizarTelas(),"nome igreja telas");
+ status("⛪ Modo Igreja pronto: troque as fotos do ano e o nome, salve na nuvem e comece pela realidade mista ✨");
+}
+
 // ---------- aplicar / presets / administrador ----------
 function aplicarV9(){try{
  capsulaGrp.visible=expLigada("capsula");
@@ -2456,25 +2587,34 @@ function aplicarV9(){try{
  const q=expLigada("quinze");castelo.visible=q;espelhoMagico.visible=q;
  tesouroGrp.visible=expLigada("tesouro");atualizarPistas();
  if(!expLigada("petalas"))chuva.visible=false;
+ seguro(()=>aplicarIgreja(),"igreja aplicarV9");
  atualizarCapsula();
  const nomeSaudade=$("inSaudadeNome").value.trim();
  if(nomeSaudade)trocarTexto(saudadeNome,nomeSaudade+" 💛","#ffffff",1.7);
  if(window.__rostoTex){vidroMag.material.map=window.__rostoTex;vidroMag.material.needsUpdate=true;}
 }catch(e){if(window.console)console.warn("[galeria] aplicarV9",e);}}
-function aplicarTipo(tipo){
+function aplicarTipo(tipo,preencher){
  const p=PRESETS[tipo]||PRESETS.casamento;
  Object.keys(p).forEach(k=>{const el=$("exp_"+k);if(el)el.checked=!!p[k];});
  if(tipo==="quinze"){$("inTema").value="romantica";if(window.__aplicarTema)window.__aplicarTema("romantica");}
  if(tipo==="crianca"){$("inPersonagem").value="fada";if(window.__aplicarPersonagem)window.__aplicarPersonagem("fada");}
+ if(tipo==="igreja")seguro(()=>presetIgreja(!!preencher),"preset igreja");
  aplicarV9();
 }
-$("inTipoEvento").addEventListener("change",e=>{aplicarTipo(e.target.value);
- aviso("Tipo de evento definido ✨ Salve na nuvem pra valer no Quest!");});
-["capsula","holograma","saudade","quinze","tesouro","petalas"].forEach(k=>{
+$("inTipoEvento").addEventListener("change",e=>{aplicarTipo(e.target.value,true);
+ aviso(e.target.value==="igreja"
+  ?"⛪ Igreja / Fim de Ano pronto! Troque as fotos e salve na nuvem ✨"
+  :"Tipo de evento definido ✨ Salve na nuvem pra valer no Quest!");});
+["capsula","holograma","saudade","quinze","tesouro","petalas","igreja"].forEach(k=>{
  $("exp_"+k).addEventListener("change",()=>{aplicarV9();
   aviso("Experiência "+($("exp_"+k).checked?"ligada ✨":"desligada")+" Salve na nuvem!");});});
 $("inCapsulaData").addEventListener("change",atualizarCapsula);
 $("inSaudadeNome").addEventListener("change",aplicarV9);
+$("inVersiculo").addEventListener("change",aplicarV9);
+$("inContagem").addEventListener("change",()=>{contagemDisparou="";aplicarV9();});
+$("inContagemQuando").addEventListener("change",()=>{contagemDisparou="";aplicarV9();});
+$("inNomeFesta").addEventListener("change",aplicarV9);
+if($("btnFogosAnoNovo"))$("btnFogosAnoNovo").onclick=()=>seguro(()=>fogosIgreja(),"fogos ano novo");
 $("btnTesouro").onclick=()=>{reiniciarTesouro();aviso("🏴‍☠️ Caça ao tesouro reiniciada! "+dicas[0]);};
 const ligacoes=[["btnCapsulaMidia","inCapsulaMidia",f=>{window.__pendCapsula=f;
   dados.capsula_midia=URL.createObjectURL(f);
@@ -2492,7 +2632,10 @@ ligacoes.forEach(([b,i,fn])=>{$(b).onclick=()=>$(i).click();
 window.__v9Dados=()=>({tipo_evento:$("inTipoEvento").value,
  experiencias:{capsula:expLigada("capsula"),holograma:expLigada("holograma"),
   saudade:expLigada("saudade"),quinze:expLigada("quinze"),
-  tesouro:expLigada("tesouro"),petalas:expLigada("petalas")},
+  tesouro:expLigada("tesouro"),petalas:expLigada("petalas"),igreja:expLigada("igreja")},
+ versiculo:$("inVersiculo").value.trim(),
+ contagem_ano_novo:!!($("inContagem")&&$("inContagem").checked),
+ contagem_quando:($("inContagemQuando").value||""),
  capsula_texto:$("inCapsulaTexto").value.trim(),capsula_data:$("inCapsulaData").value||null,
  capsula_midia:dados.capsula_midia.indexOf("blob:")===0?"":dados.capsula_midia,
  holograma:dados.holograma.indexOf("blob:")===0?"":dados.holograma,
@@ -2531,6 +2674,10 @@ window.__aplicarExtras=(ev)=>{
  if(ev.saudade_foto)aplicarSaudade(ev.saudade_foto);
  if(ev.saudade_nome)$("inSaudadeNome").value=ev.saudade_nome;
  if(ev.nome_festa)$("inNomeFesta").value=ev.nome_festa;
+ if(ev.versiculo)$("inVersiculo").value=ev.versiculo;
+ if(typeof ev.contagem_ano_novo==="boolean"&&$("inContagem"))$("inContagem").checked=ev.contagem_ano_novo;
+ if(ev.contagem_quando&&$("inContagemQuando"))$("inContagemQuando").value=String(ev.contagem_quando).slice(0,16);
+ contagemDisparou="";
  aplicarV9();
 };
 window.__v9Mesclar=(ev)=>{
@@ -2548,6 +2695,9 @@ window.__v9Mesclar=(ev)=>{
  if(ev.holograma_modo&&["porta","sala","mesa"].indexOf(ev.holograma_modo)>=0&&$("inHoloModo"))$("inHoloModo").value=ev.holograma_modo;
  if(ev.holograma_altura&&$("inHoloAltura"))$("inHoloAltura").value=Math.min(190,Math.max(150,Number(ev.holograma_altura)||170));
  if(typeof ev.holograma_porta==="boolean"&&$("inHoloPortaSegura"))$("inHoloPortaSegura").checked=ev.holograma_porta;
+ if(!$("inVersiculo").value&&ev.versiculo)$("inVersiculo").value=ev.versiculo;
+ if(typeof ev.contagem_ano_novo==="boolean"&&$("inContagem"))$("inContagem").checked=ev.contagem_ano_novo;
+ if(!$("inContagemQuando").value&&ev.contagem_quando)$("inContagemQuando").value=String(ev.contagem_quando).slice(0,16);
  aplicarV9();
 };
 window.__agirV9=(a)=>{
@@ -2560,6 +2710,7 @@ window.__agirV9=(a)=>{
  else if(a==="saudade"){chuvaPetalas();
   aviso("🕊️ "+($("inSaudadeNome").value.trim()||"Quem a gente ama")+" sempre com a gente 💛");}
  else if(a==="espelhoMagico")fogosComNome();
+ else if(a==="igrejaFogos")seguro(()=>fogosIgreja(),"fogos igreja toque");
  else if(a==="pista")tocarPista();
  else if(a==="beijo"){chuvaPetalas();fogos();aviso("💋 Chuva de pétalas pra esse amor! 🌸");}
 };
@@ -2612,6 +2763,8 @@ window.__atualizarV5=(t,dt)=>{
  if(castelo.visible){coroaMag.rotation.y=Math.sin(t*1.4)*.25;
   vestidoMag.material.opacity=.34+.16*Math.sin(t*2.6);
   vidroMag.material.opacity=.9+.1*Math.sin(t*2);}
+ if(igrejaGrp.visible){igrejaLuz.intensity=13+3*Math.sin(t*2.2);
+  if(Math.floor(t)!==Math.floor(t-dt))seguro(()=>atualizarContagem(),"contagem ano novo");}
  if(nomeCeu.visible){nomeCeuT+=dt;nomeCeu.material.opacity=Math.max(0,1-nomeCeuT/7);
   if(nomeCeuT>7)nomeCeu.visible=false;}
  if(tesouroGrp.visible){pistas.forEach(p=>{if(p.visible){
