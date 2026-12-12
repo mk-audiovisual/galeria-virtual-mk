@@ -21,6 +21,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 #credito{position:fixed;right:12px;bottom:12px;z-index:5;font-size:12px;color:rgba(255,255,255,.75);text-shadow:0 1px 6px #000;pointer-events:none}
 #clarao{position:fixed;inset:0;background:radial-gradient(circle,#fff8dc,#f3d27a 55%,rgba(243,210,122,0));opacity:0;pointer-events:none;z-index:8;transition:opacity .38s ease}
 #aviso{position:fixed;left:50%;top:74px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.72);border:1px solid rgba(212,175,55,.6);color:#ffe9a8;padding:9px 16px;border-radius:999px;font-size:14px;display:none;max-width:92vw;text-align:center}
+#painel.minimizado{display:none}#btnExpandir{position:fixed;left:12px;bottom:12px;z-index:7;display:none}#painel select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px}
 #painel label{display:block;font-size:12px;color:#e8e2d0;margin:8px 0 3px}
 #painel input[type=text]{width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px}
 #status{font-size:12px;color:#ffe9a8;margin-top:8px;line-height:1.4}
@@ -30,13 +31,16 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>Arraste pra olhar em volta · toque no álbum e na porta</small></div><div id="versao">v4</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>Arraste pra olhar · toque no chão pra andar · álbum, espelho e porta</small></div><div id="versao">v5</div></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
+<button id="btnExpandir">⚙️ Administrador</button>
 <div id="painel">
 <p><b>⚙️ Administrador — configure pelo celular, veja no Quest:</b> código do evento, nome e foto grande do casal, fotos do álbum, vídeos dos quadros e música de fundo. Toque em <b>Salvar na nuvem</b> e abra o mesmo link no Quest.</p>
 <label>Código do evento (guarde como senha)</label>
 <input id="inCodigo" type="text" placeholder="ex.: casamento-ana-2026" autocomplete="off">
+<label>Cenário da porta (a pessoa escolhe se deixar em "todos")</label>
+<select id="inCenario"><option value="todos">✨ Todos (escolher na porta)</option><option value="praia">🏖️ Praia</option><option value="jardim">🌸 Jardim florido</option><option value="salao">💎 Salão de festa luxo</option><option value="anime">🌸 Desenho / anime</option><option value="montanha">🌄 Pôr do sol na montanha</option><option value="video">🎬 Vídeo imersivo do ensaio</option></select>
 <label>Nome do casal (aparece grande na sala)</label>
 <input id="inTitulo" type="text" placeholder="ex.: Ana &amp; Pedro" autocomplete="off">
 <div class="botoes" style="margin-top:10px">
@@ -51,12 +55,18 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <button id="btnAlbumAnt">◀ Álbum</button>
 <button id="btnAlbumProx">Álbum ▶</button>
 <button id="btnPorta">🚪 Entrar no ensaio</button>
+<button id="btnRosto">🤳 Foto do rosto (avatar)</button>
+<button id="btnVideoImersivo">🎬 Vídeo imersivo do ensaio</button>
+<button id="btnSairVR">✕ Sair do VR</button>
+<button id="btnMinimizar">➖ Minimizar painel</button>
 </div>
 <div id="status"></div>
 <input id="inFotos" type="file" accept="image/*" multiple hidden>
 <input id="inVideos" type="file" accept="video/*" multiple hidden>
 <input id="inFotoCasal" type="file" accept="image/*" hidden>
 <input id="inMusica" type="file" accept="audio/*" hidden>
+<input id="inRosto" type="file" accept="image/*" capture="user" hidden>
+<input id="inVideoImersivo" type="file" accept="video/*" hidden>
 </div>
 <div id="credito">Desenvolvido por Claudinho Maceió</div>
 <script>
@@ -328,6 +338,7 @@ const btnPorta=document.getElementById("btnPorta");
 let trocandoCena=false;
 function irPraia(v){
  if(trocandoCena)return;trocandoCena=true;
+ if(v&&window.__prepararCenario)window.__prepararCenario();
  claraoMagico(()=>{
   naPraia=v;sala.visible=!v;praia.visible=v;
   btnPorta.textContent=v?"🚪 Voltar pra galeria":"🚪 Entrar no ensaio";
@@ -373,7 +384,7 @@ function aplicarFotos(urls){
  if(!urls.length)return;
  fotos=urls.map(u=>{const t=new THREE.TextureLoader().load(u);t.colorSpace=THREE.SRGBColorSpace;return t;});
  quadrosFoto.forEach((q,i)=>{q.userData.img.material.map=fotos[i%fotos.length];q.userData.img.material.needsUpdate=true;});
- pagina=0;mostrarPagina();
+ pagina=0;mostrarPagina();if(window.__atualizarTelas)window.__atualizarTelas();
 }
 function aplicarFotoCasal(url){
  if(!url)return;fotoCasalUrl=url;
@@ -402,13 +413,13 @@ async function abrirCodigo(silencioso){
   if(!rows.length){status("Código novo: adicione as fotos e salve na nuvem ☁️");if(!silencioso)aviso("Código novo! Adicione fotos e salve ☁️");return;}
   const ev=rows[0];fotosUrls=ev.fotos||[];videosUrls=ev.videos||[];
   mudarTitulo(ev.titulo||"Galeria do Evento");aplicarFotos(fotosUrls);aplicarVideos(videosUrls);
-  aplicarFotoCasal(ev.foto_casal||"");aplicarMusica(ev.musica||"",false);
+  aplicarFotoCasal(ev.foto_casal||"");aplicarMusica(ev.musica||"",false);if(window.__aplicarExtras)window.__aplicarExtras(ev);
   status("Galeria aberta: "+fotosUrls.length+" foto(s) e "+videosUrls.length+" vídeo(s) ✨");
   if(!silencioso)aviso("Galeria do evento aberta ✨");
  }catch(e){
   const local=localStorage.getItem("galeria-virtual-"+cod);
   if(local){try{const ev=JSON.parse(local);mudarTitulo(ev.titulo||"");aplicarFotos(ev.fotos||[]);aplicarVideos(ev.videos||[]);
-   aplicarFotoCasal(ev.foto_casal||"");aplicarMusica(ev.musica||"",false);
+   aplicarFotoCasal(ev.foto_casal||"");aplicarMusica(ev.musica||"",false);if(window.__aplicarExtras)window.__aplicarExtras(ev);
    status("Sem nuvem agora: mostrando o que ficou salvo neste aparelho.");return;}catch(_){}}
   status("Não consegui falar com a nuvem. Confira a internet (e se o SQL da galeria já rodou).");
  }
@@ -441,17 +452,19 @@ async function salvarNuvem(){
   if(pendFotoCasal){const leve=await comprimirFoto(pendFotoCasal);
    fotoCasalUrl=await subirArquivo(cod,new File([leve],"casal.jpg",{type:"image/jpeg"}),"casal");pendFotoCasal=null;}
   if(pendMusica){musicaUrl=await subirArquivo(cod,pendMusica,"musica");pendMusica=null;}
+  if(window.__pendAvatar){const leve=await comprimirFoto(window.__pendAvatar);window.__avatarUrl=await subirArquivo(cod,new File([leve],"rosto.jpg",{type:"image/jpeg"}),"avatar");window.__pendAvatar=null;}
+  if(window.__pendVideoImersivo){window.__videoImersivoUrl=await subirArquivo(cod,window.__pendVideoImersivo,"imersivo");window.__pendVideoImersivo=null;}
   pendFotos=[];pendVideos=[];
   const r=await fetch(SB_URL+"/rest/v1/galeria_eventos",{method:"POST",
    headers:{...SB_H,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
-   body:JSON.stringify({codigo:cod,titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,atualizado_em:new Date().toISOString()})});
+   body:JSON.stringify({codigo:cod,titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||"",atualizado_em:new Date().toISOString()})});
   if(!r.ok)throw new Error("salvar "+r.status);
-  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl}));
+  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||""}));
   mudarTitulo(titulo);
   status("Salvo na nuvem ☁️ No Quest, abra o link com o código "+cod+" e entre no VR.");
   aviso("Salvo na nuvem ☁️✨");
  }catch(e){
-  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl}));
+  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||""}));
   status("Não subiu pra nuvem agora (internet ou SQL pendente). Ficou guardado neste aparelho; tente salvar de novo.");
   aviso("Não subiu agora. Tente de novo ☁️");
  }
@@ -512,16 +525,19 @@ addEventListener("pointerup",e=>{
  if(mexeu<8&&!renderer.xr.isPresenting)tocar(e.clientX,e.clientY);});
 const ray=new THREE.Raycaster();
 function visivel(o){let p=o;while(p){if(!p.visible)return false;p=p.parent;}return true;}
-function agir(obj){
+function agir(obj,ponto){
  const a=obj&&obj.userData.acao;if(!a)return;
  if(a==="entrar")irPraia(true);else if(a==="voltar")irPraia(false);
  else if(a==="albumProx")virar(1);else if(a==="albumAnt")virar(-1);
+ else if(a==="sairVR"&&window.__sairVR)window.__sairVR();
+ else if(a.indexOf("cenario:")===0&&window.__escolherCenario)window.__escolherCenario(a.slice(8));
+ else if(a==="chao"&&ponto&&window.__andarPara)window.__andarPara(ponto);
 }
 function tocar(x,y){
  const v=new THREE.Vector2((x/innerWidth)*2-1,-(y/innerHeight)*2+1);
  ray.setFromCamera(v,camera);
  const hits=ray.intersectObjects(interativos.filter(visivel),false);
- if(hits.length)agir(hits[0].object);
+ if(hits.length)agir(hits[0].object,hits[0].point);
 }
 for(let i=0;i<2;i++){
  const ctrl=renderer.xr.getController(i);rig.add(ctrl);
@@ -537,7 +553,7 @@ for(let i=0;i<2;i++){
   const a=hits[0].object.userData.acao;
   if(a==="albumProx"||a==="albumAnt"){
    if(comecarFolha(a==="albumProx"?1:-1)){folha.arrastando=true;folha.ctrl=ctrl;}
-  }else agir(hits[0].object);
+  }else agir(hits[0].object,hits[0].point);
  });
  ctrl.addEventListener("selectend",()=>{
   if(folha&&folha.ctrl===ctrl){
@@ -752,6 +768,360 @@ function atualizarSurreal(t,dt){
  esferaClarao.material.opacity+=(claraoAlvo*.92-esferaClarao.material.opacity)*Math.min(1,dt*9);
 }
 
+
+// ============ v5: cenarios, andar, avatar+espelho, video imersivo, sair do VR ============
+(function(){
+const painel=document.getElementById("painel"),btnExp=document.getElementById("btnExpandir");
+document.getElementById("btnMinimizar").onclick=()=>{painel.classList.add("minimizado");btnExp.style.display="block";aviso("Painel minimizado ✨ Toque em Administrador pra voltar.");};
+btnExp.onclick=()=>{painel.classList.remove("minimizado");btnExp.style.display="none";};
+// --- sair do VR: X discreto la em cima dentro do VR + botao no painel ---
+const xVR=new THREE.Group();
+const xFundo=new THREE.Mesh(new THREE.CircleGeometry(.11,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.38}));
+const xTxt=textoSprite("✕","#ffffff",.17);xTxt.position.z=.012;
+xVR.add(xFundo,xTxt);xVR.position.set(.72,.62,-1.6);camera.add(xVR);
+xFundo.userData.acao="sairVR";interativos.push(xFundo);
+window.__sairVR=async()=>{try{const ses=renderer.xr.getSession();if(ses)await ses.end();}catch(e){}
+ aviso("Você saiu do VR ✨");};
+document.getElementById("btnSairVR").onclick=()=>window.__sairVR();
+addEventListener("keydown",e=>{if(e.key==="Escape")window.__sairVR();});
+// --- texturas procedurais mais realistas (leves) ---
+function texturaGerada(w,h,desenhar){const cv=document.createElement("canvas");cv.width=w;cv.height=h;desenhar(cv.getContext("2d"),w,h);
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
+const texMadeira=texturaGerada(512,512,(g,w,h)=>{g.fillStyle="#5a3a20";g.fillRect(0,0,w,h);
+ for(let y=0;y<h;y+=64){g.fillStyle="hsl(27,42%,"+(20+Math.random()*9)+"%)";g.fillRect(0,y,w,62);
+  for(let i=0;i<46;i++){g.strokeStyle="rgba(30,16,6,"+(.12+Math.random()*.2)+")";g.beginPath();
+   const yy=y+Math.random()*60;g.moveTo(0,yy);g.bezierCurveTo(w*.3,yy+4,w*.7,yy-4,w,yy+2);g.stroke();}}});
+texMadeira.repeat.set(4,4);matChao.map=texMadeira;matChao.needsUpdate=true;
+const texParede=texturaGerada(512,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);
+ gr.addColorStop(0,"#3a2c40");gr.addColorStop(1,"#241a2c");g.fillStyle=gr;g.fillRect(0,0,w,h);
+ for(let i=0;i<5000;i++){g.fillStyle="rgba(255,240,210,"+Math.random()*.05+")";g.fillRect(Math.random()*w,Math.random()*h,2,2);}
+ g.strokeStyle="rgba(212,175,55,.28)";g.lineWidth=3;
+ for(let x=64;x<w;x+=128){g.strokeRect(x,40,96,h-80);}});
+texParede.repeat.set(3,1);matParede.map=texParede;matParede.needsUpdate=true;
+function ceuTex(paradas,extras){return texturaGerada(1024,512,(g,w,h)=>{
+ const gr=g.createLinearGradient(0,0,0,h);paradas.forEach(p=>gr.addColorStop(p[0],p[1]));
+ g.fillStyle=gr;g.fillRect(0,0,w,h);if(extras)extras(g,w,h);});}
+function nuvem(g,x,y,s,cor){g.fillStyle=cor;for(let i=0;i<6;i++){g.beginPath();
+ g.ellipse(x+i*s*.55,y+Math.sin(i)*s*.16,s*(.7+Math.random()*.4),s*.34,0,0,7);g.fill();}}
+// --- cenarios ---
+const cenarios={};let cenarioAtual="praia",cenarioEscolhido=null;
+function baseCenario(nome,ceu,chaoCor,chaoTex){
+ const grp=new THREE.Group();grp.visible=false;praia.add(grp);
+ const esfera=new THREE.Mesh(new THREE.SphereGeometry(38,28,18),new THREE.MeshBasicMaterial({map:ceu,side:THREE.BackSide}));
+ grp.add(esfera);
+ const chaoC=new THREE.Mesh(new THREE.CircleGeometry(17,40),
+  new THREE.MeshStandardMaterial({color:chaoCor,map:chaoTex||null,roughness:.95}));
+ chaoC.rotation.x=-Math.PI/2;chaoC.position.y=-.015;chaoC.userData.acao="chao";grp.add(chaoC);interativos.push(chaoC);
+ cenarios[nome]=grp;return grp;
+}
+const texAreia=texturaGerada(512,512,(g,w,h)=>{g.fillStyle="#eed9a3";g.fillRect(0,0,w,h);
+ for(let i=0;i<9000;i++){g.fillStyle="hsla(42,55%,"+(62+Math.random()*24)+"%,"+(.25+Math.random()*.4)+")";
+  g.fillRect(Math.random()*w,Math.random()*h,2,2);}});
+texAreia.repeat.set(6,6);
+const texGrama=texturaGerada(512,512,(g,w,h)=>{g.fillStyle="#3d7a38";g.fillRect(0,0,w,h);
+ for(let i=0;i<7000;i++){g.strokeStyle="hsla("+(95+Math.random()*35)+",55%,"+(24+Math.random()*26)+"%,.8)";
+  const x=Math.random()*w,y=Math.random()*h;g.beginPath();g.moveTo(x,y);g.lineTo(x+2,y-7);g.stroke();}});
+texGrama.repeat.set(7,7);
+const texMarmore=texturaGerada(512,512,(g,w,h)=>{g.fillStyle="#e9e2d4";g.fillRect(0,0,w,h);
+ for(let i=0;i<26;i++){g.strokeStyle="rgba(150,130,95,"+(.15+Math.random()*.3)+")";g.lineWidth=1+Math.random()*2;
+  g.beginPath();let x=Math.random()*w,y=0;g.moveTo(x,y);
+  while(y<h){y+=40;x+=(Math.random()-.5)*90;g.lineTo(x,y);}g.stroke();}
+ g.strokeStyle="rgba(120,95,55,.5)";g.lineWidth=3;g.strokeRect(2,2,w-4,h-4);});
+texMarmore.repeat.set(5,5);
+// praia mais realista
+const gPraia=baseCenario("praia",ceuTex([[0,"#4fa8e0"],[.42,"#a8dcf5"],[.52,"#1f7fae"],[.66,"#4fb6cf"],[.7,"#f2dfae"],[1,"#e6cb8d"]],
+ (g,w,h)=>{const sol=g.createRadialGradient(760,120,8,760,120,120);sol.addColorStop(0,"rgba(255,252,220,1)");
+  sol.addColorStop(.25,"rgba(255,240,180,.85)");sol.addColorStop(1,"rgba(255,240,180,0)");
+  g.fillStyle=sol;g.fillRect(600,0,340,300);
+  for(let i=0;i<9;i++)nuvem(g,60+i*115,50+(i%3)*34,34,"rgba(255,255,255,.88)");
+  g.fillStyle="rgba(255,255,255,.8)";
+  for(let i=0;i<60;i++)g.fillRect((i*97)%w,272+(i%6)*11,44+((i*31)%70),3);}),0xffffff,texAreia);
+const marV5=new THREE.Mesh(new THREE.PlaneGeometry(56,15),
+ new THREE.MeshStandardMaterial({color:0x1f8fb8,roughness:.18,metalness:.1,transparent:true,opacity:.94}));
+marV5.rotation.x=-Math.PI/2;marV5.position.set(0,.03,-13.5);gPraia.add(marV5);
+const espuma=new THREE.Mesh(new THREE.PlaneGeometry(56,1.1),
+ new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75}));
+espuma.rotation.x=-Math.PI/2;espuma.position.set(0,.05,-6.2);gPraia.add(espuma);
+function palmeira(grp,x,z,incl){const tr=new THREE.Mesh(new THREE.CylinderGeometry(.09,.16,3.9,8),
+  new THREE.MeshStandardMaterial({color:0x7a5230,roughness:1}));
+ tr.position.set(x,1.95,z);tr.rotation.z=incl;grp.add(tr);
+ const topoX=x-Math.sin(incl)*3.8;
+ for(let i=0;i<8;i++){const f=new THREE.Mesh(new THREE.ConeGeometry(.3,2.5,6),
+   new THREE.MeshStandardMaterial({color:i%2?0x2e8a4a:0x37a055,roughness:1}));
+  f.position.set(topoX,4.05,z);f.rotation.z=2.0;f.rotation.y=i*Math.PI/4;grp.add(f);}
+ for(let i=0;i<3;i++){const coco=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),
+   new THREE.MeshStandardMaterial({color:0x5a7a2c}));coco.position.set(topoX+(i-1)*.22,3.78,z+(i%2)*.18);grp.add(coco);}}
+palmeira(gPraia,-4.6,-3.2,.24);palmeira(gPraia,4.9,-4.2,-.3);palmeira(gPraia,-6.8,1.2,.36);palmeira(gPraia,6.6,.6,-.2);
+// jardim florido
+const gJardim=baseCenario("jardim",ceuTex([[0,"#6db9ec"],[.55,"#cdeffd"],[.72,"#bfe3b0"],[1,"#7fae62"]],
+ (g,w,h)=>{for(let i=0;i<8;i++)nuvem(g,70+i*125,55+(i%3)*30,32,"rgba(255,255,255,.9)");}),0xffffff,texGrama);
+(function(){const cores=[0xff7fae,0xffd166,0xffffff,0xc39bff,0xff9a7a];
+ for(let i=0;i<130;i++){const a=Math.random()*Math.PI*2,r=2.2+Math.random()*9;
+  const flor=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),
+   new THREE.MeshBasicMaterial({color:cores[i%cores.length]}));
+  flor.position.set(Math.cos(a)*r,.16+Math.random()*.18,Math.sin(a)*r);gJardim.add(flor);
+  const caule=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.3,5),
+   new THREE.MeshBasicMaterial({color:0x2e7a34}));
+  caule.position.set(flor.position.x,.08,flor.position.z);gJardim.add(caule);}
+ const arco=new THREE.Mesh(new THREE.TorusGeometry(2.1,.09,8,32,Math.PI),
+  new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6}));
+ arco.position.set(0,0,-5.5);gJardim.add(arco);
+ for(let i=0;i<26;i++){const a=i/25*Math.PI;
+  const flor=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),
+   new THREE.MeshBasicMaterial({color:cores[i%cores.length]}));
+  flor.position.set(Math.cos(a)*2.1,Math.sin(a)*2.1,-5.5);gJardim.add(flor);}})();
+// salao luxo
+const gSalao=baseCenario("salao",ceuTex([[0,"#241a30"],[.6,"#3a2a44"],[1,"#191222"]],
+ (g,w,h)=>{for(let i=0;i<160;i++){g.fillStyle="rgba(255,226,160,"+(.3+Math.random()*.7)+")";
+  g.beginPath();g.arc(Math.random()*w,Math.random()*h*.7,1.6,0,7);g.fill();}}),0xffffff,texMarmore);
+(function(){for(let i=-2;i<=2;i++){const col=new THREE.Mesh(new THREE.CylinderGeometry(.34,.4,6.5,14),
+   new THREE.MeshStandardMaterial({color:0xf0e7d6,roughness:.35}));
+  col.position.set(i*4.4,3.25,-8);gSalao.add(col);
+  const cap=new THREE.Mesh(new THREE.BoxGeometry(.95,.3,.95),matOuro);
+  cap.position.set(i*4.4,6.35,-8);gSalao.add(cap);}
+ for(let i=0;i<3;i++){const lust=new THREE.Mesh(new THREE.TorusGeometry(.8,.05,8,32),matOuro);
+  lust.rotation.x=Math.PI/2;lust.position.set((i-1)*4.2,4.6,-3.5);gSalao.add(lust);
+  for(let j=0;j<8;j++){const a=j/8*Math.PI*2;
+   const b=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0xffe2a0}));
+   b.position.set((i-1)*4.2+Math.cos(a)*.8,4.72,-3.5+Math.sin(a)*.8);gSalao.add(b);}}})();
+// anime / desenho
+const gAnime=baseCenario("anime",ceuTex([[0,"#7ec8ff"],[.45,"#bfe9ff"],[.62,"#ffd9ec"],[.78,"#a8e6a1"],[1,"#6fbf5e"]],
+ (g,w,h)=>{g.fillStyle="#fff3a6";g.beginPath();g.arc(830,105,58,0,7);g.fill();
+  g.strokeStyle="#f7c948";g.lineWidth=7;g.beginPath();g.arc(830,105,72,0,7);g.stroke();
+  for(let i=0;i<7;i++)nuvem(g,60+i*145,70+(i%3)*46,42,"rgba(255,255,255,.97)");
+  g.fillStyle="#5aa64e";g.beginPath();g.ellipse(180,430,330,95,0,Math.PI,0);g.fill();
+  g.beginPath();g.ellipse(850,445,360,105,0,Math.PI,0);g.fill();}),0x8fd07a,texGrama);
+(function(){ // cerejeira anime
+ const tronco=new THREE.Mesh(new THREE.CylinderGeometry(.16,.26,3.4,8),
+  new THREE.MeshStandardMaterial({color:0x5a3a28,roughness:1}));
+ tronco.position.set(-4.4,1.7,-4);gAnime.add(tronco);
+ [[-4.4,4.1,-4,1.55],[-5.4,3.6,-4,1.05],[-3.4,3.7,-4,1.1]].forEach(p=>{
+  const copa=new THREE.Mesh(new THREE.SphereGeometry(p[3],16,12),
+   new THREE.MeshStandardMaterial({color:0xffb7d5,roughness:1}));
+  copa.position.set(p[0],p[1],p[2]);copa.scale.y=.72;gAnime.add(copa);});
+ const casa=new THREE.Group();casa.position.set(4.8,0,-5);gAnime.add(casa);
+ const parede=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.9,2.2),
+  new THREE.MeshStandardMaterial({color:0xfff2dd,roughness:.9}));parede.position.y=.95;casa.add(parede);
+ const telhado=new THREE.Mesh(new THREE.ConeGeometry(2.25,1.25,4),
+  new THREE.MeshStandardMaterial({color:0xd95f76,roughness:.8}));
+ telhado.position.y=2.5;telhado.rotation.y=Math.PI/4;casa.add(telhado);
+ const janela=new THREE.Mesh(new THREE.PlaneGeometry(.7,.8),new THREE.MeshBasicMaterial({color:0xffe9a8}));
+ janela.position.set(0,1.05,1.12);casa.add(janela);})();
+// montanha por do sol
+const gMont=baseCenario("montanha",ceuTex([[0,"#3a3a72"],[.38,"#b8577e"],[.58,"#ff9a5c"],[.7,"#ffd98a"],[.76,"#6a7a5e"],[1,"#44543c"]],
+ (g,w,h)=>{const sol=g.createRadialGradient(512,318,6,512,318,150);
+  sol.addColorStop(0,"rgba(255,248,210,1)");sol.addColorStop(.3,"rgba(255,190,110,.9)");
+  sol.addColorStop(1,"rgba(255,150,90,0)");g.fillStyle=sol;g.fillRect(330,150,370,300);
+  g.fillStyle="#4a4a72";g.beginPath();g.moveTo(0,395);
+  [90,300,190,340,300,285,430,350,560,300,700,345,830,290,1024,360].forEach((y,i)=>g.lineTo(i*146,y));
+  g.lineTo(1024,512);g.lineTo(0,512);g.fill();}),0xffffff,texGrama);
+(function(){for(let i=0;i<16;i++){const a=(i/16)*Math.PI*2,r=8+((i*37)%5);
+  const pin=new THREE.Group();pin.position.set(Math.cos(a)*r,0,Math.sin(a)*r);gMont.add(pin);
+  const tr=new THREE.Mesh(new THREE.CylinderGeometry(.07,.11,1.1,7),
+   new THREE.MeshStandardMaterial({color:0x5a3a24}));tr.position.y=.55;pin.add(tr);
+  [1.5,2.3,3.0].forEach((y,j)=>{const copa=new THREE.Mesh(new THREE.ConeGeometry(1.05-j*.26,1.5,9),
+    new THREE.MeshStandardMaterial({color:0x2c5a3a,roughness:1}));
+   copa.position.y=y;pin.add(copa);});}})();
+// video imersivo: esfera 360 ou tela curva grande
+const gVideo=baseCenario("video",ceuTex([[0,"#14101e"],[1,"#241a30"]]),0x2a2130,null);
+const videoImEl=document.createElement("video");videoImEl.loop=true;videoImEl.playsInline=true;
+videoImEl.crossOrigin="anonymous";videoImEl.muted=false;
+const texVideoIm=new THREE.VideoTexture(videoImEl);texVideoIm.colorSpace=THREE.SRGBColorSpace;
+const esferaVideo=new THREE.Mesh(new THREE.SphereGeometry(20,36,22),
+ new THREE.MeshBasicMaterial({map:texVideoIm,side:THREE.BackSide}));
+esferaVideo.visible=false;gVideo.add(esferaVideo);
+const telaCurva=new THREE.Mesh(new THREE.CylinderGeometry(7.5,7.5,4.4,36,1,true,-Math.PI*.62,Math.PI*1.24),
+ new THREE.MeshBasicMaterial({map:texVideoIm,side:THREE.BackSide}));
+telaCurva.position.y=2.35;telaCurva.visible=false;gVideo.add(telaCurva);
+const avisoVideo=textoSprite("🎬 Envie o vídeo imersivo no administrador","#ffe9a8",4.6);
+avisoVideo.position.set(0,2.4,-5);gVideo.add(avisoVideo);
+let videoIm360=false;
+function aplicarVideoImersivo(url){
+ if(!url)return;window.__videoImersivoUrl=url;
+ videoImEl.src=url;
+ videoImEl.onloadedmetadata=()=>{
+  const prop=videoImEl.videoWidth/Math.max(1,videoImEl.videoHeight);
+  videoIm360=prop>1.75; // equiretangular 360 costuma ser 2:1
+  esferaVideo.visible=videoIm360;telaCurva.visible=!videoIm360;avisoVideo.visible=false;
+  aviso(videoIm360?"Vídeo 360 detectado: você entra dentro dele 🎬":"Vídeo em tela curva grande em volta de você 🎬");
+ };
+}
+const inVideoIm=document.getElementById("inVideoImersivo");
+document.getElementById("btnVideoImersivo").onclick=()=>inVideoIm.click();
+inVideoIm.onchange=()=>{const f=inVideoIm.files[0];if(!f)return;window.__pendVideoImersivo=f;
+ aplicarVideoImersivo(URL.createObjectURL(f));
+ status("Vídeo imersivo pronto 🎬 Escolha o cenário Vídeo imersivo e salve na nuvem ☁️");};
+// telas com fotos do casal dentro do cenario + nome neon dourado
+const telasCenario=[];
+[[-3.4,2.0,-4.6,.5],[3.4,2.0,-4.6,-.5],[-5.2,1.9,-.6,1.15],[5.2,1.9,-.6,-1.15]].forEach((p,i)=>{
+ const q=quadro(fotos[i%fotos.length],1.35,1.7);
+ q.position.set(p[0],p[1],p[2]);q.rotation.y=p[3];praia.add(q);telasCenario.push(q);});
+const neonNome=textoSprite("✨ O casal ✨","#ffd98a",4.4);neonNome.position.set(0,3.9,-6.2);praia.add(neonNome);
+window.__atualizarTelas=()=>{telasCenario.forEach((q,i)=>{
+ q.userData.img.material.map=fotos[i%fotos.length];q.userData.img.material.needsUpdate=true;});
+ const nome=document.getElementById("inTitulo").value.trim();
+ if(nome){const novo=textoSprite("✨ "+nome+" ✨","#ffd98a",4.4);
+  neonNome.material.map=novo.material.map;neonNome.material.needsUpdate=true;}};
+document.getElementById("inTitulo").addEventListener("change",()=>window.__atualizarTelas());
+// placas de escolha na porta (quando administrador deixa "todos")
+const placas=[];
+[["praia","🏖️ Praia"],["jardim","🌸 Jardim"],["salao","💎 Salão"],["anime","🌸 Anime"],["montanha","🌄 Montanha"],["video","🎬 Vídeo"]]
+.forEach((op,i)=>{
+ const placa=textoSprite(op[1],"#ffe9a8",1.55);
+ placa.position.set(6.28,3.15-i*.42,2.15);placa.rotation.y=-Math.PI/2;sala.add(placa);
+ const fundo=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.4),
+  new THREE.MeshBasicMaterial({color:0x140f1c,transparent:true,opacity:.72}));
+ fundo.position.set(6.33,3.15-i*.42,2.15);fundo.rotation.y=-Math.PI/2;sala.add(fundo);
+ fundo.userData.acao="cenario:"+op[0];interativos.push(fundo);placas.push(placa,fundo);});
+function mostrarCenario(nome){
+ cenarioAtual=cenarios[nome]?nome:"praia";
+ Object.keys(cenarios).forEach(k=>cenarios[k].visible=(k===cenarioAtual));
+ // esconde a praia ilustrada antiga da v4 (filhos diretos que nao sao v5)
+ praia.children.forEach(o=>{if(o!==portaVolta&&o!==neonNome&&telasCenario.indexOf(o)<0&&
+   Object.values(cenarios).indexOf(o)<0)o.visible=false;});
+ if(cenarioAtual==="video"){videoImEl.play().catch(()=>{});}
+ else if(!videoImEl.paused)videoImEl.pause();
+}
+window.__escolherCenario=(nome)=>{cenarioEscolhido=nome;mostrarCenario(nome);
+ aviso("Cenário escolhido ✨ Toque na porta pra entrar.");irPraia(true);};
+window.__prepararCenario=()=>{
+ const sel=document.getElementById("inCenario").value;
+ mostrarCenario(sel!=="todos"?sel:(cenarioEscolhido||"praia"));
+ rig.position.set(0,0,3.6);alvoAndar=null;
+};
+mostrarCenario("praia");
+// --- andar: teleporte tocando no chao + analogico ---
+chao.userData.acao="chao";interativos.push(chao);
+let alvoAndar=null;
+const marcador=new THREE.Mesh(new THREE.RingGeometry(.22,.3,28),
+ new THREE.MeshBasicMaterial({color:0xf3d27a,transparent:true,opacity:0,side:THREE.DoubleSide,
+  blending:THREE.AdditiveBlending,depthWrite:false}));
+marcador.rotation.x=-Math.PI/2;marcador.position.y=.04;scene.add(marcador);
+window.__andarPara=(ponto)=>{
+ const lim=naPraia?11:5.4;
+ alvoAndar=new THREE.Vector3(
+  Math.max(-lim,Math.min(lim,ponto.x)),0,
+  Math.max(naPraia?-11:-4.2,Math.min(naPraia?11:4.9,ponto.z)));
+ marcador.position.set(alvoAndar.x,.04,alvoAndar.z);marcador.material.opacity=.95;
+};
+// --- avatar com foto do rosto + espelho ---
+function fazerAvatar(){
+ const grp=new THREE.Group();
+ const corpo=new THREE.Mesh(new THREE.CapsuleGeometry(.27,.62,6,14),
+  new THREE.MeshStandardMaterial({color:0x8e2c5a,roughness:.55}));
+ corpo.position.y=.82;grp.add(corpo);
+ const cabeca=new THREE.Mesh(new THREE.SphereGeometry(.27,24,18),
+  new THREE.MeshStandardMaterial({color:0xf2c9a0,roughness:.65}));
+ cabeca.position.y=1.62;grp.add(cabeca);
+ const rosto=new THREE.Mesh(new THREE.CircleGeometry(.215,28),
+  new THREE.MeshBasicMaterial({transparent:true}));
+ rosto.position.set(0,1.64,.245);grp.add(rosto);
+ [-1,1].forEach(lado=>{
+  const braco=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.42,5,10),
+   new THREE.MeshStandardMaterial({color:0x8e2c5a,roughness:.55}));
+  braco.position.set(lado*.38,1.02,0);braco.rotation.z=lado*.5;grp.add(braco);
+  const perna=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.4,5,10),
+   new THREE.MeshStandardMaterial({color:0x2c2c3c,roughness:.7}));
+  perna.position.set(lado*.15,.34,0);grp.add(perna);});
+ grp.userData.rosto=rosto;grp.userData.cabeca=cabeca;return grp;
+}
+const avatar=fazerAvatar();avatar.position.set(-4.95,0,1.8);avatar.rotation.y=1.2;sala.add(avatar);
+const rotAvatar=textoSprite("🪞 Seu avatar","#ffe9a8",1.7);rotAvatar.position.set(-4.95,2.35,1.8);sala.add(rotAvatar);
+// espelho: moldura dourada + vidro + reflexo do avatar atras do vidro
+const espelhoGrp=new THREE.Group();espelhoGrp.position.set(-6.15,0,1.8);espelhoGrp.rotation.y=Math.PI/2;sala.add(espelhoGrp);
+const moldEsp=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.5,.09),matOuro);moldEsp.position.y=1.45;espelhoGrp.add(moldEsp);
+const vidroEsp=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.3),
+ new THREE.MeshStandardMaterial({color:0xbfe0ea,roughness:.08,metalness:.85,transparent:true,opacity:.42}));
+vidroEsp.position.set(0,1.45,.055);espelhoGrp.add(vidroEsp);
+const avatarEspelho=fazerAvatar();avatarEspelho.scale.x=-1;
+avatarEspelho.position.set(.55,0,-.75);avatarEspelho.rotation.y=Math.PI;espelhoGrp.add(avatarEspelho);
+function aplicarRosto(url){
+ if(!url)return;window.__avatarUrl=url;
+ const img=new Image();img.crossOrigin="anonymous";
+ img.onload=()=>{const cv=document.createElement("canvas");cv.width=cv.height=512;
+  const g=cv.getContext("2d");const lado=Math.min(img.width,img.height);
+  g.beginPath();g.arc(256,256,250,0,7);g.clip();
+  g.drawImage(img,(img.width-lado)/2,(img.height-lado)/2.6,lado,lado,0,0,512,512);
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+  [avatar,avatarEspelho].forEach(a=>{a.userData.rosto.material.map=t;
+   a.userData.rosto.material.needsUpdate=true;});
+  aviso("Avatar criado com o rosto 🤳 Olhe no espelho!");};
+ img.src=url;
+}
+const inRosto=document.getElementById("inRosto");
+document.getElementById("btnRosto").onclick=()=>inRosto.click();
+inRosto.onchange=()=>{const f=inRosto.files[0];if(!f)return;window.__pendAvatar=f;
+ aplicarRosto(URL.createObjectURL(f));
+ status("Avatar com o rosto criado 🤳 Salve na nuvem se quiser guardar no evento ☁️");};
+// --- extras legais: chuva de petalas/coracoes + fogos ao abrir o album ---
+const petalas=nuvemPontos(140,0xffb7d5,.07,[11,3.8,9.5]);sala.add(petalas);
+let fogos=[],fogosT=99,albumAbertoAntes=false;
+function soltarFogos(){
+ fogosT=0;
+ for(let i=0;i<90;i++){const a=Math.random()*Math.PI*2,up=.6+Math.random()*1.5;
+  fogos.push({v:new THREE.Vector3(Math.cos(a)*(0.5+Math.random()*1.3),up,Math.sin(a)*(0.5+Math.random()*1.3))});}
+ if(!soltarFogos.pts){soltarFogos.pts=nuvemPontos(90,0xffe9a8,.075,[.1,.1,.1]);sala.add(soltarFogos.pts);}
+ soltarFogos.pts.visible=true;
+ const pos=soltarFogos.pts.geometry.attributes.position.array;
+ for(let i=0;i<90;i++){pos[i*3]=0;pos[i*3+1]=1.9;pos[i*3+2]=.4;}
+ soltarFogos.pts.geometry.attributes.position.needsUpdate=true;
+}
+window.__aplicarExtras=(ev)=>{
+ if(ev.cenario)document.getElementById("inCenario").value=ev.cenario;
+ placas.forEach(o=>o.visible=(!ev.cenario||ev.cenario==="todos"));
+ if(ev.avatar)aplicarRosto(ev.avatar);
+ if(ev.video_imersivo)aplicarVideoImersivo(ev.video_imersivo);
+ window.__atualizarTelas();
+};
+document.getElementById("inCenario").addEventListener("change",e=>{
+ placas.forEach(o=>o.visible=(e.target.value==="todos"));
+ aviso("Cenário da porta definido ✨ Salve na nuvem!");});
+// --- atualizacao v5 no loop ---
+window.__atualizarV5=(t,dt)=>{
+ xVR.visible=renderer.xr.isPresenting;
+ xVR.material&&(xFundo.material.opacity=.3+.12*Math.sin(t*2));
+ petalas.rotation.y=t*.03;petalas.position.y=-((t*.14)%1)*.8;
+ neonNome.material.opacity=.82+.18*Math.sin(t*3.2);neonNome.material.transparent=true;
+ telasCenario.forEach((q,i)=>{q.position.y=1.95+Math.sin(t*1.2+i*1.7)*.07;});
+ espuma.position.z=-6.2+Math.sin(t*.8)*.55;espuma.material.opacity=.5+.3*Math.sin(t*.8);
+ marV5.position.z=-13.5+Math.sin(t*.55)*.6;
+ // fogos quando o album abre (primeira virada de folha)
+ const albumMexendo=!!folha;
+ if(albumMexendo&&!albumAbertoAntes)soltarFogos();
+ albumAbertoAntes=albumMexendo;
+ if(soltarFogos.pts&&fogosT<1.6){fogosT+=dt;
+  const pos=soltarFogos.pts.geometry.attributes.position.array;
+  fogos.forEach((f,i)=>{f.v.y-=dt*1.7;
+   pos[i*3]+=f.v.x*dt;pos[i*3+1]+=f.v.y*dt;pos[i*3+2]+=f.v.z*dt;});
+  soltarFogos.pts.geometry.attributes.position.needsUpdate=true;
+  soltarFogos.pts.material.opacity=Math.max(0,1-fogosT/1.6);
+  if(fogosT>=1.6)soltarFogos.pts.visible=false;}
+ // andar suave ate o alvo do teleporte
+ if(alvoAndar){const d=new THREE.Vector3().subVectors(alvoAndar,rig.position);d.y=0;
+  if(d.length()<.06){alvoAndar=null;marcador.material.opacity=0;}
+  else rig.position.addScaledVector(d.normalize(),Math.min(d.length(),dt*2.6));}
+ // analogico do controle (Quest)
+ const ses=renderer.xr.getSession();
+ if(ses){for(const fonte of ses.inputSources){
+   const gp=fonte.gamepad;if(!gp||gp.axes.length<4)continue;
+   const ax=gp.axes[2],ay=gp.axes[3];
+   if(Math.abs(ax)>.18||Math.abs(ay)>.18){
+    const dir=new THREE.Vector3();camera.getWorldDirection(dir);dir.y=0;dir.normalize();
+    const lado=new THREE.Vector3(-dir.z,0,dir.x);
+    rig.position.addScaledVector(dir,-ay*dt*1.7).addScaledVector(lado,ax*dt*1.7);
+    const lim=naPraia?11:5.4;
+    rig.position.x=Math.max(-lim,Math.min(lim,rig.position.x));
+    rig.position.z=Math.max(naPraia?-11:-4.2,Math.min(naPraia?11:4.9,rig.position.z));
+    alvoAndar=null;marcador.material.opacity=0;}}}
+ // avatar balanca de leve e olha pra pessoa; reflexo acompanha
+ const cab=avatar.userData.cabeca;
+ avatar.position.y=Math.sin(t*1.8)*.025;
+ avatarEspelho.position.y=avatar.position.y;
+ const alvo=new THREE.Vector3();camera.getWorldPosition(alvo);
+ avatar.lookAt(alvo.x,avatar.position.y,alvo.z);
+};
+})();
+
 const relogio=new THREE.Clock();let tempoAnt=0;
 renderer.setAnimationLoop(()=>{
  const t=relogio.getElapsedTime();const dt=Math.min(.05,t-tempoAnt||.016);tempoAnt=t;atualizarSurreal(t,dt);
@@ -760,7 +1130,7 @@ renderer.setAnimationLoop(()=>{
  porta.userData.luz.material.color.setRGB(pulso,.91*pulso,.66*pulso);
  portaVolta.userData.luz.material.color.setRGB(pulso,.91*pulso,.66*pulso);
  if(praia.visible&&praia.userData.mar)praia.userData.mar.position.z=-14+Math.sin(t*.7)*.7;
- atualizarFolha(.016);
+ atualizarFolha(.016);if(window.__atualizarV5)window.__atualizarV5(t,dt);
  videosAnim.forEach((v,idx)=>{
   const g=v.g,gr=g.createLinearGradient(0,0,0,800);gr.addColorStop(0,"#bfe9ff");gr.addColorStop(1,v.cor);
   g.fillStyle=gr;g.fillRect(0,0,640,800);
