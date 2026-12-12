@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v25</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v26</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -5913,7 +5913,726 @@ aplicarCenarioVisual25("encantada",{completo:false,silencioso:true});
 })();
 
 mostrarPagina();
+
+// ============ v26: lembranca pro cliente levar pra casa (QR Code) ============
+// No fim da experiencia, monta um videozinho lembranca no proprio aparelho
+// (nome do evento, fotos do album com zoom suave, cenario, frase e contatos
+// da MK), sobe pro bucket publico galeria-virtual e mostra um QR Code grande
+// na tela e dentro do VR. Sem internet, guarda numa fila no aparelho
+// (IndexedDB) e sobe sozinho quando a internet voltar. Se gravar video
+// falhar, a reserva e uma pagina de lembranca com as fotos + QR pra ela.
+(function(){
+const $26=id=>document.getElementById(id);
+let gerando26=false,subindoFila26=false,ultimoLink26="";
+const CENARIOS26={encantada:["✨ Galeria Encantada","#14102c","#3a2c68"],heroi:["🦸 Super-Herói","#070b1c","#1c2c66"],
+ princesa:["👑 Princesa / Castelo","#2c1626","#8e3a68"],espaco:["🚀 Espaço / Galáxia","#04061a","#24306e"],
+ praia:["🏖️ Praia / Pôr do sol","#2a1a20","#8a4a2a"],igreja:["⛪ Igreja / Fim de Ano","#0c0a14","#4a3a14"],
+ futebol:["⚽ Futebol / Estádio","#0a1c12","#14512a"]};
+function cenario26(){const sel=$26("inCenarioVisual");const k=sel?sel.value:"encantada";
+ return CENARIOS26[k]||CENARIOS26.encantada;}
+function titulo26(){return (($26("inTitulo")||{}).value||"").trim()||
+ (($26("inNomeFesta")||{}).value||"").trim()||"Galeria Virtual MK";}
+
+// ---------- overlay do QR (painel/tela) ----------
+const css26=document.createElement("style");
+css26.textContent=
+ "#lembranca26{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;"+
+ "background:rgba(5,4,10,.82);backdrop-filter:blur(5px);padding:16px}"+
+ "#lembranca26 .caixa{background:linear-gradient(180deg,#1c1830,#100d1c);border:2px solid rgba(212,175,55,.7);"+
+ "border-radius:22px;padding:20px;max-width:min(94vw,430px);text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.6)}"+
+ "#lembranca26 h2{margin:0 0 4px;font-family:Georgia,serif;color:#f3d27a;font-size:25px}"+
+ "#lembranca26 p{margin:5px 0;color:#f0ead8;font-size:14.5px;line-height:1.45}"+
+ "#lembranca26 canvas{display:block;margin:12px auto;background:#fff;border-radius:14px;max-width:78vw;height:auto}"+
+ "#lembranca26 .link{word-break:break-all;font-size:12px;color:#ffe9a8}"+
+ "#lembranca26 .botoes{justify-content:center;margin-top:10px}";
+document.head.appendChild(css26);
+const overlay26=document.createElement("div");overlay26.id="lembranca26";
+overlay26.innerHTML="<div class=\"caixa\"><h2>🎁 Sua lembrança está pronta!</h2>"+
+ "<p id=\"lembMsg26\">Aponte a câmera do celular pra esse QR Code e leve o vídeo da sua experiência pra casa 💛</p>"+
+ "<canvas id=\"lembQr26\" width=\"512\" height=\"512\"></canvas>"+
+ "<p class=\"link\" id=\"lembLink26\"></p><div class=\"botoes\">"+
+ "<button id=\"lembCompartilhar26\" class=\"destaque\">📲 Compartilhar link</button>"+
+ "<button id=\"lembCopiar26\">📋 Copiar link</button>"+
+ "<button id=\"lembFechar26\">✕ Fechar</button></div></div>";
+document.body.appendChild(overlay26);
+$26("lembFechar26").onclick=()=>{overlay26.style.display="none";esconderQrVR26();};
+$26("lembCopiar26").onclick=async()=>{if(!ultimoLink26)return;
+ try{await navigator.clipboard.writeText(ultimoLink26);aviso("Link da lembrança copiado 🎁");}
+ catch(e){status("Link da lembrança: "+ultimoLink26);}};
+$26("lembCompartilhar26").onclick=async()=>{if(!ultimoLink26)return;
+ const dados={title:"Minha lembrança — Galeria Virtual MK",text:"Olha a lembrança da minha experiência na Galeria Virtual MK ✨",url:ultimoLink26};
+ try{if(navigator.share)await navigator.share(dados);
+  else{await navigator.clipboard.writeText(ultimoLink26);aviso("Link copiado pra compartilhar 🎁");}}
+ catch(e){}};
+
+// ---------- QR Code (biblioteca local, igual a do MK 360) ----------
+let qrLib26=null;
+function carregarQr26(){
+ if(window.QRCode)return Promise.resolve(true);
+ if(qrLib26)return qrLib26;
+ qrLib26=new Promise(res=>{
+  const s=document.createElement("script");s.src="assets/qrcode.min.js";
+  s.onload=()=>res(!!window.QRCode);
+  s.onerror=()=>{const s2=document.createElement("script");
+   s2.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+   s2.onload=()=>res(!!window.QRCode);s2.onerror=()=>res(false);
+   document.head.appendChild(s2);};
+  document.head.appendChild(s);});
+ return qrLib26;
+}
+// desenha o QR num canvas nosso (com margem branca) e devolve o canvas
+async function desenharQr26(texto,tamanho){
+ const cv=document.createElement("canvas");cv.width=cv.height=tamanho;
+ const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,tamanho,tamanho);
+ if(!(await carregarQr26()))return null;
+ const tmp=document.createElement("div");
+ tmp.style.cssText="position:fixed;left:-9999px;top:0;background:#fff";
+ document.body.appendChild(tmp);
+ try{
+  new window.QRCode(tmp,{text:texto,width:512,height:512,
+   correctLevel:window.QRCode.CorrectLevel.M});
+  await new Promise(r=>setTimeout(r,60));
+  const fonte=tmp.querySelector("canvas")||tmp.querySelector("img");
+  if(!fonte)return null;
+  if(fonte.tagName==="IMG"&&!fonte.complete)
+   await new Promise(r=>{fonte.onload=r;fonte.onerror=r;setTimeout(r,800);});
+  const margem=Math.round(tamanho*.06),lado=tamanho-margem*2;
+  g.imageSmoothingEnabled=false;
+  g.drawImage(fonte,margem,margem,lado,lado);
+  return cv;
+ }catch(e){return null;}
+ finally{tmp.remove();}
+}
+
+// ---------- QR grande dentro do VR ----------
+const qrCv26=document.createElement("canvas");qrCv26.width=900;qrCv26.height=1150;
+const qrTex26=new THREE.CanvasTexture(qrCv26);qrTex26.colorSpace=THREE.SRGBColorSpace;
+const qrGrp26=new THREE.Group();qrGrp26.visible=false;scene.add(qrGrp26);
+const qrPlaca26=new THREE.Mesh(new THREE.PlaneGeometry(1.05,1.34),
+ new THREE.MeshBasicMaterial({map:qrTex26,transparent:true}));
+qrGrp26.add(qrPlaca26);
+const qrFechar26=new THREE.Mesh(new THREE.PlaneGeometry(.62,.2),
+ new THREE.MeshBasicMaterial({color:0x140f1c,transparent:true,opacity:.85}));
+qrFechar26.position.set(0,-.82,.01);qrFechar26.userData.acao="lembrancaFechar26";
+qrGrp26.add(qrFechar26);
+const qrFecharTxt26=textoSprite("✕ Fechar","#ffe9a8",.55);
+qrFecharTxt26.position.set(0,-.82,.03);qrGrp26.add(qrFecharTxt26);
+interativos.push(qrFechar26);
+function esconderQrVR26(){qrGrp26.visible=false;}
+async function mostrarQrVR26(link){
+ const g=qrCv26.getContext("2d");
+ g.clearRect(0,0,900,1150);
+ const gr=g.createLinearGradient(0,0,0,1150);
+ gr.addColorStop(0,"#1c1830");gr.addColorStop(1,"#100d1c");
+ g.fillStyle=gr;g.beginPath();
+ if(g.roundRect)g.roundRect(6,6,888,1138,44);else g.rect(6,6,888,1138);
+ g.fill();
+ g.strokeStyle="#d4af37";g.lineWidth=7;g.stroke();
+ g.textAlign="center";g.fillStyle="#f3d27a";
+ g.font="bold 62px Georgia";g.fillText("🎁 Sua lembrança!",450,105);
+ g.fillStyle="#f0ead8";g.font="38px system-ui";
+ g.fillText("Aponte a câmera do celular",450,168);
+ g.fillText("e leve o vídeo pra casa 💛",450,218);
+ const qr=await desenharQr26(link,640);
+ if(qr)g.drawImage(qr,130,255,640,640);
+ else{g.fillStyle="#fff";g.font="30px system-ui";
+  g.fillText("Link da lembrança:",450,560);
+  g.fillStyle="#ffe9a8";g.font="26px system-ui";
+  const partes=link.match(/.{1,38}/g)||[link];
+  partes.slice(0,4).forEach((p,i)=>g.fillText(p,450,615+i*40));}
+ g.fillStyle="#f3d27a";g.font="bold 34px Georgia";
+ g.fillText("MK Audiovisual",450,985);
+ g.fillStyle="#f0ead8";g.font="30px system-ui";
+ g.fillText("o seu sonho junto com a nossa tecnologia",450,1035);
+ g.fillText("WhatsApp (11) 94938-7109 · @mk_audiovisual01",450,1090);
+ qrTex26.needsUpdate=true;
+ // placa na frente da pessoa, olhando pra ela
+ const pos=new THREE.Vector3(),dir=new THREE.Vector3();
+ camera.getWorldPosition(pos);camera.getWorldDirection(dir);
+ dir.y=0;if(dir.lengthSq()<.01)dir.set(0,0,-1);dir.normalize();
+ qrGrp26.position.copy(pos).addScaledVector(dir,1.9);
+ qrGrp26.position.y=Math.max(1.25,pos.y-.05);
+ qrGrp26.lookAt(pos.x,qrGrp26.position.y,pos.z);
+ qrGrp26.visible=true;
+}
+async function mostrarLembranca26(link,ehPagina){
+ ultimoLink26=link;
+ $26("lembMsg26").textContent=ehPagina?
+  "Aponte a câmera do celular pra esse QR Code e leve a página da sua lembrança pra casa 💛":
+  "Aponte a câmera do celular pra esse QR Code e leve o vídeo da sua experiência pra casa 💛";
+ $26("lembLink26").textContent=link;
+ const alvo=$26("lembQr26"),g=alvo.getContext("2d");
+ g.fillStyle="#fff";g.fillRect(0,0,512,512);
+ const qr=await desenharQr26(link,512);
+ if(qr)g.drawImage(qr,0,0);
+ else{g.fillStyle="#14102c";g.font="bold 30px system-ui";g.textAlign="center";
+  g.fillText("Use o link abaixo 👇",256,256);}
+ overlay26.style.display="flex";
+ if(renderer.xr.isPresenting)await mostrarQrVR26(link);
+ status("🎁 Lembrança pronta! QR Code na tela pra escanear: "+link);
+ aviso("🎁 Lembrança pronta! Escaneie o QR Code 💛");
+}
+
+// ---------- fila offline (IndexedDB): guarda e sobe quando a internet voltar ----------
+function abrirFila26(){
+ return new Promise((res,rej)=>{
+  const req=indexedDB.open("galeria-lembrancas26",1);
+  req.onupgradeneeded=()=>{req.result.createObjectStore("fila",{keyPath:"id",autoIncrement:true});};
+  req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error);});
+}
+async function guardarNaFila26(item){
+ const db=await abrirFila26();
+ return new Promise((res,rej)=>{
+  const tx=db.transaction("fila","readwrite");
+  tx.objectStore("fila").add(item);
+  tx.oncomplete=()=>res(true);tx.onerror=()=>rej(tx.error);});
+}
+async function processarFila26(mostrar){
+ if(subindoFila26||!navigator.onLine)return;
+ subindoFila26=true;
+ try{
+  const db=await abrirFila26();
+  const itens=await new Promise((res,rej)=>{
+   const req=db.transaction("fila","readonly").objectStore("fila").getAll();
+   req.onsuccess=()=>res(req.result||[]);req.onerror=()=>rej(req.error);});
+  for(const item of itens){
+   try{
+    const link=await subirArquivo(item.codigo,item.arquivo,"lembrancas");
+    await new Promise((res,rej)=>{
+     const tx=db.transaction("fila","readwrite");
+     tx.objectStore("fila").delete(item.id);
+     tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});
+    if(mostrar!==false)await mostrarLembranca26(link,item.ehPagina);
+   }catch(e){break;} // continua na fila, tenta de novo depois
+  }
+ }catch(e){}
+ subindoFila26=false;
+}
+addEventListener("online",()=>{aviso("Internet voltou ✨ Subindo sua lembrança…");processarFila26(true);});
+setTimeout(()=>processarFila26(true),2500);
+setInterval(()=>processarFila26(true),60000);
+
+// ---------- montar o videozinho lembranca no aparelho ----------
+function coletarFotos26(){
+ const urls=[],vistos=new Set();
+ const add=u=>{if(u&&!vistos.has(u)){vistos.add(u);urls.push(u);}};
+ const locais=[];
+ if(pendFotoCasal){const u=URL.createObjectURL(pendFotoCasal);locais.push(u);add(u);}
+ add(fotoCasalUrl);
+ pendFotos.forEach(f=>{const u=URL.createObjectURL(f);locais.push(u);add(u);});
+ fotosUrls.forEach(add);
+ return{urls:urls.slice(0,6),locais:locais};
+}
+function carregarImagem26(url){
+ return new Promise(res=>{
+  const img=new Image();
+  if(url.indexOf("blob:")!==0)img.crossOrigin="anonymous";
+  const fim=v=>res(v);
+  img.onload=()=>fim(img);img.onerror=()=>fim(null);
+  setTimeout(()=>fim(img.complete&&img.naturalWidth?img:null),6000);
+  img.src=url;});
+}
+function quebrarTexto26(g,texto,larguraMax){
+ const palavras=String(texto).split(/\s+/),linhas=[];let atual="";
+ palavras.forEach(p=>{
+  const teste=atual?atual+" "+p:p;
+  if(g.measureText(teste).width>larguraMax&&atual){linhas.push(atual);atual=p;}
+  else atual=teste;});
+ if(atual)linhas.push(atual);
+ return linhas;
+}
+function desenharFotoCobrir26(g,img,W,H,zoom,deslocX){
+ const esc=Math.max(W/img.naturalWidth,H/img.naturalHeight)*zoom;
+ const w=img.naturalWidth*esc,h=img.naturalHeight*esc;
+ g.drawImage(img,(W-w)/2+deslocX,(H-h)/2,w,h);
+}
+function moldura26(g,W,H,cen){
+ const gr=g.createLinearGradient(0,0,0,H);
+ gr.addColorStop(0,cen[1]);gr.addColorStop(1,cen[2]);
+ g.fillStyle=gr;g.fillRect(0,0,W,H);
+ // poeira de luz
+ for(let i=0;i<90;i++){
+  const x=(Math.sin(i*127.1)*.5+.5)*W,y=(Math.sin(i*311.7)*.5+.5)*H;
+  g.fillStyle="rgba(255,233,168,"+(.12+.3*Math.abs(Math.sin(i*1.7)))+")";
+  g.beginPath();g.arc(x,y,1.6+2.4*Math.abs(Math.sin(i*2.3)),0,7);g.fill();}
+ g.strokeStyle="rgba(212,175,55,.9)";g.lineWidth=6;
+ g.strokeRect(22,22,W-44,H-44);
+ g.strokeStyle="rgba(212,175,55,.45)";g.lineWidth=2;
+ g.strokeRect(38,38,W-76,H-76);
+}
+function textoCentro26(g,texto,y,fonte,cor,larguraMax,alturaLinha){
+ g.font=fonte;g.fillStyle=cor;g.textAlign="center";
+ g.shadowColor="rgba(0,0,0,.65)";g.shadowBlur=14;
+ quebrarTexto26(g,texto,larguraMax).forEach((l,i)=>g.fillText(l,360,y+i*alturaLinha));
+ g.shadowBlur=0;
+}
+async function gravarVideo26(imagens,cen,titulo){
+ const W=720,H=1280;
+ const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+ const g=cv.getContext("2d");
+ if(!cv.captureStream||typeof MediaRecorder==="undefined")throw new Error("sem gravador");
+ const mimes=["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
+ const mime=mimes.find(m=>{try{return MediaRecorder.isTypeSupported(m);}catch(e){return false;}});
+ if(!mime)throw new Error("sem formato de video");
+ const stream=cv.captureStream(30);
+ // trilha sonora suave gerada no aparelho (se der)
+ let audioCtx=null;
+ try{
+  audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.resume)audioCtx.resume().catch(()=>{});
+  const destino=audioCtx.createMediaStreamDestination();
+  const ganho=audioCtx.createGain();ganho.gain.value=.045;
+  ganho.connect(destino);ganho.connect(audioCtx.destination);
+  [261.6,329.6,392,523.3].forEach((f,i)=>{
+   const o=audioCtx.createOscillator();o.type="sine";o.frequency.value=f;
+   const og=audioCtx.createGain();og.gain.value=.5/(i+1);
+   o.connect(og);og.connect(ganho);o.start();});
+  destino.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+ }catch(e){audioCtx=null;}
+ const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:4500000});
+ const pedacos=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)pedacos.push(e.data);};
+ const fim=new Promise(res=>{rec.onstop=res;});
+ const porFoto=1.7,intro=2.2,outro=2.8;
+ const total=intro+Math.max(1,imagens.length)*porFoto+outro;
+ const data=new Date().toLocaleDateString("pt-BR");
+ function desenhar(t){
+  moldura26(g,W,H,cen);
+  if(t<intro){
+   const p=Math.min(1,t/intro),sobe=(1-p)*36;
+   textoCentro26(g,"✨ Galeria Virtual MK ✨",330+sobe,"bold 54px Georgia","#f3d27a",600,64);
+   textoCentro26(g,titulo,470+sobe,"bold 72px Georgia","#ffffff",620,84);
+   textoCentro26(g,cen[0],700+sobe,"42px system-ui","#ffe9a8",600,52);
+   textoCentro26(g,"Uma lembrança da sua experiência 💛",800+sobe,"38px system-ui","#f0ead8",600,48);
+   textoCentro26(g,data,900+sobe,"34px system-ui","#e8e2d0",600,44);
+  }else if(t<intro+Math.max(1,imagens.length)*porFoto){
+   const tt=t-intro,i=Math.min(imagens.length-1,Math.floor(tt/porFoto));
+   const p=(tt-i*porFoto)/porFoto;
+   if(imagens.length){
+    desenharFotoCobrir26(g,imagens[i],W,H,1.04+p*.12,(p-.5)*-36);
+    // véu escuro em cima/embaixo pra ler o texto
+    const vg=g.createLinearGradient(0,0,0,H);
+    vg.addColorStop(0,"rgba(5,4,12,.55)");vg.addColorStop(.25,"rgba(5,4,12,0)");
+    vg.addColorStop(.72,"rgba(5,4,12,0)");vg.addColorStop(1,"rgba(5,4,12,.62)");
+    g.fillStyle=vg;g.fillRect(0,0,W,H);
+    g.strokeStyle="rgba(212,175,55,.9)";g.lineWidth=6;g.strokeRect(22,22,W-44,H-44);
+    // crossfade pra proxima
+    if(p>.82&&i+1<imagens.length){
+     g.globalAlpha=(p-.82)/.18;
+     desenharFotoCobrir26(g,imagens[i+1],W,H,1.04,18);
+     g.globalAlpha=1;}
+   }
+   textoCentro26(g,titulo,118,"bold 46px Georgia","#f3d27a",620,56);
+   textoCentro26(g,cen[0],1168,"38px system-ui","#ffe9a8",620,48);
+   // bolinhas de progresso
+   imagens.forEach((_,j)=>{
+    g.fillStyle=j===i?"#f3d27a":"rgba(255,255,255,.45)";
+    g.beginPath();g.arc(360+(j-(imagens.length-1)/2)*34,1224,j===i?9:6,0,7);g.fill();});
+  }else{
+   const p=Math.min(1,(t-intro-Math.max(1,imagens.length)*porFoto)/outro);
+   textoCentro26(g,"💛 Obrigado por viver",380,"bold 58px Georgia","#ffffff",620,70);
+   textoCentro26(g,"essa experiência!",455,"bold 58px Georgia","#ffffff",620,70);
+   textoCentro26(g,"MK Audiovisual",620,"bold 76px Georgia","#f3d27a",640,88);
+   textoCentro26(g,"o seu sonho junto com a nossa tecnologia",730,"italic 40px Georgia","#ffe9a8",620,52);
+   textoCentro26(g,"WhatsApp (11) 94938-7109",880,"bold 42px system-ui","#ffffff",640,52);
+   textoCentro26(g,"@mk_audiovisual01",950,"42px system-ui","#ffffff",640,52);
+   textoCentro26(g,"Desenvolvido por Claudinho Maceió",1120,"30px system-ui","#e8e2d0",620,40);
+   g.globalAlpha=p*.25;g.fillStyle="#f3d27a";g.fillRect(0,0,W,H);g.globalAlpha=1;
+  }
+ }
+ desenhar(0);
+ rec.start(250);
+ const inicio=performance.now();
+ await new Promise(res=>{
+  const timer=setInterval(()=>{
+   const t=(performance.now()-inicio)/1000;
+   desenhar(Math.min(t,total));
+   if(t>=total){clearInterval(timer);res();}
+  },33);});
+ rec.stop();await fim;
+ if(audioCtx)try{await audioCtx.close();}catch(e){}
+ const blob=new Blob(pedacos,{type:mime.split(";")[0]});
+ if(blob.size<20000)throw new Error("video vazio");
+ const ext=mime.indexOf("mp4")>=0?"mp4":"webm";
+ return new File([blob],"lembranca-galeria-virtual-mk."+ext,{type:blob.type});
+}
+// reserva: pagina de lembranca com as fotos (se gravar video falhar)
+function paginaLembranca26(urlsPublicas,cen,titulo){
+ const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+ const fotos=urlsPublicas.map(u=>"<img src=\""+esc(u)+"\" alt=\"Foto da lembrança\">").join("");
+ const html="<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\">"+
+  "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"+
+  "<title>Minha lembrança — Galeria Virtual MK</title><style>"+
+  "body{margin:0;font-family:Georgia,serif;background:linear-gradient(180deg,"+cen[1]+","+cen[2]+");color:#fff;text-align:center;padding:28px 16px}"+
+  "h1{color:#f3d27a;margin:6px 0}img{width:100%;max-width:560px;border-radius:18px;border:3px solid #d4af37;margin:12px auto;display:block}"+
+  "p{font-family:system-ui;line-height:1.5}.frase{font-style:italic;color:#ffe9a8;font-size:20px}"+
+  "a{color:#ffe9a8}</style></head><body>"+
+  "<p>✨ Galeria Virtual MK ✨</p><h1>"+esc(titulo)+"</h1>"+
+  "<p>"+esc(cen[0])+" · "+new Date().toLocaleDateString("pt-BR")+"</p>"+fotos+
+  "<p class=\"frase\">MK Audiovisual — o seu sonho junto com a nossa tecnologia</p>"+
+  "<p>WhatsApp (11) 94938-7109 · @mk_audiovisual01</p>"+
+  "<p>Desenvolvido por Claudinho Maceió</p></body></html>";
+ return new File([html],"lembranca-galeria-virtual-mk.html",{type:"text/html"});
+}
+
+async function gerarLembranca26(){
+ if(gerando26){aviso("Já estou montando sua lembrança… 🎁");return;}
+ gerando26=true;
+ const botoes=[$26("btnLembranca26"),$26("btnLembrancaTopo26")].filter(Boolean);
+ botoes.forEach(b=>{b.disabled=true;b.textContent="🎁 Montando sua lembrança…";});
+ const {urls,locais}=coletarFotos26();
+ try{
+  status("🎁 Montando seu videozinho lembrança… aguarde uns segundinhos.");
+  aviso("🎁 Montando sua lembrança…");
+  const imagens=[];
+  for(const u of urls){const img=await carregarImagem26(u);if(img)imagens.push(img);}
+  const cen=cenario26(),titulo=titulo26();
+  let arquivo=null,ehPagina=false;
+  try{arquivo=await gravarVideo26(imagens,cen,titulo);}
+  catch(e){
+   ehPagina=true;
+   const publicas=urls.filter(u=>u.indexOf("blob:")!==0);
+   arquivo=paginaLembranca26(publicas.length?publicas:(fotoCasalUrl?[fotoCasalUrl]:[]),cen,titulo);
+   status("Não deu pra gravar o vídeo neste aparelho: montei a página de lembrança com as fotos 🎁");
+  }
+  const codigo=codigoAtual()||"lembranca-mk";
+  try{
+   if(!navigator.onLine)throw new Error("offline");
+   status("☁️ Subindo sua lembrança pra gerar o QR Code…");
+   const link=await subirArquivo(codigo,arquivo,"lembrancas");
+   // mostrar fora do try do upload: se o QR falhar, nao volta pra fila
+   try{await mostrarLembranca26(link,ehPagina);}
+   catch(_){status("🎁 Lembrança pronta! Link: "+link);aviso("🎁 Lembrança pronta!");}
+  }catch(e){
+   await guardarNaFila26({codigo:codigo,arquivo:arquivo,ehPagina:ehPagina,criadoEm:Date.now()});
+   status("📴 Sem internet agora: sua lembrança ficou guardada neste aparelho e sobe sozinha quando a internet voltar. Aí o QR Code aparece aqui 🎁");
+   aviso("📴 Lembrança guardada! Sobe quando a internet voltar 🎁");
+   processarFila26(true);
+  }
+ }catch(e){
+  if(e&&e.message==="offline"){
+   try{
+    const cen=cenario26(),titulo=titulo26();
+    const imagens=[];
+    for(const u of urls){const img=await carregarImagem26(u);if(img)imagens.push(img);}
+    let arquivo=null,ehPagina=false;
+    try{arquivo=await gravarVideo26(imagens,cen,titulo);}
+    catch(_){ehPagina=true;
+     arquivo=paginaLembranca26(urls.filter(u=>u.indexOf("blob:")!==0),cen,titulo);}
+    await guardarNaFila26({codigo:codigoAtual()||"lembranca-mk",arquivo:arquivo,ehPagina:ehPagina,criadoEm:Date.now()});
+    status("📴 Sem internet agora: sua lembrança ficou guardada neste aparelho e sobe sozinha quando a internet voltar. Aí o QR Code aparece aqui 🎁");
+    aviso("📴 Lembrança guardada! Sobe quando a internet voltar 🎁");
+   }catch(_){status("Não consegui montar a lembrança agora. Tente de novo 🎁");}
+  }else status("Não consegui montar a lembrança agora. Tente de novo 🎁");
+ }finally{
+  locais.forEach(u=>{try{URL.revokeObjectURL(u);}catch(e){}});
+  gerando26=false;
+  botoes.forEach(b=>{b.disabled=false;b.textContent="🎁 Levar lembrança (QR Code)";});
+ }
+}
+
+
+// ---------- controle pelo celular: tempo da experiencia por pessoa ----------
+// O celular da equipe escolhe o tempo (2, 3, 5, 10 min ou livre), toca em
+// Iniciar e a sessao sobe pro Supabase dentro de experiencias.sessao26 do
+// evento; o Quest confere de 3 em 3 segundos e obedece: contagem discreta
+// pra equipe, aviso gentil faltando 30s, e no fim a lembranca com QR +
+// tela de obrigado. Encerrar agora e +1 minuto tambem vao pela nuvem.
+let sessao26=null,avisou30_26="",fimFeito26="",iniciouLocal26=false,gracaFim26=null;
+function fmtTempo26(ms){
+ const s=Math.max(0,Math.ceil(ms/1000));
+ return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+}
+// plaquinhas dinamicas dentro do VR (contagem, aviso e obrigado)
+function placaTexto26(w,h){
+ const cv=document.createElement("canvas");cv.width=1024;cv.height=Math.round(1024*h/w);
+ const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+ const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+  new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false}));
+ mesh.renderOrder=90;
+ return{mesh:mesh,cv:cv,tex:tex,
+  escrever:(linhas,opcoes)=>{
+   const g=cv.getContext("2d"),o=opcoes||{};
+   g.clearRect(0,0,cv.width,cv.height);
+   if(o.fundo!==false){
+    g.fillStyle=o.fundo||"rgba(10,8,20,.78)";
+    g.beginPath();
+    if(g.roundRect)g.roundRect(8,8,cv.width-16,cv.height-16,42);
+    else g.rect(8,8,cv.width-16,cv.height-16);
+    g.fill();
+    g.strokeStyle="rgba(212,175,55,.85)";g.lineWidth=6;g.stroke();}
+   g.textAlign="center";
+   const n=linhas.length;
+   linhas.forEach((l,i)=>{
+    g.font=(l.negrito?"bold ":"")+(l.tam||64)+"px "+(l.fonte||"Georgia");
+    g.fillStyle=l.cor||"#ffe9a8";
+    g.shadowColor="rgba(0,0,0,.7)";g.shadowBlur=12;
+    g.fillText(l.texto,cv.width/2,cv.height/2+(i-(n-1)/2)*(o.espaco||92)+(l.tam||64)*.36);
+    g.shadowBlur=0;});
+   tex.needsUpdate=true;}};
+}
+const contagemVR26=placaTexto26(.52,.2);
+contagemVR26.mesh.position.set(-.72,.62,-1.6);
+contagemVR26.mesh.visible=false;camera.add(contagemVR26.mesh);
+const avisoVR26=placaTexto26(1.5,.42);
+avisoVR26.mesh.position.set(0,-.42,-1.7);
+avisoVR26.mesh.visible=false;camera.add(avisoVR26.mesh);
+const obrigadoVR26=placaTexto26(1.7,1.05);
+obrigadoVR26.mesh.position.set(0,.02,-1.85);
+obrigadoVR26.mesh.visible=false;camera.add(obrigadoVR26.mesh);
+let avisoVR26Timer=null;
+function mostrarAvisoVR26(texto,segundos){
+ avisoVR26.escrever([{texto:texto,tam:58,negrito:true,cor:"#ffffff"}],{espaco:80});
+ avisoVR26.mesh.visible=true;
+ clearTimeout(avisoVR26Timer);
+ avisoVR26Timer=setTimeout(()=>{avisoVR26.mesh.visible=false;},(segundos||6)*1000);
+}
+function mostrarObrigado26(preparando){
+ obrigadoVR26.escrever(preparando?[
+  {texto:"💛 Obrigado por viver",tam:72,negrito:true,cor:"#ffffff"},
+  {texto:"essa experiência!",tam:72,negrito:true,cor:"#ffffff"},
+  {texto:"🎁 Preparando sua lembrança…",tam:52,cor:"#ffe9a8"}]:[
+  {texto:"💛 Obrigado por viver",tam:72,negrito:true,cor:"#ffffff"},
+  {texto:"essa experiência!",tam:72,negrito:true,cor:"#ffffff"},
+  {texto:"MK Audiovisual — o seu sonho",tam:48,cor:"#f3d27a"},
+  {texto:"junto com a nossa tecnologia",tam:48,cor:"#f3d27a"},
+  {texto:"WhatsApp (11) 94938-7109",tam:44,fonte:"system-ui",cor:"#ffffff"}],{espaco:104});
+ obrigadoVR26.mesh.visible=true;
+}
+// fechar o QR volta pra tela de obrigado (encerramento)
+const esconderQrAntes26=esconderQrVR26;
+esconderQrVR26=function(){
+ esconderQrAntes26();
+ if(sessao26&&sessao26.estado==="lembranca")mostrarObrigado26(false);
+};
+
+// ---------- sincronizacao da sessao pelo Supabase ----------
+async function lerExperiencias26(cod){
+ const r=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+  encodeURIComponent(cod)+"&select=experiencias",{headers:SB_H});
+ if(!r.ok)throw new Error("ler sessao "+r.status);
+ const rows=await r.json();
+ return rows.length?(rows[0].experiencias||{}):null;
+}
+async function gravarSessao26(sessao){
+ const cod=codigoAtual();
+ if(!cod)return false; // sem codigo: vale so neste aparelho
+ const exp=await lerExperiencias26(cod);
+ if(exp===null)return false; // evento ainda nao salvo na nuvem
+ const novo=Object.assign({},exp,{sessao26:sessao});
+ const r=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+  encodeURIComponent(cod),{method:"PATCH",
+  headers:{...SB_H,"Content-Type":"application/json","Prefer":"return=minimal"},
+  body:JSON.stringify({experiencias:novo})});
+ if(!r.ok)throw new Error("gravar sessao "+r.status);
+ return true;
+}
+function aplicarSessao26(sessao,origem){
+ if(!sessao||!sessao.id)return;
+ const mudou=!sessao26||sessao26.id!==sessao.id||
+  sessao26.fimEm!==sessao.fimEm||sessao26.estado!==sessao.estado;
+ sessao26=sessao;
+ if(sessao.estado==="lembranca"&&gracaFim26){
+  clearTimeout(gracaFim26);gracaFim26=null;}
+ if(mudou&&sessao.estado==="ativa"){
+  obrigadoVR26.mesh.visible=false;
+  if(origem==="nuvem")aviso("⏱️ Experiência iniciada"+(sessao.fimEm?" — "+fmtTempo26(sessao.fimEm-Date.now()):" (tempo livre)"));
+ }
+ atualizarContagem26();
+}
+async function conferirSessao26(){
+ const cod=codigoAtual();if(!cod)return;
+ try{
+  const exp=await lerExperiencias26(cod);
+  if(exp&&exp.sessao26)aplicarSessao26(exp.sessao26,"nuvem");
+ }catch(e){}
+}
+// salvar o evento no meio da experiencia nao apaga a sessao rodando
+seguro(()=>{
+ const dadosAntes26=window.__v9Dados;
+ if(dadosAntes26)window.__v9Dados=()=>{
+  const d=dadosAntes26();
+  if(sessao26)d.experiencias=Object.assign({},d.experiencias,{sessao26:sessao26});
+  return d;};
+},"preservar sessao v26");
+setInterval(conferirSessao26,3000);
+setTimeout(conferirSessao26,1200);
+
+function atualizarContagem26(){
+ const el=$26("sessaoStatus26");
+ if(!sessao26||sessao26.estado==="encerrada"){
+  contagemVR26.mesh.visible=false;
+  if(el)el.textContent="⏱️ Nenhuma experiência rodando agora.";
+  return;
+ }
+ if(sessao26.estado==="lembranca"){
+  contagemVR26.mesh.visible=false;
+  if(el)el.textContent="🎁 Experiência encerrada — lembrança com QR na tela.";
+  return;
+ }
+ if(!sessao26.fimEm){
+  contagemVR26.mesh.visible=false;
+  if(el)el.textContent="⏱️ Experiência rodando (tempo livre). Encerre quando quiser.";
+  return;
+ }
+ const falta=sessao26.fimEm-Date.now();
+ if(el)el.textContent="⏱️ Faltam "+fmtTempo26(falta)+" pra terminar esta experiência.";
+ // contagem discreta pra equipe dentro do VR (canto de cima)
+ contagemVR26.escrever([{texto:"⏱️ "+fmtTempo26(falta),tam:96,negrito:true,
+  cor:falta<=30000?"#ffb3a8":"#ffe9a8"}],{fundo:"rgba(10,8,20,.55)"});
+ contagemVR26.mesh.visible=renderer.xr.isPresenting;
+ if(falta<=30000&&falta>0&&avisou30_26!==sessao26.id+"|"+sessao26.fimEm){
+  avisou30_26=sessao26.id+"|"+sessao26.fimEm;
+  aviso("✨ Sua experiência está chegando ao fim ✨");
+  if(renderer.xr.isPresenting)
+   mostrarAvisoVR26("✨ Sua experiência está chegando ao fim ✨",7);
+ }
+ if(falta<=0)encerrarExperiencia26();
+}
+setInterval(atualizarContagem26,500);
+
+async function encerrarExperiencia26(){
+ if(!sessao26||fimFeito26===sessao26.id)return;
+ // quem gera a lembranca e o Quest (apresentando); o celular que iniciou
+ // espera uma graca — se o Quest nao fizer, o celular faz pra nao ficar sem
+ if(!renderer.xr.isPresenting&&iniciouLocal26&&!gracaFim26){
+  gracaFim26=setTimeout(()=>{gracaFim26=null;
+   if(sessao26&&sessao26.estado==="ativa")fazerFim26();},7000);
+  const el=$26("sessaoStatus26");
+  if(el)el.textContent="⏱️ Tempo acabou — o Quest está mostrando a lembrança com QR 🎁";
+  return;
+ }
+ if(!renderer.xr.isPresenting&&!iniciouLocal26)return;
+ fazerFim26();
+}
+async function fazerFim26(){
+ if(!sessao26||fimFeito26===sessao26.id)return;
+ fimFeito26=sessao26.id;
+ sessao26=Object.assign({},sessao26,{estado:"lembranca",atualizadoEm:Date.now()});
+ contagemVR26.mesh.visible=false;avisoVR26.mesh.visible=false;
+ mostrarObrigado26(true);
+ aviso("💛 Obrigado! Preparando sua lembrança 🎁");
+ try{await gravarSessao26(sessao26);}catch(e){}
+ await gerarLembranca26();
+ // QR na frente; ao fechar, volta a tela de obrigado
+ obrigadoVR26.mesh.visible=false;
+ if(!qrGrp26.visible&&overlay26.style.display!=="flex")
+  mostrarObrigado26(false);
+}
+async function iniciarExperiencia26(){
+ const sel=$26("inTempo26");
+ const minutos=sel?parseInt(sel.value,10):0;
+ const agora=Date.now();
+ const sessao={id:"s"+agora+"-"+Math.random().toString(36).slice(2,7),
+  estado:"ativa",duracaoSeg:minutos>0?minutos*60:0,inicioEm:agora,
+  fimEm:minutos>0?agora+minutos*60*1000:0,atualizadoEm:agora};
+ iniciouLocal26=true;avisou30_26="";fimFeito26="";
+ aplicarSessao26(sessao,"local");
+ aviso(minutos>0?"⏱️ Experiência de "+minutos+" min iniciada!":"⏱️ Experiência iniciada (tempo livre)");
+ try{
+  const ok=await gravarSessao26(sessao);
+  if(!ok)status("⏱️ Tempo valendo neste aparelho. Pra o Quest obedecer, salve o evento na nuvem com o código ☁️");
+  else status("⏱️ Experiência iniciada e sincronizada — o Quest já obedece ao tempo.");
+ }catch(e){status("⏱️ Tempo valendo neste aparelho (não consegui sincronizar agora).");}
+}
+async function encerrarAgora26(){
+ if(!sessao26||sessao26.estado!=="ativa"){
+  // busca a sessao da nuvem antes de desistir
+  await conferirSessao26();
+  if(!sessao26||sessao26.estado!=="ativa"){aviso("Nenhuma experiência rodando agora ⏱️");return;}
+ }
+ const sessao=Object.assign({},sessao26,{fimEm:Date.now(),atualizadoEm:Date.now()});
+ aplicarSessao26(sessao,"local");
+ aviso("⏱️ Encerrando a experiência — lembrança com QR a caminho 🎁");
+ try{await gravarSessao26(sessao);}catch(e){}
+ atualizarContagem26();
+}
+async function maisUmMinuto26(){
+ await conferirSessao26();
+ if(!sessao26||sessao26.estado!=="ativa"){aviso("Nenhuma experiência rodando agora ⏱️");return;}
+ if(!sessao26.fimEm){aviso("Tempo livre: não precisa de +1 minuto 😄");return;}
+ const sessao=Object.assign({},sessao26,
+  {fimEm:Math.max(sessao26.fimEm,Date.now())+60000,atualizadoEm:Date.now()});
+ aplicarSessao26(sessao,"local");
+ aviso("⏱️ +1 minuto pra pessoa aproveitar ✨");
+ try{await gravarSessao26(sessao);}catch(e){}
+}
+
+// ---------- controles no administrador (celular da equipe) ----------
+seguro(()=>{
+ const painel=$26("painel");
+ const secoes=painel?[...painel.querySelectorAll(".sec19")]:[];
+ const destino=secoes[secoes.length-1]||painel;
+ if(!destino)return;
+ const titulo=document.createElement("div");titulo.className="ajuda-titulo";
+ titulo.textContent="⏱️ Tempo da experiência (controle pelo celular)";
+ const explica=document.createElement("p");explica.className="explica";
+ explica.textContent="Escolha o tempo por pessoa e toque em Iniciar quando ela entrar. O Quest obedece pelo código do evento: faltando 30s avisa a pessoa com gentileza, e no fim mostra a lembrança com QR Code e a tela de obrigado.";
+ const rotulo=document.createElement("label");
+ rotulo.textContent="Tempo por pessoa";
+ const sel=document.createElement("select");sel.id="inTempo26";
+ sel.innerHTML="<option value=\"2\">2 minutos</option><option value=\"3\" selected>3 minutos</option>"+
+  "<option value=\"5\">5 minutos</option><option value=\"10\">10 minutos</option>"+
+  "<option value=\"0\">Livre (sem contagem)</option>";
+ const btnIniciar=document.createElement("button");
+ btnIniciar.id="btnIniciarExp26";btnIniciar.className="destaque";
+ btnIniciar.textContent="▶️ Iniciar experiência";
+ btnIniciar.onclick=iniciarExperiencia26;
+ const btnMais=document.createElement("button");
+ btnMais.id="btnMaisUm26";btnMais.textContent="➕ Dar mais 1 minuto";
+ btnMais.onclick=maisUmMinuto26;
+ const btnEncerrar=document.createElement("button");
+ btnEncerrar.id="btnEncerrarExp26";btnEncerrar.textContent="⏹️ Encerrar agora (mostra o QR)";
+ btnEncerrar.onclick=encerrarAgora26;
+ const st=document.createElement("p");st.className="explica";st.id="sessaoStatus26";
+ st.textContent="⏱️ Nenhuma experiência rodando agora.";
+ destino.appendChild(titulo);destino.appendChild(explica);
+ destino.appendChild(rotulo);destino.appendChild(sel);
+ destino.appendChild(btnIniciar);destino.appendChild(btnMais);
+ destino.appendChild(btnEncerrar);destino.appendChild(st);
+ // entrar no VR/realidade mista ja inicia a contagem (se tiver tempo escolhido)
+ ["btnMR","btnVR"].forEach(id=>{
+  const b=$26(id);if(!b)return;
+  b.addEventListener("click",()=>{
+   const s=$26("inTempo26");
+   if(s&&parseInt(s.value,10)>0&&(!sessao26||sessao26.estado!=="ativa"))
+    setTimeout(iniciarExperiencia26,600);
+  });});
+},"controle tempo v26");
+
+// ---------- botoes: administrador + fim da experiencia (VR) ----------
+seguro(()=>{
+ const painel=$26("painel");
+ const secoes=painel?[...painel.querySelectorAll(".sec19")]:[];
+ const destino=secoes[secoes.length-1]||painel;
+ if(destino){
+  const nota=document.createElement("p");nota.className="explica";
+  nota.textContent="🎁 No fim, a pessoa leva a lembrança pra casa: o sistema monta um videozinho com as fotos do álbum, sobe pra nuvem e mostra um QR Code grande pra ela escanear com o celular.";
+  const btn=document.createElement("button");
+  btn.id="btnLembranca26";btn.className="destaque";
+  btn.textContent="🎁 Levar lembrança (QR Code)";
+  btn.onclick=gerarLembranca26;
+  destino.appendChild(nota);destino.appendChild(btn);
+ }
+ // plaquinha do presente dentro do VR (canto de baixo, oposto ao X)
+ const presente=new THREE.Group();
+ const fundo=new THREE.Mesh(new THREE.CircleGeometry(.13,28),
+  new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.42}));
+ const txt=textoSprite("🎁","#ffffff",.2);txt.position.z=.012;
+ presente.add(fundo,txt);
+ presente.position.set(-.72,-.62,-1.6);
+ camera.add(presente);
+ fundo.userData.acao="lembranca26";interativos.push(fundo);
+ const agirAntes26=window.__agirV9;
+ window.__agirV9=(a,obj,ponto)=>{
+  if(a==="lembranca26"){gerarLembranca26();return;}
+  if(a==="lembrancaFechar26"){esconderQrVR26();overlay26.style.display="none";return;}
+  if(agirAntes26)agirAntes26(a,obj,ponto);
+ };
+},"lembranca v26");
+})();
 window.__galeriaCompleto=true;
 </script>
 </body>
 </html>
+
+
