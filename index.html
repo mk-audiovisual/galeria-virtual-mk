@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v23</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v24</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -4732,6 +4732,324 @@ window.__atualizarV5=(t,dt)=>{
 };
 })();
 
+
+
+// ============ v24: sala igual a imagem de referencia ============
+// Azul-noite e ouro: teto de galaxia, quadros dourados flutuando com
+// balanco suave, album brilhando sobre pedestal dourado de rei, tapete
+// azul redondo com arabescos, borboletas de luz e poeira dourada.
+// Layout arrumado mantido: nada sobre foto/pagina, caminho livre.
+(function(){
+let qualidade24="alta";try{qualidade24=localStorage.getItem("mk-qualidade")||"alta";}catch(e){}
+const alta24=()=>qualidade24==="alta";
+const extrasAlta24=new THREE.Group();sala.add(extrasAlta24);
+const ouro24=new THREE.MeshStandardMaterial({color:0xe3b94e,metalness:.96,roughness:.18,
+ envMapIntensity:1.6,emissive:0x2a1a00});
+const ouroClaro24=new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:.92});
+function rng24(semente){let s=semente;return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};}
+function texturaCeu24(){
+ const cv=document.createElement("canvas");cv.width=2048;cv.height=1024;
+ const g=cv.getContext("2d"),rnd=rng24(240712);
+ const gr=g.createRadialGradient(1024,430,80,1024,512,1250);
+ gr.addColorStop(0,"#1d2c68");gr.addColorStop(.45,"#101c4c");
+ gr.addColorStop(.78,"#081238");gr.addColorStop(1,"#040a28");
+ g.fillStyle=gr;g.fillRect(0,0,2048,1024);
+ // nebulosas azul/roxo/rosa suaves
+ for(let i=0;i<90;i++){
+  const x=rnd()*2048,y=rnd()*1024,r=90+rnd()*330;
+  const cores=["rgba(58,92,210,","rgba(112,72,190,","rgba(210,120,170,","rgba(40,140,190,"];
+  const ng=g.createRadialGradient(x,y,0,x,y,r);
+  ng.addColorStop(0,cores[i%4]+(0.05+rnd()*.10)+")");ng.addColorStop(1,"rgba(0,0,0,0)");
+  g.fillStyle=ng;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+ // faixa da galaxia na diagonal, densa de estrelas
+ g.save();g.translate(1024,512);g.rotate(-.42);
+ for(let i=0;i<2600;i++){
+  const x=(rnd()-.5)*2300,esp=Math.exp(-Math.pow((rnd()-.5)*2.6,2));
+  const y=(rnd()-.5)*430*esp+(rnd()-.5)*36;
+  const r=.5+rnd()*2.1;
+  g.fillStyle="rgba(255,"+(232+Math.floor(rnd()*23))+","+(190+Math.floor(rnd()*60))+","+(.25+rnd()*.75)+")";
+  g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+ const faixa=g.createLinearGradient(0,-230,0,230);
+ faixa.addColorStop(0,"rgba(140,170,255,0)");faixa.addColorStop(.5,"rgba(190,205,255,.20)");
+ faixa.addColorStop(1,"rgba(140,170,255,0)");g.fillStyle=faixa;g.fillRect(-1250,-230,2500,460);
+ g.restore();
+ // estrelas do ceu inteiro + algumas com cruz de brilho
+ for(let i=0;i<1900;i++){
+  const x=rnd()*2048,y=rnd()*1024,r=.5+rnd()*1.8;
+  g.fillStyle="rgba(255,244,205,"+(.3+rnd()*.7)+")";
+  g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  if(rnd()>.986){g.strokeStyle="rgba(255,232,170,.75)";g.lineWidth=1.6;
+   const L=9+rnd()*15;g.beginPath();g.moveTo(x-L,y);g.lineTo(x+L,y);
+   g.moveTo(x,y-L);g.lineTo(x,y+L);g.stroke();}}
+ // galhos dourados desenhados saindo do centro (lustre)
+ g.strokeStyle="rgba(227,185,78,.55)";g.lineCap="round";
+ for(let i=0;i<14;i++){
+  const a=i/14*Math.PI*2+rnd()*.3;
+  let x=1024,y=470;g.lineWidth=5;
+  for(let s=0;s<5;s++){
+   const nx=x+Math.cos(a+(rnd()-.5)*.8)*(120+rnd()*130);
+   const ny=y+Math.sin(a+(rnd()-.5)*.8)*(70+rnd()*80);
+   g.beginPath();g.moveTo(x,y);
+   g.quadraticCurveTo((x+nx)/2+(rnd()-.5)*70,(y+ny)/2+(rnd()-.5)*50,nx,ny);g.stroke();
+   g.fillStyle="rgba(255,226,160,.9)";g.beginPath();g.arc(nx,ny,3.5,0,7);g.fill();
+   x=nx;y=ny;g.lineWidth=Math.max(1.4,g.lineWidth-0.8);}}
+ g.strokeStyle="rgba(212,175,55,.8)";g.lineWidth=12;g.strokeRect(36,36,1976,952);
+ g.lineWidth=3;g.strokeRect(76,76,1896,872);
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+ t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;
+}
+function texturaTapete24(){
+ const cv=document.createElement("canvas");cv.width=cv.height=1024;
+ const g=cv.getContext("2d"),rnd=rng24(987654);
+ const gr=g.createRadialGradient(512,512,40,512,512,512);
+ gr.addColorStop(0,"#24377c");gr.addColorStop(.55,"#16245c");gr.addColorStop(1,"#0a133c");
+ g.fillStyle=gr;g.fillRect(0,0,1024,1024);
+ // arabescos dourados em aneis
+ for(let anel=0;anel<5;anel++){
+  const r=120+anel*82,n=10+anel*6;
+  g.strokeStyle="rgba(227,185,78,"+(.34+anel*.1)+")";g.lineWidth=2.4;
+  g.beginPath();g.arc(512,512,r,0,7);g.stroke();
+  for(let i=0;i<n;i++){
+   const a=i/n*Math.PI*2+anel*.35;
+   const x=512+Math.cos(a)*r,y=512+Math.sin(a)*r;
+   g.save();g.translate(x,y);g.rotate(a+Math.PI/2);
+   g.beginPath();g.moveTo(0,-26);
+   g.bezierCurveTo(20,-8,16,16,0,28);g.bezierCurveTo(-16,16,-20,-8,0,-26);g.stroke();
+   g.fillStyle="rgba(255,226,160,.85)";g.beginPath();g.arc(0,0,3.4,0,7);g.fill();
+   g.restore();}}
+ g.strokeStyle="rgba(243,210,122,.95)";
+ [492,466,404].forEach((r,i)=>{g.lineWidth=i<2?8:3;
+  g.beginPath();g.arc(512,512,r,0,7);g.stroke();});
+ g.fillStyle="rgba(255,226,160,.95)";g.font="46px Georgia";g.textAlign="center";
+ for(let i=0;i<28;i++){const a=i/28*Math.PI*2;
+  g.fillText("✦",512+Math.cos(a)*435,512+Math.sin(a)*435+16);}
+ for(let i=0;i<900;i++){
+  g.fillStyle="rgba(255,240,200,"+(rnd()*.65)+")";
+  g.beginPath();g.arc(rnd()*1024,rnd()*1024,rnd()*1.8+.4,0,7);g.fill();}
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+ t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;
+}
+
+// ---------- teto de galaxia + tapete azul (sempre, qualquer tema) ----------
+seguro(()=>{
+ const ceu=texturaCeu24();
+ teto.material.map=ceu;teto.material.emissiveMap=ceu;
+ teto.material.emissive=new THREE.Color(0x93a7e8);
+ teto.material.emissiveIntensity=.42;teto.material.color.set(0xffffff);
+ teto.material.roughness=1;teto.material.needsUpdate=true;
+ tapete.material.map=texturaTapete24();tapete.material.color.set(0xffffff);
+ tapete.material.roughness=.92;tapete.material.envMapIntensity=.4;
+ tapete.material.needsUpdate=true;tapete.scale.set(1.06,1.06,1);
+ [[2.66,2.76,.9],[2.84,2.88,.45]].forEach(p=>{
+  const anel=new THREE.Mesh(new THREE.RingGeometry(p[0],p[1],80),
+   new THREE.MeshBasicMaterial({color:0xe3b94e,transparent:true,opacity:p[2],
+    side:THREE.DoubleSide,depthWrite:false}));
+  anel.rotation.x=-Math.PI/2;anel.position.set(0,.014,.4);sala.add(anel);});
+ matChao.roughness=.09;matChao.envMapIntensity=1.15;matChao.needsUpdate=true;
+},"ceu e tapete v24");
+
+// ---------- galhos dourados + fios de cristal do lustre (Alta) ----------
+seguro(()=>{
+ const pontosCristal=[];
+ for(let i=0;i<8;i++){
+  const a=i/8*Math.PI*2+.35;
+  const fim=new THREE.Vector3(Math.cos(a)*(3.1+(i%2)*1.1),4.14,.4+Math.sin(a)*(2.4+(i%2)*.8));
+  const meio1=new THREE.Vector3(Math.cos(a)*1.15,3.98,.4+Math.sin(a)*.9);
+  const meio2=new THREE.Vector3(Math.cos(a)*2.15,4.16,.4+Math.sin(a)*1.65);
+  const curva=new THREE.CatmullRomCurve3(
+   [new THREE.Vector3(0,3.72,.4),meio1,meio2,fim]);
+  const galho=new THREE.Mesh(new THREE.TubeGeometry(curva,20,.017,6),ouro24);
+  extrasAlta24.add(galho);
+  curva.getPoints(14).forEach((p,j)=>{if(j>2)pontosCristal.push(p.x,p.y-.05-(j%3)*.05,p.z);});
+ }
+ for(let i=0;i<130;i++){ // fios de cristal pendurados ao redor do lustre
+  const a=Math.random()*Math.PI*2,r=.85+Math.random()*1.15;
+  pontosCristal.push(Math.cos(a)*r,3.05+Math.random()*1.05,.4+Math.sin(a)*r*.82);}
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(pontosCristal),3));
+ const cristais=new THREE.Points(geo,new THREE.PointsMaterial({color:0xffe9b8,size:.045,
+  map:texLuz,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
+ cristais.frustumCulled=false;extrasAlta24.add(cristais);
+},"galhos lustre v24");
+
+// ---------- pedestal dourado ornamentado de rei sob o album ----------
+seguro(()=>{
+ const perfil=[[.02,0],[.66,0],[.76,.05],[.72,.12],[.5,.18],[.4,.3],[.35,.48],
+  [.41,.66],[.54,.78],[.68,.86],[.75,.92],[.7,.97],[.5,1.0]]
+  .map(p=>new THREE.Vector2(p[0],p[1]));
+ const pedestal24=new THREE.Group();pedestal24.name="pedestalRei24";
+ const corpo=new THREE.Mesh(new THREE.LatheGeometry(perfil,44),ouro24);
+ pedestal24.add(corpo);
+ const tampo=new THREE.Mesh(new THREE.CylinderGeometry(.72,.66,.055,44),ouro24);
+ tampo.position.y=.995;pedestal24.add(tampo);
+ [[.63,.14,.028],[.57,.82,.026],[.74,.95,.024]].forEach(p=>{
+  const anel=new THREE.Mesh(new THREE.TorusGeometry(p[0],p[2],10,56),ouro24);
+  anel.rotation.x=Math.PI/2;anel.position.y=p[1];pedestal24.add(anel);});
+ for(let i=0;i<16;i++){ // nervuras da coluna
+  const a=i/16*Math.PI*2;
+  const nervura=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.5,6),ouro24);
+  nervura.position.set(Math.cos(a)*.375,.48,Math.sin(a)*.375);
+  pedestal24.add(nervura);}
+ for(let i=0;i<12;i++){ // ornamentos do capitel, embaixo do album (nunca sobre pagina)
+  const a=i/12*Math.PI*2;
+  const orn=new THREE.Mesh(new THREE.OctahedronGeometry(.045),ouro24);
+  orn.scale.y=1.7;orn.position.set(Math.cos(a)*.6,.86,Math.sin(a)*.6);
+  pedestal24.add(orn);}
+ for(let i=0;i<4;i++){ // pezinhos
+  const a=i/4*Math.PI*2+Math.PI/4;
+  const pe=new THREE.Mesh(new THREE.SphereGeometry(.11,14,10),ouro24);
+  pe.scale.y=.55;pe.position.set(Math.cos(a)*.6,.045,Math.sin(a)*.6);
+  pedestal24.add(pe);}
+ albumGrp.add(pedestal24);
+ // brilho quente atras do album aberto (nunca na frente das paginas)
+ const haloAlbum=new THREE.Mesh(new THREE.PlaneGeometry(3.4,2.3),
+  new THREE.MeshBasicMaterial({map:texLuz,color:0xffd98a,transparent:true,opacity:.34,
+   blending:THREE.AdditiveBlending,depthWrite:false}));
+ haloAlbum.position.set(0,1.62,-.82);albumGrp.add(haloAlbum);
+ pedestal24.userData.halo=haloAlbum;
+ window.__pedestal24=pedestal24;
+},"pedestal rei v24");
+
+// ---------- quadros flutuando: fora da parede, inclinados, com brilho ----------
+const flutuantes24=[];
+seguro(()=>{
+ const cfgFoto=[
+  [-4.7,2.48,-4.52,.10,-.045],[-2.75,2.02,-4.6,.05,.035],
+  [2.75,2.52,-4.56,-.06,.04],[4.7,2.08,-4.52,-.11,-.035],
+  [-5.92,2.52,-3.4,Math.PI/2-.09,.04],[-5.92,2.04,2.6,Math.PI/2+.07,-.035],
+  [5.92,2.5,-3.4,-Math.PI/2+.09,-.04],[5.92,2.06,-.6,-Math.PI/2-.07,.035]];
+ const cfgVideo=[
+  [-5.92,2.28,-.4,Math.PI/2-.06,-.03],[5.92,2.32,1.3,-Math.PI/2+.06,.03]];
+ function preparar24(q,cfg,ehCasal){
+  if(!q||!cfg)return;
+  q.position.set(cfg[0],cfg[1],cfg[2]);
+  q.rotation.set(-.035,cfg[3],cfg[4]);
+  const img=q.userData&&q.userData.img;
+  const par=img&&img.geometry?img.geometry.parameters:{};
+  const w=par.width||1.25,h=par.height||1.56;
+  // filete dourado externo atras da moldura + halo de luz (nada na frente da foto)
+  [[0,(h+.34)/2,w+.38,.05],[0,-(h+.34)/2,w+.38,.05]].forEach(p=>{
+   const f=new THREE.Mesh(new THREE.BoxGeometry(p[2],p[3],.04),ouro24);
+   f.position.set(p[0],p[1],-.045);q.add(f);});
+  [[(w+.34)/2,0],[-(w+.34)/2,0]].forEach(p=>{
+   const f=new THREE.Mesh(new THREE.BoxGeometry(.05,h+.38,.04),ouro24);
+   f.position.set(p[0],p[1],-.045);q.add(f);});
+  const halo=new THREE.Mesh(new THREE.PlaneGeometry(w+1.15,h+1.15),
+   new THREE.MeshBasicMaterial({map:texLuz,color:0xffd98a,transparent:true,opacity:.26,
+    blending:THREE.AdditiveBlending,depthWrite:false}));
+  halo.position.z=-.1;q.add(halo);
+  flutuantes24.push({q,y:cfg[1],ry:cfg[3],rz:cfg[4],halo,ehCasal:!!ehCasal,
+   fase:flutuantes24.length*1.37});
+ }
+ quadrosFoto.forEach((q,i)=>preparar24(q,cfgFoto[i],false));
+ quadrosVideo.forEach((q,i)=>preparar24(q,cfgVideo[i],false));
+ preparar24(quadroCasal,[0,2.06,-4.58,0,.015],true);
+},"quadros flutuantes v24");
+
+// ---------- reflexos dourados no marmore sob quadros/album (Alta) ----------
+const reflexos24=[];
+seguro(()=>{
+ [[0,-3.2,3.6,2.4,.2],[-4.4,-3.4,1.7,2.2,.15],[4.4,-3.4,1.7,2.2,.15],
+  [-5,-.4,1.5,2.6,.13],[5,1.3,1.5,2.6,.13],[0,.4,3.1,3.1,.26]].forEach(p=>{
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(p[2],p[3]),
+   new THREE.MeshBasicMaterial({map:texLuz,color:0xffd98a,transparent:true,opacity:p[4],
+    blending:THREE.AdditiveBlending,depthWrite:false}));
+  m.rotation.x=-Math.PI/2;m.position.set(p[0],.022,p[1]);
+  m.userData.op=p[4];extrasAlta24.add(m);reflexos24.push(m);});
+},"reflexos v24");
+
+// ---------- borboletas de luz maiores + luz quente geral ----------
+const borboletas24=[];
+seguro(()=>{
+ borboletas.forEach(b=>{b.scale.setScalar(1.55);});
+ new THREE.TextureLoader().load("assets/borboleta.webp",tex=>{
+  tex.colorSpace=THREE.SRGBColorSpace;
+  for(let i=0;i<6;i++){
+   const mat=new THREE.SpriteMaterial({map:tex,transparent:true,opacity:.95,
+    depthWrite:false,blending:THREE.AdditiveBlending});
+   const b=new THREE.Sprite(mat);b.scale.set(.58,.58,1);
+   const brilho=new THREE.Sprite(new THREE.SpriteMaterial({map:texLuz,color:0xffd98a,
+    transparent:true,opacity:.4,depthWrite:false,blending:THREE.AdditiveBlending}));
+   brilho.scale.set(1.25,1.25,1);b.add(brilho);
+   b.userData={fase:i*1.13,raio:2.15+(i%3)*.55,alt:1.75+(i%3)*.5,vel:.16+(i%3)*.035};
+   sala.add(b);borboletas24.push(b);}
+ });
+},"borboletas luz v24");
+const luzAlbum24=new THREE.PointLight(0xffd98a,13,7.5,1.8);
+luzAlbum24.position.set(0,2.75,.4);sala.add(luzAlbum24);
+const luzesAzul24=[-4.6,4.6].map(x=>{
+ const l=new THREE.PointLight(0x7d9bff,5,10,1.9);l.position.set(x,3.1,-.6);
+ sala.add(l);return l;});
+
+// ---------- tema nao desfaz o azul-noite/ouro da referencia ----------
+seguro(()=>{
+ const temaAntes24=window.__aplicarTema;
+ if(temaAntes24)window.__aplicarTema=(nome)=>{
+  temaAntes24(nome);
+  tapete.material.color.set(0xffffff);
+  matChao.roughness=.09;matChao.envMapIntensity=1.15;matChao.needsUpdate=true;
+ };
+},"tema v24");
+
+function aplicarQualidade24(){
+ const alta=alta24();
+ extrasAlta24.visible=alta;
+ borboletas24.forEach((b,i)=>{b.visible=alta||i<3;});
+ luzesAzul24.forEach(l=>{l.visible=alta;});
+ luzAlbum24.intensity=alta?13:8;
+ renderer.toneMappingExposure=alta?1.34:1.26;
+}
+aplicarQualidade24();
+seguro(()=>{
+ const sel=document.getElementById("inQualidade");
+ if(sel)sel.addEventListener("change",e=>{
+  qualidade24=e.target.value;aplicarQualidade24();});
+},"qualidade v24");
+
+// ---------- animacao: balanco dos quadros, borboletas, brilhos ----------
+const atualizarAntes24=window.__atualizarV5;
+let tick24=0;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes24)seguro(()=>atualizarAntes24(t,dt),"atualizar v23");
+ try{
+  // mesa de madeira/procedural nao volta: quem manda e o pedestal de rei
+  if((tick24++%30)===0){
+   ["mesaAlbum20","mesaRei19","suporteAlbum20"].forEach(nome=>{
+    const o=albumGrp.getObjectByName(nome);if(o&&o.visible)o.visible=false;});
+  }
+  const igreja24=typeof igrejaGrp!=="undefined"&&igrejaGrp&&igrejaGrp.visible;
+  flutuantes24.forEach(f=>{
+   if(f.ehCasal&&igreja24){ // faixa da retrospectiva separada dos textos
+    f.q.position.y=1.12;f.q.scale.set(.58,.58,1);
+    f.q.rotation.z=.012*Math.sin(t*.8+f.fase);
+   }else{
+    f.q.position.y=f.y+Math.sin(t*.85+f.fase)*.055;
+    f.q.rotation.z=f.rz+Math.sin(t*.7+f.fase)*.018;
+    f.q.rotation.y=f.ry+Math.sin(t*.5+f.fase*1.3)*.025;
+    f.q.rotation.x=-.035+Math.sin(t*.62+f.fase)*.014;
+   }
+   if(f.halo)f.halo.material.opacity=.2+.1*Math.sin(t*1.9+f.fase);
+  });
+  borboletas24.forEach(b=>{
+   if(!b.visible)return;
+   const u=b.userData,a=t*u.vel+u.fase;
+   b.position.set(Math.cos(a)*u.raio,
+    u.alt+Math.sin(t*1.5+u.fase)*.3,
+    .4+Math.sin(a)*u.raio*.74);
+   const bater=.82+.3*Math.abs(Math.sin(t*7+u.fase));
+   b.scale.set(.58*bater,.58,1);
+  });
+  reflexos24.forEach((r,i)=>{
+   r.material.opacity=r.userData.op*(.82+.28*Math.sin(t*1.6+i*1.4));});
+  poeira.material.size=alta24() ?.075:.06;
+  estrelas.material.size=.062;
+  estrelas.material.opacity=.62+.34*Math.sin(t*1.7);
+  if(window.__pedestal24&&window.__pedestal24.userData.halo)
+   window.__pedestal24.userData.halo.material.opacity=.3+.1*Math.sin(t*2.1);
+  luzAlbum24.intensity=(alta24()?13:8)*(0.92+0.12*Math.sin(t*2.3));
+ }catch(e){if(window.console)console.warn("[galeria] atualizar v24",e);}
+};
+})();
 
 mostrarPagina();
 window.__galeriaCompleto=true;
