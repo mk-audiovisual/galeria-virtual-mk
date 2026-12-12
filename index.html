@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v22</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v23</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -4566,6 +4566,172 @@ seguro(()=>{
       Math.abs(c.geometry.parameters.radiusTop-.55)<.01)c.visible=false;});
  }
 },"porta encantada sem moldura v22");
+
+
+// ============ v23: entrada pela porta em realidade mista + fada visivel ============
+// Caminho principal: a pessoa ve o ambiente real (passthrough), a porta
+// encantada desce na frente dela com a fada do lado chamando, ela toca na
+// porta ou anda ate ela e entra na galeria. Sem passthrough, a mesma porta
+// aparece na sala escura (reserva) e o resto e igual.
+(function(){
+const $23=id=>document.getElementById(id);
+
+// ---------- 1) BOTAO PRINCIPAL: comecar pela porta, obvio no topo ----------
+seguro(()=>{
+ const painel=$23("painel"),btnMR=$23("btnMR"),btnVR=$23("btnVR");
+ if(!painel||!btnMR)return;
+ const css=document.createElement("style");
+ css.textContent=
+  "#btnMR{width:100%;padding:16px 12px;font-size:18px;border-radius:16px;margin:8px 0 4px;text-align:center;box-shadow:0 4px 18px rgba(212,175,55,.45)}"+
+  "#explicaPorta23{margin:2px 0 8px;font-size:13px;line-height:1.45;color:#ffe9a8;text-align:center}";
+ document.head.appendChild(css);
+ const explica=document.createElement("p");explica.id="explicaPorta23";
+ explica.innerHTML="🚪 <b>É assim que entra:</b> a porta encantada aparece no ambiente de verdade, com a fada do lado. Toque na porta ou ande até ela pra entrar na galeria ✨";
+ const passos=painel.querySelector(".passos19");
+ const intro=painel.querySelector("p");
+ const ancora=passos||intro;
+ if(ancora){ancora.after(btnMR);btnMR.after(explica);}
+ else{painel.prepend(explica);painel.prepend(btnMR);}
+ btnMR.textContent="🚪 Começar: porta encantada no seu mundo";
+ btnMR.classList.add("destaque");
+ if(btnVR)btnVR.textContent="🥽 Entrar direto na sala (sem a porta)";
+},"botao principal porta v23");
+
+// ---------- 2) FADA VISIVEL DE VERDADE (sprite proprio, sempre na cena) ----------
+// Causa provavel de nao ver: o guia dependia da variante escolhida (no modo
+// igreja o padrao era a estrela) e da textura do sprite. Agora a fada tem
+// sprite proprio com desenho reserva imediato: aparece mesmo se a imagem
+// demorar/falhar, do lado da porta em MR e seguindo o guia dentro da sala.
+let guiaGrp23=null;
+seguro(()=>{
+ scene.traverse(o=>{
+  if(!guiaGrp23&&o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&
+     Math.abs(o.geometry.parameters.width-1.85)<.01&&
+     Math.abs(o.geometry.parameters.height-.54)<.01&&o.parent)
+   guiaGrp23=o.parent;});
+ // esconde as variantes antigas (fada/borboleta/passarinho/estrela em sprite):
+ // quem aparece agora e a fada v23, sem duplicar. Balao/painel/alvo ficam.
+ if(guiaGrp23){
+  const grupos=guiaGrp23.children.filter(c=>c.isGroup);
+  grupos.slice(0,4).forEach(g=>{g.visible=false;});
+ }
+},"acha guia v23");
+
+const fada23=new THREE.Group();scene.add(fada23);
+(function(){
+ // desenho reserva (canvas): garante fada visivel antes/sem a imagem
+ const cv=document.createElement("canvas");cv.width=512;cv.height=730;
+ const g=cv.getContext("2d");g.clearRect(0,0,512,730);
+ const gr=g.createRadialGradient(256,330,30,256,330,300);
+ gr.addColorStop(0,"rgba(255,233,168,.85)");gr.addColorStop(1,"rgba(255,233,168,0)");
+ g.fillStyle=gr;g.fillRect(0,0,512,730);
+ g.font="340px serif";g.textAlign="center";g.textBaseline="middle";
+ g.fillText("🧚",256,350);
+ const texReserva=new THREE.CanvasTexture(cv);texReserva.colorSpace=THREE.SRGBColorSpace;
+ const mat=new THREE.MeshBasicMaterial({map:texReserva,transparent:true,
+  depthWrite:false,side:THREE.DoubleSide,alphaTest:.015});
+ const sprite=new THREE.Mesh(new THREE.PlaneGeometry(1.42,2.02),mat);
+ sprite.renderOrder=60;fada23.add(sprite);fada23.userData.sprite=sprite;
+ new THREE.TextureLoader().load("assets/fada.webp",t=>{
+  t.colorSpace=THREE.SRGBColorSpace;
+  t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  mat.map=t;mat.needsUpdate=true;});
+ // brilho atras + luz propria + faiscas girando
+ const brilho=new THREE.Mesh(new THREE.PlaneGeometry(2.5,2.5),
+  new THREE.MeshBasicMaterial({map:texLuz,color:0xffe9a8,transparent:true,opacity:.5,
+   blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+ brilho.position.z=-.06;brilho.renderOrder=59;fada23.add(brilho);
+ fada23.userData.brilho=brilho;
+ const luz=new THREE.PointLight(0xffd98a,7,4.5,1.7);luz.position.set(0,.2,.5);fada23.add(luz);
+ const N=42,pos=new Float32Array(N*3);
+ for(let i=0;i<N;i++){const a=i/N*Math.PI*2;
+  pos[i*3]=Math.cos(a)*.85;pos[i*3+1]=Math.sin(a)*1.05;pos[i*3+2]=.08;}
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+ const faiscas=new THREE.Points(geo,new THREE.PointsMaterial({color:0xffe9a8,size:.06,
+  map:texLuz,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
+ faiscas.renderOrder=61;fada23.add(faiscas);fada23.userData.faiscas=faiscas;
+ fada23.position.set(1.35,1.9,1.7);
+})();
+
+// letreiro da porta: pronta pra nova experiencia
+seguro(()=>{
+ const letreiro=textoSprite("✨ Sua nova experiência está pronta ✨","#fff3cf",3.5);
+ letreiro.position.set(0,3.98,.14);portaMR.add(letreiro);
+ const sub2=textoSprite("toque na porta ou ande até ela 🚪","#ffe9a8",2.3);
+ sub2.position.set(0,-.02,.14);portaMR.add(sub2);
+},"letreiro porta v23");
+
+// ---------- 3) PORTA DESCE NA FRENTE DA PESSOA + ENTRAR ANDANDO ----------
+let portaEstavaVisivel23=false,descida23=1,entrouAndando23=false;
+const camPos23=new THREE.Vector3(),camDir23=new THREE.Vector3(),alvo23=new THREE.Vector3();
+function posicionarPortaNaFrente23(){
+ camera.getWorldPosition(camPos23);
+ camera.getWorldDirection(camDir23);camDir23.y=0;
+ if(camDir23.lengthSq()<.001)camDir23.set(0,0,-1);
+ camDir23.normalize();
+ portaMR.position.set(camPos23.x+camDir23.x*2.3,0,camPos23.z+camDir23.z*2.3);
+ portaMR.rotation.y=Math.atan2(camPos23.x-portaMR.position.x,
+                                camPos23.z-portaMR.position.z);
+ descida23=0;entrouAndando23=false;
+}
+const atualizarAntes23=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes23)seguro(()=>atualizarAntes23(t,dt),"atualizar v22");
+ try{
+  // botao principal sempre com o texto certo (o modo igreja trocava)
+  const btnMR=$23("btnMR");
+  if(btnMR&&btnMR.textContent.indexOf("Começar")<0)
+   btnMR.textContent="🚪 Começar: porta encantada no seu mundo";
+  camera.getWorldPosition(camPos23);
+  const semPersonagem=($23("inPersonagem")||{}).value==="nenhum";
+  fada23.visible=!semPersonagem;
+  if(guiaGrp23&&!semPersonagem)guiaGrp23.visible=true;
+  // variantes antigas nunca voltam (nuvem/preset religava): so a fada v23
+  if(guiaGrp23)guiaGrp23.children.filter(c=>c.isGroup).slice(0,4)
+   .forEach(g=>{if(g.visible)g.visible=false;});
+  if(portaMR.visible&&window.__modoMR){
+   if(!portaEstavaVisivel23)posicionarPortaNaFrente23(); // surge na frente dela
+   // a porta desce suave ate o chao e fica flutuando de leve
+   descida23=Math.min(1,descida23+dt*.55);
+   const e=1-Math.pow(1-descida23,3);
+   portaMR.position.y=(1-e)*1.35+Math.sin(t*1.4)*.03*e;
+   // fada do lado da porta, chamando (direita de quem olha)
+   const dirPorta=new THREE.Vector3(camPos23.x-portaMR.position.x,0,
+                                    camPos23.z-portaMR.position.z).normalize();
+   const direita=new THREE.Vector3(dirPorta.z,0,-dirPorta.x);
+   alvo23.set(portaMR.position.x+direita.x*1.45+dirPorta.x*.35,
+              1.62+Math.sin(t*2.1)*.09,
+              portaMR.position.z+direita.z*1.45+dirPorta.z*.35);
+   fada23.position.lerp(alvo23,Math.min(1,dt*3.2));
+   // voz/balao/painel da fada ficam onde ela esta de verdade
+   if(guiaGrp23)guiaGrp23.position.copy(fada23.position);
+   // andar ate a porta = entrar (alem do toque, que ja existia)
+   const distPorta=Math.hypot(camPos23.x-portaMR.position.x,
+                              camPos23.z-portaMR.position.z);
+   if(descida23>=1&&distPorta<.72&&!entrouAndando23){
+    entrouAndando23=true;
+    if(window.__entrarPelaPortaMR)window.__entrarPelaPortaMR();
+   }
+  }else if(guiaGrp23){
+   // dentro da sala: fada visivel seguindo o guia (album -> porta -> patrulha)
+   alvo23.copy(guiaGrp23.position);alvo23.y=Math.max(1.55,alvo23.y-.05);
+   fada23.position.lerp(alvo23,Math.min(1,dt*4.5));
+  }
+  portaEstavaVisivel23=portaMR.visible;
+  // sempre de frente pra pessoa, balancando de leve, com brilho
+  fada23.lookAt(camPos23.x,fada23.position.y,camPos23.z);
+  const pulso=1+.025*Math.sin(t*2.4);
+  if(fada23.userData.sprite){
+   fada23.userData.sprite.scale.set(pulso,pulso,1);
+   fada23.userData.sprite.rotation.z=Math.sin(t*1.6)*.035;}
+  if(fada23.userData.brilho)
+   fada23.userData.brilho.material.opacity=.38+.16*Math.sin(t*3.2);
+  if(fada23.userData.faiscas)fada23.userData.faiscas.rotation.z=t*.9;
+ }catch(e){if(window.console)console.warn("[galeria] atualizar v23",e);}
+};
+})();
+
 
 mostrarPagina();
 window.__galeriaCompleto=true;
