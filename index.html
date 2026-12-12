@@ -23,7 +23,9 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 #aviso{position:fixed;left:50%;top:74px;transform:translateX(-50%);z-index:7;background:rgba(0,0,0,.72);border:1px solid rgba(212,175,55,.6);color:#ffe9a8;padding:9px 16px;border-radius:999px;font-size:14px;display:none;max-width:92vw;text-align:center}
 #painel.minimizado{display:none}#btnExpandir{position:fixed;left:12px;bottom:12px;z-index:7;display:none}#painel select{width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px}
 #painel label{display:block;font-size:12px;color:#e8e2d0;margin:8px 0 3px}
-#painel input[type=text]{width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px}
+#painel input[type=text],#painel input[type=date]{width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px}
+#painel .exp{display:flex;align-items:center;gap:8px;font-size:14px;color:#fff;margin:6px 0}
+#painel .exp input{width:20px;height:20px;accent-color:#d4af37}
 #status{font-size:12px;color:#ffe9a8;margin-top:8px;line-height:1.4}
 @media(max-width:560px){#titulo{font-size:18px}#painel{max-width:calc(100vw - 24px)}#credito{display:none}}
 </style>
@@ -31,7 +33,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v8</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v9</div></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
 <button id="btnExpandir">⚙️ Administrador</button>
@@ -47,6 +49,23 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <select id="inPersonagem"><option value="fada">🧚 Fada encantada</option><option value="borboleta">🦋 Borboleta dourada</option><option value="passarinho">🐦 Passarinho</option><option value="estrela">⭐ Estrela guia</option><option value="nenhum">Sem personagem</option></select>
 <label>Avatar com a foto do rosto (corpinho)</label>
 <select id="inAvatarTipo"><option value="homem">🧑 Homem</option><option value="mulher">👩 Mulher</option></select>
+<label>Tipo de evento (já liga as experiências certas)</label>
+<select id="inTipoEvento"><option value="casamento">💍 Casamento</option><option value="quinze">👑 15 anos</option><option value="crianca">🎂 Aniversário de criança</option><option value="adulto">🎉 Aniversário adulto</option><option value="empresa">🏢 Empresa</option></select>
+<label>✨ Experiências inesquecíveis (ligue/desligue uma a uma)</label>
+<label class="exp"><input type="checkbox" id="exp_capsula"> ⏳ Cápsula do tempo</label>
+<label class="exp"><input type="checkbox" id="exp_holograma"> 💙 Holograma de quem não pôde ir</label>
+<label class="exp"><input type="checkbox" id="exp_saudade"> 🕊️ Cantinho da saudade</label>
+<label class="exp"><input type="checkbox" id="exp_quinze"> 👑 Castelo + espelho mágico (15 anos)</label>
+<label class="exp"><input type="checkbox" id="exp_tesouro"> 🏴‍☠️ Caça ao tesouro (criança)</label>
+<label class="exp"><input type="checkbox" id="exp_petalas"> 🌸 Chuva de pétalas + estações na música</label>
+<label>Nome da festa (debutante / criança, pros fogos e parabéns)</label>
+<input id="inNomeFesta" type="text" placeholder="ex.: Maria Clara" autocomplete="off">
+<label>Cápsula do tempo: recado escrito</label>
+<input id="inCapsulaTexto" type="text" placeholder="ex.: Daqui a 1 ano, a gente abre juntos 💌" autocomplete="off">
+<label>Cápsula do tempo: data pra abrir</label>
+<input id="inCapsulaData" type="date">
+<label>Cantinho da saudade: nome da pessoa querida</label>
+<input id="inSaudadeNome" type="text" placeholder="ex.: Vovó Maria" autocomplete="off">
 <label>Nome do casal (aparece grande na sala)</label>
 <input id="inTitulo" type="text" placeholder="ex.: Ana &amp; Pedro" autocomplete="off">
 <div class="botoes" style="margin-top:10px">
@@ -65,6 +84,10 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <button id="btnRosto">🤳 Foto do rosto (avatar)</button>
 <button id="btnVideoImersivo">🎬 Vídeo imersivo do ensaio</button>
 <button id="btnSairVR">✕ Sair do VR</button>
+<button id="btnCapsulaMidia">💌 Recado da cápsula (áudio/vídeo)</button>
+<button id="btnHolograma">💙 Vídeo do holograma</button>
+<button id="btnSaudadeFoto">🕊️ Foto do cantinho da saudade</button>
+<button id="btnTesouro">🏴‍☠️ Reiniciar caça ao tesouro</button>
 <button id="btnMinimizar">➖ Minimizar painel</button>
 </div>
 <div id="status"></div>
@@ -74,6 +97,9 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <input id="inMusica" type="file" accept="audio/*" hidden>
 <input id="inRosto" type="file" accept="image/*" capture="user" hidden>
 <input id="inVideoImersivo" type="file" accept="video/*" hidden>
+<input id="inCapsulaMidia" type="file" accept="audio/*,video/*" hidden>
+<input id="inHolograma" type="file" accept="video/*" hidden>
+<input id="inSaudadeFoto" type="file" accept="image/*" hidden>
 </div>
 <div id="credito">Desenvolvido por Claudinho Maceió</div>
 <script>
@@ -524,17 +550,18 @@ async function salvarNuvem(){
   if(pendMusica){musicaUrl=await subirArquivo(cod,pendMusica,"musica");pendMusica=null;}
   if(window.__pendAvatar){const leve=await comprimirFoto(window.__pendAvatar);window.__avatarUrl=await subirArquivo(cod,new File([leve],"rosto.jpg",{type:"image/jpeg"}),"avatar");window.__pendAvatar=null;}
   if(window.__pendVideoImersivo){window.__videoImersivoUrl=await subirArquivo(cod,window.__pendVideoImersivo,"imersivo");window.__pendVideoImersivo=null;}
+  if(window.__salvarV9)await window.__salvarV9(cod,subirArquivo,comprimirFoto);
   pendFotos=[];pendVideos=[];
   const r=await fetch(SB_URL+"/rest/v1/galeria_eventos",{method:"POST",
    headers:{...SB_H,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
-   body:JSON.stringify({codigo:cod,titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,tema:document.getElementById("inTema").value,personagem:document.getElementById("inPersonagem").value,avatar_tipo:document.getElementById("inAvatarTipo").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||"",atualizado_em:new Date().toISOString()})});
+   body:JSON.stringify({codigo:cod,titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,tema:document.getElementById("inTema").value,personagem:document.getElementById("inPersonagem").value,avatar_tipo:document.getElementById("inAvatarTipo").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||"",...(window.__v9Dados?window.__v9Dados():{}),atualizado_em:new Date().toISOString()})});
   if(!r.ok)throw new Error("salvar "+r.status);
-  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,tema:document.getElementById("inTema").value,personagem:document.getElementById("inPersonagem").value,avatar_tipo:document.getElementById("inAvatarTipo").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||""}));
+  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,tema:document.getElementById("inTema").value,personagem:document.getElementById("inPersonagem").value,avatar_tipo:document.getElementById("inAvatarTipo").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||"",...(window.__v9Dados?window.__v9Dados():{})}));
   mudarTitulo(titulo);
   status("Salvo na nuvem ☁️ No Quest, abra o link com o código "+cod+" e entre no VR.");
   aviso("Salvo na nuvem ☁️✨");
  }catch(e){
-  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,tema:document.getElementById("inTema").value,personagem:document.getElementById("inPersonagem").value,avatar_tipo:document.getElementById("inAvatarTipo").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||""}));
+  localStorage.setItem("galeria-virtual-"+cod,JSON.stringify({titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,tema:document.getElementById("inTema").value,personagem:document.getElementById("inPersonagem").value,avatar_tipo:document.getElementById("inAvatarTipo").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||"",...(window.__v9Dados?window.__v9Dados():{})}));
   status("Não subiu pra nuvem agora (internet ou SQL pendente). Ficou guardado neste aparelho; tente salvar de novo.");
   aviso("Não subiu agora. Tente de novo ☁️");
  }
@@ -603,6 +630,7 @@ function agir(obj,ponto){
  else if(a==="entrarMR"&&window.__entrarPelaPortaMR)window.__entrarPelaPortaMR();
  else if(a.indexOf("cenario:")===0&&window.__escolherCenario)window.__escolherCenario(a.slice(8));
  else if(a==="chao"&&ponto&&window.__andarPara)window.__andarPara(ponto);
+ else if(window.__agirV9)window.__agirV9(a,obj,ponto);
 }
 function tocar(x,y){
  const v=new THREE.Vector2((x/innerWidth)*2-1,-(y/innerHeight)*2+1);
@@ -1813,6 +1841,310 @@ window.__atualizarV5=(t,dt)=>{
   if(a.userData.cabeca)a.userData.cabeca.rotation.z=Math.sin(t*1.4)*.045;
  });
 };
+})();
+
+
+// ============ v9: experiencias inesqueciveis (capsula, holograma, saudade, 15 anos, tesouro, petalas) ============
+(function(){
+const $=id=>document.getElementById(id);
+const dados={capsula_midia:"",holograma:"",saudade_foto:""};
+const PRESETS={
+ casamento:{capsula:1,holograma:1,saudade:1,quinze:0,tesouro:0,petalas:1},
+ quinze:{capsula:1,holograma:1,saudade:0,quinze:1,tesouro:0,petalas:1},
+ crianca:{capsula:0,holograma:0,saudade:0,quinze:0,tesouro:1,petalas:1},
+ adulto:{capsula:1,holograma:1,saudade:1,quinze:0,tesouro:0,petalas:1},
+ empresa:{capsula:0,holograma:1,saudade:0,quinze:0,tesouro:0,petalas:0}};
+function expLigada(nome){const el=$("exp_"+nome);return !!(el&&el.checked);}
+function rotulo(txt,cor,tam,x,y,z,pai,ry){const s=textoSprite(txt,cor,tam);s.position.set(x,y,z);if(ry)s.rotation.y=ry;(pai||sala).add(s);return s;}
+function trocarTexto(sprite,txt,cor,tam){const novo=textoSprite(txt,cor,tam||3);
+ sprite.material.map=novo.material.map;sprite.material.needsUpdate=true;}
+
+// ---------- 1) Capsula do tempo ----------
+const capsulaGrp=new THREE.Group();capsulaGrp.position.set(-3.55,0,-3.1);sala.add(capsulaGrp);
+const capBase=new THREE.Mesh(new THREE.CylinderGeometry(.42,.55,.95,20),
+ new THREE.MeshStandardMaterial({color:0x2a1c3a,roughness:.5,metalness:.3}));
+capBase.position.y=.48;capsulaGrp.add(capBase);
+const capEsfera=new THREE.Mesh(new THREE.SphereGeometry(.34,28,22),
+ new THREE.MeshStandardMaterial({color:0xd4af37,metalness:.9,roughness:.22,emissive:0x442c00}));
+capEsfera.position.y=1.32;capEsfera.userData.acao="capsula";capsulaGrp.add(capEsfera);interativos.push(capEsfera);
+const capAnel=new THREE.Mesh(new THREE.TorusGeometry(.44,.035,10,36),
+ new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.85}));
+capAnel.rotation.x=Math.PI/2.4;capAnel.position.y=1.32;capsulaGrp.add(capAnel);
+const capRotulo=rotulo("⏳ Cápsula do tempo","#ffe9a8",2.1,0,2.05,0,capsulaGrp);
+const capConta=rotulo("","#ffffff",1.9,0,1.78,0,capsulaGrp);
+const capMidiaEl=document.createElement("video");capMidiaEl.playsInline=true;capMidiaEl.loop=false;
+const capTela=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.95),
+ new THREE.MeshBasicMaterial({color:0x140f1c,transparent:true,opacity:.96,side:THREE.DoubleSide}));
+capTela.position.set(0,2.55,.25);capTela.visible=false;capsulaGrp.add(capTela);
+let capAberta=false;
+function diasCapsula(){const v=$("inCapsulaData").value;if(!v)return null;
+ const alvo=new Date(v+"T00:00:00");if(isNaN(alvo))return null;
+ return Math.ceil((alvo-new Date())/86400000);}
+function atualizarCapsula(){
+ const d=diasCapsula();
+ if(d===null)trocarTexto(capConta,"defina a data no administrador","#ffffff",1.9);
+ else if(d>0)trocarTexto(capConta,"abre em "+d+(d===1?" dia":" dias")+" 🔒","#ffffff",1.9);
+ else trocarTexto(capConta,"chegou o dia! Toque pra abrir ✨","#ffe9a8",1.9);
+}
+function abrirCapsula(){
+ const d=diasCapsula();
+ if(d!==null&&d>0){aviso("🔒 A cápsula abre em "+d+(d===1?" dia":" dias")+". Segura a emoção!");return;}
+ capAberta=true;soltarFogos();chuvaPetalas();
+ const texto=$("inCapsulaTexto").value.trim();
+ if(dados.capsula_midia){
+  capMidiaEl.src=dados.capsula_midia;
+  const ehVideo=/\.(mp4|webm|mov)(\?|$)/i.test(dados.capsula_midia);
+  if(ehVideo){const t=new THREE.VideoTexture(capMidiaEl);t.colorSpace=THREE.SRGBColorSpace;
+   capTela.material.map=t;capTela.material.color.set(0xffffff);capTela.material.needsUpdate=true;capTela.visible=true;}
+  capMidiaEl.play().catch(()=>{});
+  aviso("💌 Cápsula aberta! "+(texto||"O recado está tocando."));
+ }else aviso("💌 Cápsula aberta! "+(texto||"Grave um recado no administrador."));
+ if(texto)trocarTexto(capConta,texto.slice(0,42),"#ffe9a8",2.0);
+}
+
+// ---------- 2) Holograma de quem nao pode ir ----------
+const holoGrp=new THREE.Group();holoGrp.position.set(4.55,0,-2.9);holoGrp.rotation.y=-.42;sala.add(holoGrp);
+const holoEl=document.createElement("video");holoEl.loop=true;holoEl.playsInline=true;holoEl.crossOrigin="anonymous";
+const holoTex=new THREE.VideoTexture(holoEl);holoTex.colorSpace=THREE.SRGBColorSpace;
+const holoTela=new THREE.Mesh(new THREE.PlaneGeometry(1.25,1.85),
+ new THREE.MeshBasicMaterial({map:holoTex,transparent:true,opacity:.72,side:THREE.DoubleSide,
+  blending:THREE.AdditiveBlending,depthWrite:false}));
+holoTela.position.y=1.75;holoTela.userData.acao="holograma";holoGrp.add(holoTela);interativos.push(holoTela);
+const holoBase=new THREE.Mesh(new THREE.CylinderGeometry(.55,.68,.14,26),
+ new THREE.MeshStandardMaterial({color:0x123a4a,metalness:.7,roughness:.35,emissive:0x0a2e3e}));
+holoBase.position.y=.07;holoGrp.add(holoBase);
+const holoCone=new THREE.Mesh(new THREE.ConeGeometry(.72,1.7,26,1,true),
+ new THREE.MeshBasicMaterial({color:0x6fe3ff,transparent:true,opacity:.10,side:THREE.DoubleSide,
+  blending:THREE.AdditiveBlending,depthWrite:false}));
+holoCone.position.y=.95;holoGrp.add(holoCone);
+const holoLuz=new THREE.PointLight(0x6fe3ff,9,5,1.8);holoLuz.position.y=1.6;holoGrp.add(holoLuz);
+rotulo("💙 Quem não pôde vir, veio","#aeeaff",2.0,0,2.92,0,holoGrp);
+function aplicarHolograma(url){if(!url)return;dados.holograma=url;
+ if(holoEl.src!==url)holoEl.src=url;holoEl.muted=true;holoEl.play().catch(()=>{});}
+
+// ---------- 3) Cantinho da saudade (danca da memoria) ----------
+const saudadeGrp=new THREE.Group();saudadeGrp.position.set(-6.32,0,-.9);saudadeGrp.rotation.y=Math.PI/2;sala.add(saudadeGrp);
+const saudadeQuadro=quadro(fotos[2],1.05,1.32);saudadeQuadro.position.y=1.95;saudadeGrp.add(saudadeQuadro);
+saudadeQuadro.userData.img.userData.acao="saudade";interativos.push(saudadeQuadro.userData.img);
+const saudadeLuz=new THREE.PointLight(0xffc98a,11,5.5,1.8);saudadeLuz.position.set(0,2.3,.8);saudadeGrp.add(saudadeLuz);
+rotulo("🕊️ Cantinho da saudade","#ffd9a8",1.9,0,2.95,0,saudadeGrp);
+const saudadeNome=rotulo("sempre com a gente 💛","#ffffff",1.7,0,1.08,0,saudadeGrp);
+const saudadePetalas=nuvemPontos(60,0xffc2d4,.06,[1.8,2.6,1.2]);saudadePetalas.position.y=1.7;saudadeGrp.add(saudadePetalas);
+function aplicarSaudade(url){if(!url)return;dados.saudade_foto=url;
+ const t=new THREE.TextureLoader().load(url);t.colorSpace=THREE.SRGBColorSpace;
+ saudadeQuadro.userData.img.material.map=t;saudadeQuadro.userData.img.material.needsUpdate=true;}
+
+// ---------- 4) Modo 15 anos: castelo, espelho magico, fogos com o nome ----------
+const castelo=new THREE.Group();sala.add(castelo);
+const matCastelo=new THREE.MeshStandardMaterial({color:0xe8d8ee,roughness:.8});
+const matTelhado=new THREE.MeshStandardMaterial({color:0x8e4a9a,roughness:.7});
+[-5.7,5.7].forEach(x=>{
+ const torre=new THREE.Mesh(new THREE.CylinderGeometry(.62,.72,3.9,14),matCastelo);
+ torre.position.set(x,1.95,-4.55);castelo.add(torre);
+ const telhado=new THREE.Mesh(new THREE.ConeGeometry(.85,1.15,14),matTelhado);
+ telhado.position.set(x,4.45,-4.55);castelo.add(telhado);
+ const bandeira=new THREE.Mesh(new THREE.PlaneGeometry(.55,.32),
+  new THREE.MeshBasicMaterial({color:0xff8ac2,side:THREE.DoubleSide}));
+ bandeira.position.set(x+.3,5.05,-4.55);castelo.add(bandeira);
+ const janela=new THREE.Mesh(new THREE.PlaneGeometry(.34,.55),
+  new THREE.MeshBasicMaterial({color:0xffe9a8}));
+ janela.position.set(x,2.9,-3.92);castelo.add(janela);});
+const arcoCastelo=new THREE.Mesh(new THREE.TorusGeometry(2.35,.16,10,36,Math.PI),matCastelo);
+arcoCastelo.position.set(0,2.1,-4.7);castelo.add(arcoCastelo);
+const espelhoMagico=new THREE.Group();espelhoMagico.position.set(5.55,0,.9);espelhoMagico.rotation.y=-Math.PI/2;sala.add(espelhoMagico);
+const moldMag=new THREE.Mesh(new THREE.TorusGeometry(.78,.09,12,40),matOuro);
+moldMag.position.y=1.95;moldMag.scale.y=1.35;espelhoMagico.add(moldMag);
+const vidroMag=new THREE.Mesh(new THREE.CircleGeometry(.74,36),
+ new THREE.MeshBasicMaterial({map:fotos[0],transparent:true,opacity:.96}));
+vidroMag.position.y=1.95;vidroMag.scale.y=1.35;vidroMag.userData.acao="espelhoMagico";
+espelhoMagico.add(vidroMag);interativos.push(vidroMag);
+const coroaMag=new THREE.Group();coroaMag.position.y=3.18;espelhoMagico.add(coroaMag);
+for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.09,.3,8),matOuro);
+ p.position.set(-.32+i*.16,.12,0);coroaMag.add(p);}
+const vestidoMag=new THREE.Mesh(new THREE.ConeGeometry(.62,1.15,22,1,true),
+ new THREE.MeshBasicMaterial({color:0xffb7dd,transparent:true,opacity:.42,side:THREE.DoubleSide,
+  blending:THREE.AdditiveBlending,depthWrite:false}));
+vestidoMag.position.y=1.05;espelhoMagico.add(vestidoMag);
+rotulo("👑 Espelho mágico","#ffd9ec",1.9,0,3.62,0,espelhoMagico);
+const nomeCeu=rotulo("✨ Parabéns! ✨","#ffe9a8",7.5,0,6.4,-9,praia);
+nomeCeu.visible=false;let nomeCeuT=99;
+function fogosComNome(){
+ const nome=($("inNomeFesta").value.trim()||$("inTitulo").value.trim()||"Parabéns");
+ trocarTexto(nomeCeu,"🎆 "+nome+" 🎆","#ffe9a8",7.5);
+ nomeCeu.visible=true;nomeCeuT=0;soltarFogos();chuvaPetalas();
+ aviso("👑 "+nome+", hoje o céu é seu! 🎆");
+}
+
+// ---------- 5) Modo crianca: caca ao tesouro ----------
+const tesouroGrp=new THREE.Group();sala.add(tesouroGrp);
+const pistasPos=[[-4.6,1.5,-4.2],[4.8,1.6,-4.2],[-5.6,1.4,3.4],[5.7,1.5,3.6],[0,2.6,-4.6]];
+const pistas=pistasPos.map((p,i)=>{
+ const estrela=new THREE.Mesh(new THREE.OctahedronGeometry(.30),
+  new THREE.MeshBasicMaterial({color:0xffe14d}));
+ estrela.position.set(p[0],p[1],p[2]);estrela.userData.acao="pista";estrela.visible=false;
+ tesouroGrp.add(estrela);interativos.push(estrela);return estrela;});
+const bau=new THREE.Group();bau.position.set(2.9,0,2.9);bau.rotation.y=-.6;tesouroGrp.add(bau);
+const bauBase=new THREE.Mesh(new THREE.BoxGeometry(.95,.55,.62),
+ new THREE.MeshStandardMaterial({color:0x6a3d1c,roughness:.7}));
+bauBase.position.y=.28;bau.add(bauBase);
+const bauTampaPivo=new THREE.Group();bauTampaPivo.position.set(0,.56,-.31);bau.add(bauTampaPivo);
+const bauTampa=new THREE.Mesh(new THREE.BoxGeometry(.95,.34,.62),
+ new THREE.MeshStandardMaterial({color:0x7d4a22,roughness:.7}));
+bauTampa.position.set(0,.17,.31);bauTampaPivo.add(bauTampa);
+const bauOuro=new THREE.Mesh(new THREE.SphereGeometry(.42,18,12),
+ new THREE.MeshBasicMaterial({color:0xffd94d}));
+bauOuro.scale.y=.45;bauOuro.position.y=.58;bauOuro.visible=false;bau.add(bauOuro);
+const bauRotulo=rotulo("🏴‍☠️ Baú do tesouro","#ffe9a8",2.0,0,1.35,0,bau);
+let pistaAtual=0,tesouroAberto=false;
+const dicas=["A fada escondeu a 1ª pista perto de uma foto! ⭐",
+ "Muito bem! A próxima brilha do outro lado da sala ⭐",
+ "Você é fera! Procure perto da parede de trás ⭐",
+ "Quase lá! A pista brilha perto da porta ⭐",
+ "Última pista! Olhe bem alto, no meio da sala ⭐"];
+function reiniciarTesouro(){pistaAtual=0;tesouroAberto=false;bauOuro.visible=false;
+ bauTampaPivo.rotation.x=0;atualizarPistas();}
+function atualizarPistas(){pistas.forEach((p,i)=>p.visible=expLigada("tesouro")&&i===pistaAtual&&!tesouroAberto);}
+function tocarPista(){
+ if(tesouroAberto)return;
+ pistaAtual++;soltarFogos();
+ if(pistaAtual<pistas.length){aviso("⭐ "+dicas[pistaAtual]);}
+ else{tesouroAberto=true;bauOuro.visible=true;soltarFogos();chuvaPetalas();
+  const nome=$("inNomeFesta").value.trim()||"campeão";
+  aviso("🏆 "+nome+" achou o tesouro! Parabéns! 🎉");}
+ atualizarPistas();
+}
+
+// ---------- 6) Chuva de petalas + estacoes conforme a musica ----------
+const chuva=nuvemPontos(240,0xff9ec4,.085,[9,4.2,8]);chuva.visible=false;sala.add(chuva);
+let chuvaT=99;
+function chuvaPetalas(){if(!expLigada("petalas"))return;chuva.visible=true;chuvaT=0;}
+quadroCasal.userData.img.userData.acao="beijo";interativos.push(quadroCasal.userData.img);
+quadrosFoto.forEach(q=>{q.userData.img.userData.acao="beijo";interativos.push(q.userData.img);});
+const ESTACOES=[0xffd98a,0xffb7d5,0xaee6ff,0xc9a8ff]; // dourado, primavera, inverno, entardecer
+const corTmp=new THREE.Color(),corTmp2=new THREE.Color();
+
+// ---------- aplicar / presets / administrador ----------
+function aplicarV9(){
+ capsulaGrp.visible=expLigada("capsula");
+ holoGrp.visible=expLigada("holograma");
+ saudadeGrp.visible=expLigada("saudade");
+ const q=expLigada("quinze");castelo.visible=q;espelhoMagico.visible=q;
+ tesouroGrp.visible=expLigada("tesouro");atualizarPistas();
+ if(!expLigada("petalas"))chuva.visible=false;
+ atualizarCapsula();
+ const nomeSaudade=$("inSaudadeNome").value.trim();
+ if(nomeSaudade)trocarTexto(saudadeNome,nomeSaudade+" 💛","#ffffff",1.7);
+ if(window.__rostoTex){vidroMag.material.map=window.__rostoTex;vidroMag.material.needsUpdate=true;}
+}
+function aplicarTipo(tipo){
+ const p=PRESETS[tipo]||PRESETS.casamento;
+ Object.keys(p).forEach(k=>{const el=$("exp_"+k);if(el)el.checked=!!p[k];});
+ if(tipo==="quinze"){$("inTema").value="romantica";if(window.__aplicarTema)window.__aplicarTema("romantica");}
+ if(tipo==="crianca"){$("inPersonagem").value="fada";if(window.__aplicarPersonagem)window.__aplicarPersonagem("fada");}
+ aplicarV9();
+}
+$("inTipoEvento").addEventListener("change",e=>{aplicarTipo(e.target.value);
+ aviso("Tipo de evento definido ✨ Salve na nuvem pra valer no Quest!");});
+["capsula","holograma","saudade","quinze","tesouro","petalas"].forEach(k=>{
+ $("exp_"+k).addEventListener("change",()=>{aplicarV9();
+  aviso("Experiência "+($("exp_"+k).checked?"ligada ✨":"desligada")+" Salve na nuvem!");});});
+$("inCapsulaData").addEventListener("change",atualizarCapsula);
+$("inSaudadeNome").addEventListener("change",aplicarV9);
+$("btnTesouro").onclick=()=>{reiniciarTesouro();aviso("🏴‍☠️ Caça ao tesouro reiniciada! "+dicas[0]);};
+const ligacoes=[["btnCapsulaMidia","inCapsulaMidia",f=>{window.__pendCapsula=f;
+  dados.capsula_midia=URL.createObjectURL(f);
+  status("Recado da cápsula pronto 💌 Defina a data e salve na nuvem ☁️");}],
+ ["btnHolograma","inHolograma",f=>{window.__pendHolograma=f;
+  aplicarHolograma(URL.createObjectURL(f));
+  status("Holograma aparecendo 💙 Salve na nuvem pra valer no Quest ☁️");}],
+ ["btnSaudadeFoto","inSaudadeFoto",f=>{window.__pendSaudade=f;
+  aplicarSaudade(URL.createObjectURL(f));
+  status("Foto no Cantinho da saudade 🕊️ Salve na nuvem ☁️");}]];
+ligacoes.forEach(([b,i,fn])=>{$(b).onclick=()=>$(i).click();
+ $(i).onchange=()=>{const f=$(i).files[0];if(f)fn(f);};});
+
+// salvar / abrir junto com o evento (nuvem + reserva local)
+window.__v9Dados=()=>({tipo_evento:$("inTipoEvento").value,
+ experiencias:{capsula:expLigada("capsula"),holograma:expLigada("holograma"),
+  saudade:expLigada("saudade"),quinze:expLigada("quinze"),
+  tesouro:expLigada("tesouro"),petalas:expLigada("petalas")},
+ capsula_texto:$("inCapsulaTexto").value.trim(),capsula_data:$("inCapsulaData").value||null,
+ capsula_midia:dados.capsula_midia.indexOf("blob:")===0?"":dados.capsula_midia,
+ holograma:dados.holograma.indexOf("blob:")===0?"":dados.holograma,
+ saudade_foto:dados.saudade_foto.indexOf("blob:")===0?"":dados.saudade_foto,
+ saudade_nome:$("inSaudadeNome").value.trim(),nome_festa:$("inNomeFesta").value.trim()});
+window.__salvarV9=async(cod,subir,comprimir)=>{
+ if(window.__pendCapsula){dados.capsula_midia=await subir(cod,window.__pendCapsula,"capsula");window.__pendCapsula=null;}
+ if(window.__pendHolograma){dados.holograma=await subir(cod,window.__pendHolograma,"holograma");window.__pendHolograma=null;}
+ if(window.__pendSaudade){const leve=await comprimir(window.__pendSaudade);
+  dados.saudade_foto=await subir(cod,new File([leve],"saudade.jpg",{type:"image/jpeg"}),"saudade");
+  window.__pendSaudade=null;}
+};
+const extrasV9=window.__aplicarExtras;
+window.__aplicarExtras=(ev)=>{
+ if(extrasV9)extrasV9(ev);
+ if(!ev)return;
+ if(ev.tipo_evento){$("inTipoEvento").value=ev.tipo_evento;aplicarTipo(ev.tipo_evento);}
+ if(ev.experiencias)Object.keys(ev.experiencias).forEach(k=>{
+  const el=$("exp_"+k);if(el)el.checked=!!ev.experiencias[k];});
+ if(ev.capsula_texto)$("inCapsulaTexto").value=ev.capsula_texto;
+ if(ev.capsula_data)$("inCapsulaData").value=String(ev.capsula_data).slice(0,10);
+ if(ev.capsula_midia)dados.capsula_midia=ev.capsula_midia;
+ if(ev.holograma)aplicarHolograma(ev.holograma);
+ if(ev.saudade_foto)aplicarSaudade(ev.saudade_foto);
+ if(ev.saudade_nome)$("inSaudadeNome").value=ev.saudade_nome;
+ if(ev.nome_festa)$("inNomeFesta").value=ev.nome_festa;
+ aplicarV9();
+};
+window.__agirV9=(a)=>{
+ if(a==="capsula")abrirCapsula();
+ else if(a==="holograma"){holoEl.muted=false;holoEl.play().catch(()=>{});
+  aviso("💙 Um recado de quem não pôde vir, mas veio.");}
+ else if(a==="saudade"){chuvaPetalas();
+  aviso("🕊️ "+($("inSaudadeNome").value.trim()||"Quem a gente ama")+" sempre com a gente 💛");}
+ else if(a==="espelhoMagico")fogosComNome();
+ else if(a==="pista")tocarPista();
+ else if(a==="beijo"){chuvaPetalas();soltarFogos();aviso("💋 Chuva de pétalas pra esse amor! 🌸");}
+};
+
+// animacao v9 no loop
+const atualizarV9antes=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarV9antes)atualizarV9antes(t,dt);
+ if(capsulaGrp.visible){capEsfera.rotation.y=t*.7;
+  capEsfera.position.y=1.32+Math.sin(t*1.8)*.05;
+  capAnel.rotation.z=t*.9;capAnel.position.y=capEsfera.position.y;}
+ if(holoGrp.visible){holoTela.position.y=1.75+Math.sin(t*1.5)*.05;
+  holoTela.material.opacity=.62+.16*Math.sin(t*7)+.06*Math.sin(t*23); // tremida de holograma
+  holoCone.material.opacity=.08+.04*Math.sin(t*3);}
+ if(saudadeGrp.visible){const p=1+Math.sin(t*1.1)*.018; // foto viva: respira de leve
+  saudadeQuadro.scale.set(p,p,1);
+  saudadeQuadro.position.x=Math.sin(t*.6)*.03;
+  saudadeLuz.intensity=10+2.5*Math.sin(t*1.6);
+  saudadePetalas.rotation.y=t*.12;saudadePetalas.position.y=1.7-((t*.10)%1)*.7;}
+ if(castelo.visible){coroaMag.rotation.y=Math.sin(t*1.4)*.25;
+  vestidoMag.material.opacity=.34+.16*Math.sin(t*2.6);
+  vidroMag.material.opacity=.9+.1*Math.sin(t*2);}
+ if(nomeCeu.visible){nomeCeuT+=dt;nomeCeu.material.opacity=Math.max(0,1-nomeCeuT/7);
+  if(nomeCeuT>7)nomeCeu.visible=false;}
+ if(tesouroGrp.visible){pistas.forEach(p=>{if(p.visible){
+   p.rotation.y=t*3;p.position.y=pistasPos[pistas.indexOf(p)][1]+Math.sin(t*2.6)*.09;}});
+  if(tesouroAberto&&bauTampaPivo.rotation.x>-1.9)bauTampaPivo.rotation.x-=dt*2.2;}
+ if(chuva.visible){chuvaT+=dt;chuva.rotation.y=t*.10;
+  chuva.position.y=-((chuvaT*.45)%1.6);
+  chuva.material.opacity=Math.max(0,.95-chuvaT/6);
+  if(chuvaT>6)chuva.visible=false;}
+ // sala mudando de estacao/clima conforme a musica
+ if(expLigada("petalas")){
+  const est=Math.floor(t/22)%4,prox=(est+1)%4,frac=(t%22)/22;
+  corTmp.set(ESTACOES[est]);corTmp2.set(ESTACOES[prox]);
+  corTmp.lerp(corTmp2,Math.max(0,frac-.75)/.25);
+  const nivel=nivelMusica(t);
+  luz.color.copy(corTmp);luzLustre.color.copy(corTmp);
+  luz.intensity=46+22*nivel;
+ }
+};
+aplicarTipo($("inTipoEvento").value);
 })();
 
 const relogio=new THREE.Clock();let tempoAnt=0;
