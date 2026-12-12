@@ -12,3 +12,7 @@
 - `moveis/aparador.glb` — ClassicConsole_01 · `moveis/pufe.glb` — Ottoman_01
 - Todos CC0: https://polyhaven.com (página de cada modelo pelo nome acima).
 - `fada.webp` (v17) — gerada por IA para a MK a partir da cena do vídeo de apresentação.
+- avatar-homem.webp / avatar-mulher.webp / avatar-crianca.webp / avatar-jovem.webp — corpos fotorrealistas gerados por IA pra MK (v18), fundo recortado no aparelho de desenvolvimento.
+
+## v20 — mesa do álbum CC0
+- `moveis/mesa-album.glb` — Poly Haven `round_wooden_table_01` (glTF 1K simplificado p/ .glb, texturas 512), CC0. https://polyhaven.com/a/round_wooden_table_01
