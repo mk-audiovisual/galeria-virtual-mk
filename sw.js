@@ -1,5 +1,5 @@
-/* Galeria Virtual MK — Service Worker v11 (rede-primeiro, cache só como reserva) */
-var CACHE = "galeria-virtual-v11";
+/* Galeria Virtual MK — Service Worker v12 (rede-primeiro, cache só como reserva) */
+var CACHE = "galeria-virtual-v12";
 self.addEventListener("install", function(e){ self.skipWaiting(); });
 self.addEventListener("activate", function(e){
   e.waitUntil(caches.keys().then(function(ks){
