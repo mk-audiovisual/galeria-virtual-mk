@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v44</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v45</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -206,11 +206,21 @@ window.__xrInfo={tipo:null,largura:0,profundidade:0,roomScale:false};
 let calibrarXR=false,limiteXR=null,quadrosXR=0;
 async function pedirSessaoXR(modo){
  const simples38=window.__vrSimples38;window.__vrSimples38=false;
+ // v45 mao de verdade: hand-tracking pedido em TODOS os caminhos (MR
+ // immersive-ar e VR immersive-vr passam por aqui), direto no toque.
+ // optionalFeatures de proposito: se a permissao de maos do site estiver
+ // negada, a sessao ainda abre e o controle funciona (requiredFeatures
+ // derrubaria a entrada inteira). O Quest pede consentimento de
+ // "rastreamento de maos e corpo" por site; negado uma vez, fica negado
+ // ate liberar no cadeado ao lado do endereco no navegador do Quest.
  const sessao=await navigator.xr.requestSession(modo,
   {optionalFeatures:simples38?["hand-tracking","local-floor","local"]
                              :["hand-tracking","bounded-floor","local-floor","local"]});
- window.__maoPedido35={modo:modo,
-  liberadas:sessao.enabledFeatures?Array.from(sessao.enabledFeatures):null};
+ // v45: enabledFeatures vazio/ausente NAO prova nada (navegador pode nao
+ // preencher a lista) — vira null = desconhecido, nunca falso negativo.
+ const feats45=sessao.enabledFeatures?Array.from(sessao.enabledFeatures):null;
+ window.__maoPedido35={modo:modo,quando:performance.now(),
+  liberadas:(feats45&&feats45.length)?feats45:null};
  let tipo="local",bounds=null;
  try{const ref=await sessao.requestReferenceSpace("bounded-floor");
   if(ref&&ref.boundsGeometry&&ref.boundsGeometry.length>=3){tipo="bounded-floor";bounds=ref.boundsGeometry;}
@@ -8981,7 +8991,7 @@ function desenharDiag35(titulo,linha2,linha3,ok){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v44",512,338);
+ g.fillText("Galeria Virtual MK · v45",512,338);
  diagTex35.needsUpdate=true;
 }
 function atualizarDiag35(fontes,maos){
@@ -8997,10 +9007,12 @@ function atualizarDiag35(fontes,maos){
   linha2=maos.length+" mão(s) · "+juntas+" articulações · pinça pra tocar";
   linha3=controles?controles+" controle(s) também ligado(s)"
                   :"Sem controles: tudo na mão ✨";
- }else if(maoLiberada===false){
-  titulo="✋ Mão NÃO liberada pelo Quest";
-  linha2="O navegador não liberou o hand-tracking pra este site.";
-  linha3="Confira a permissão de mãos do site no navegador.";
+ }else if(maoLiberada===false&&performance.now()-inicioSessao35>12000){
+  // v45: so acusa depois de 12 s esperando as fontes (mao demora a
+  // acordar/largar o controle); antes disso e "procurando", sem susto
+  titulo="✋ Mão não liberada neste site";
+  linha2="Saia e toque no cadeado ao lado do endereço.";
+  linha3="Mãos e corpo: Permitir. Depois entre de novo.";
  }else{
   titulo="✋ Mão pedida ao Quest…";
   linha2="Largue os controles e levante as mãos na frente.";
@@ -9009,7 +9021,7 @@ function atualizarDiag35(fontes,maos){
  const texto=titulo+"|"+linha2+"|"+linha3;
  const agora=performance.now();
  if(maoVista35&&!diagAte35)diagAte35=agora+4000;
- placaDiag35.visible=agora-inicioSessao35<20000&&
+ placaDiag35.visible=agora-inicioSessao35<30000&&
   (!maoVista35||agora<diagAte35);
  if(texto!==diagTexto35){diagTexto35=texto;
   desenharDiag35(titulo,linha2,linha3,ok);
@@ -9598,7 +9610,11 @@ seguro(()=>{
 // Mapeado pequeno: a sala fica do tamanho dele, mas altura/moveis reais e
 // apontar alcanca o resto. Sem guardian: quadrado de 3,4 m enquadrado.
 // Mantidos: MR porta fora, guia sem voz, mao/pinca, reserva direta, QR/tempo.
+// v45: DESLIGADO a pedido dele — o enquadramento no tamanho do ambiente
+// ficou baguncado no meio. Sala organizada do jeito que estava, cada
+// coisa no seu lugar; so o espaco mapeado serve pra andar (v40).
 (function(){
+window.__enquadramento42=null;return;
 let quadro42=null,sessaoDesde42=0,portaPara42=null,ultimaPorta42=null;
 const cam42=new THREE.Vector3(),dir42=new THREE.Vector3(),tmp42=new THREE.Vector3();
 window.__enquadramento42=null;
@@ -10254,7 +10270,7 @@ let diagTexto43="";
 function atualizarDiag43(){
  const agora=performance.now();
  if(estado43.vista&&!estado43.diagAte)estado43.diagAte=agora+5000;
- placaDiag43.visible=!!estado43.sessao&&agora-estado43.inicio<25000&&
+ placaDiag43.visible=!!estado43.sessao&&agora-estado43.inicio<30000&&
   (!estado43.vista||agora<estado43.diagAte);
  if(!placaDiag43.visible)return;
  let titulo,linha2,linha3,ok=false;
@@ -10262,10 +10278,10 @@ function atualizarDiag43(){
   ok=true;titulo="✋ Mão funcionando ✓";
   linha2=estado43.maos+" mão(s) · "+estado43.juntas+" articulações";
   linha3="Pinça ou encoste o dedo pra tocar ✨";
- }else if(estado43.liberada===false){
+ }else if(estado43.liberada===false&&agora-estado43.inicio>12000){
   titulo="✋ Mão não liberada neste site";
-  linha2="O navegador não liberou hand-tracking aqui.";
-  linha3="Permita mãos pro site; controle funciona 🎮";
+  linha2="Saia e toque no cadeado ao lado do endereço.";
+  linha3="Mãos e corpo: Permitir. Depois entre de novo.";
  }else{
   titulo="✋ Procurando suas mãos…";
   linha2="Largue os controles e levante as mãos.";
@@ -10283,7 +10299,7 @@ function atualizarDiag43(){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v44",512,338);
+ g.fillText("Galeria Virtual MK · v45",512,338);
  diagTex43.needsUpdate=true;
  status(titulo+" — "+linha2);
 }
@@ -10369,7 +10385,8 @@ renderer.xr.addEventListener("sessionstart",()=>{
  estado43.sessao=renderer.xr.getSession();
  estado43.inicio=performance.now();estado43.vista=false;
  estado43.diagAte=0;diagTexto43="";
- estado43.liberada=(window.__maoPedido35&&window.__maoPedido35.liberadas)
+ estado43.liberada=(window.__maoPedido35&&window.__maoPedido35.liberadas
+  &&window.__maoPedido35.liberadas.length)
   ?window.__maoPedido35.liberadas.indexOf("hand-tracking")>=0:null;
  maos43.left=null;maos43.right=null;
  if(estado43.sessao){
@@ -10637,6 +10654,49 @@ window.__atualizarV5=(t,dt)=>{
   }
  }catch(e){if(window.console)console.warn("[galeria] v44",e);}
 };
+})();
+
+// ============ v45: mao liberada de verdade + sala organizada ============
+// Foto dele na v44: "Mao nao liberada neste site" na hora de entrar.
+// Causas: enabledFeatures vazio virava falso negativo imediato e o
+// diagnostico acusava sem esperar as fontes de mao chegarem. Correcoes
+// no pedido central e nos diagnosticos (acima). Aqui: sala sempre na
+// posicao nativa organizada (sem redistribuicao v42), andar fisico no
+// mapeado continua (calibracao v8/v40), MR/mao sem mexer, e dica de
+// permissao antes de entrar pra ele permitir maos+espaco no aviso.
+(function(){
+window.__enquadramento42=null;
+function salaOrganizada45(){
+ [sala,praia].forEach(grp=>{
+  if(grp.position.x||grp.position.y||grp.position.z)
+   grp.position.set(0,0,0);
+  if(grp.rotation.y)grp.rotation.y=0;
+  if(grp.scale.x!==1||grp.scale.y!==1||grp.scale.z!==1)
+   grp.scale.set(1,1,1);});
+}
+seguro(salaOrganizada45,"sala organizada v45");
+renderer.xr.addEventListener("sessionstart",()=>{
+ window.__enquadramento42=null;
+ seguro(salaOrganizada45,"sala organizada v45 sessao");
+});
+const atualizarAntes45=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes45)seguro(()=>atualizarAntes45(t,dt),"atualizar v44");
+ try{
+  if(window.__enquadramento42)window.__enquadramento42=null;
+  if(renderer.xr.isPresenting)salaOrganizada45();
+ }catch(e){if(window.console)console.warn("[galeria] v45",e);}
+};
+// dica de permissao no painel (antes de entrar, sem pop-up dentro)
+seguro(()=>{
+ const btn=document.getElementById("btnMR");
+ if(!btn||document.getElementById("dicaMao45"))return;
+ const dica=document.createElement("div");
+ dica.id="dicaMao45";
+ dica.style.cssText="color:#ffe9a8;font-size:14px;line-height:1.45;margin:6px 2px";
+ dica.textContent="✋ No Quest, se aparecer aviso de permissão, permita “Rastreamento de mãos e corpo” e os dados do espaço — é isso que libera a mão aqui dentro. Se já negou antes: saia, toque no cadeado ao lado do endereço e mude Mãos e corpo para Permitir.";
+ btn.after(dica);
+},"dica permissao mao v45");
 })();
 
 window.__galeriaCompleto=true;
