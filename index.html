@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v43</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v44</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -8981,7 +8981,7 @@ function desenharDiag35(titulo,linha2,linha3,ok){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v43",512,338);
+ g.fillText("Galeria Virtual MK · v44",512,338);
  diagTex35.needsUpdate=true;
 }
 function atualizarDiag35(fontes,maos){
@@ -10283,7 +10283,7 @@ function atualizarDiag43(){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v43",512,338);
+ g.fillText("Galeria Virtual MK · v44",512,338);
  diagTex43.needsUpdate=true;
  status(titulo+" — "+linha2);
 }
@@ -10422,6 +10422,220 @@ window.__atualizarV5=(t,dt)=>{
   atualizarFada43(t,dt);
   atualizarHolo43(t);
  }catch(e){if(window.console)console.warn("[galeria] v43",e);}
+};
+})();
+
+
+// ============ v44: chao bonito, luz limpa e teto de galaxia ============
+// Relato dele com foto da v42: o chao estava bonito e ficou feio (laranja/
+// verde estranho), muito foco de luz um em cima do outro atravessando a
+// sala, e o teto de galaxia azul-noite da v24 ficou estranho/apagado.
+// Volta o modelo da referencia: marmore claro e limpo + tapete AZUL redondo
+// com arabescos dourados (sem verde estranho), teto de galaxia aceso de
+// novo e luz limpa — sem cones/feixes, sem reflexos falsos empilhados no
+// chao e sem tres lampadas brigando no mesmo ponto do teto.
+// Nao mexe em mao/fada (v43), enquadramento (v42) nem na porta MR.
+(function(){
+function rng44(semente){let s=semente;return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};}
+
+// ---------- teto de galaxia azul-noite (modelo lindo da v24) ----------
+function texturaCeu44(){
+ const cv=document.createElement("canvas");cv.width=2048;cv.height=1024;
+ const g=cv.getContext("2d"),rnd=rng44(440712);
+ const gr=g.createRadialGradient(1024,440,60,1024,512,1280);
+ gr.addColorStop(0,"#22357a");gr.addColorStop(.42,"#13225c");
+ gr.addColorStop(.78,"#0a173f");gr.addColorStop(1,"#050d2c");
+ g.fillStyle=gr;g.fillRect(0,0,2048,1024);
+ for(let i=0;i<70;i++){ // nebulosas suaves, sem virar mancha
+  const x=rnd()*2048,y=rnd()*1024,r=110+rnd()*300;
+  const cores=["rgba(64,102,220,","rgba(118,80,196,","rgba(205,125,175,","rgba(46,145,198,"];
+  const ng=g.createRadialGradient(x,y,0,x,y,r);
+  ng.addColorStop(0,cores[i%4]+(0.05+rnd()*.08)+")");ng.addColorStop(1,"rgba(0,0,0,0)");
+  g.fillStyle=ng;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+ g.save();g.translate(1024,512);g.rotate(-.42); // faixa da Via Lactea
+ const faixa=g.createLinearGradient(0,-240,0,240);
+ faixa.addColorStop(0,"rgba(140,170,255,0)");faixa.addColorStop(.5,"rgba(195,210,255,.22)");
+ faixa.addColorStop(1,"rgba(140,170,255,0)");g.fillStyle=faixa;
+ g.fillRect(-1280,-240,2560,480);
+ for(let i=0;i<2800;i++){
+  const x=(rnd()-.5)*2350,esp=Math.exp(-Math.pow((rnd()-.5)*2.6,2));
+  const y=(rnd()-.5)*440*esp+(rnd()-.5)*34,r=.5+rnd()*2.1;
+  g.fillStyle="rgba(255,"+(232+Math.floor(rnd()*23))+","+(190+Math.floor(rnd()*60))+","+(.25+rnd()*.75)+")";
+  g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+ g.restore();
+ for(let i=0;i<2100;i++){ // estrelas do ceu inteiro
+  const x=rnd()*2048,y=rnd()*1024,r=.5+rnd()*1.9;
+  g.fillStyle="rgba(255,244,205,"+(.35+rnd()*.65)+")";
+  g.beginPath();g.arc(x,y,r,0,7);g.fill();
+  if(rnd()>.986){g.strokeStyle="rgba(255,232,170,.8)";g.lineWidth=1.6;
+   const L=9+rnd()*15;g.beginPath();g.moveTo(x-L,y);g.lineTo(x+L,y);
+   g.moveTo(x,y-L);g.lineTo(x,y+L);g.stroke();}}
+ g.strokeStyle="rgba(227,185,78,.85)";g.lineWidth=10;g.strokeRect(34,34,1980,956);
+ g.lineWidth=3;g.strokeRect(72,72,1904,880);
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+ t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;
+}
+const texCeu44=texturaCeu44();
+
+// ---------- tapete AZUL com arabescos (modelo da referencia) ----------
+function texturaTapete44(){
+ const cv=document.createElement("canvas");cv.width=cv.height=1024;
+ const g=cv.getContext("2d"),rnd=rng44(449876);
+ const gr=g.createRadialGradient(512,512,40,512,512,512);
+ gr.addColorStop(0,"#2a4390");gr.addColorStop(.55,"#1a2c6e");gr.addColorStop(1,"#0c1848");
+ g.fillStyle=gr;g.fillRect(0,0,1024,1024);
+ for(let anel=0;anel<5;anel++){
+  const r=118+anel*84,n=10+anel*6;
+  g.strokeStyle="rgba(227,185,78,"+(.40+anel*.1)+")";g.lineWidth=2.6;
+  g.beginPath();g.arc(512,512,r,0,7);g.stroke();
+  for(let i=0;i<n;i++){
+   const a=i/n*Math.PI*2+anel*.35;
+   const x=512+Math.cos(a)*r,y=512+Math.sin(a)*r;
+   g.save();g.translate(x,y);g.rotate(a+Math.PI/2);
+   g.beginPath();g.moveTo(0,-27);
+   g.bezierCurveTo(21,-8,17,17,0,29);g.bezierCurveTo(-17,17,-21,-8,0,-27);g.stroke();
+   g.fillStyle="rgba(255,226,160,.9)";g.beginPath();g.arc(0,0,3.6,0,7);g.fill();
+   g.restore();}}
+ g.strokeStyle="rgba(243,210,122,.95)";
+ [492,466,404].forEach((r,i)=>{g.lineWidth=i<2?8:3;
+  g.beginPath();g.arc(512,512,r,0,7);g.stroke();});
+ g.fillStyle="rgba(255,226,160,.95)";g.font="46px Georgia";g.textAlign="center";
+ for(let i=0;i<28;i++){const a=i/28*Math.PI*2;
+  g.fillText("✦",512+Math.cos(a)*435,512+Math.sin(a)*435+16);}
+ for(let i=0;i<800;i++){
+  g.fillStyle="rgba(255,240,200,"+(rnd()*.6)+")";
+  g.beginPath();g.arc(rnd()*1024,rnd()*1024,rnd()*1.8+.4,0,7);g.fill();}
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+ t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;
+}
+const texTapete44=texturaTapete44();
+
+// ---------- chao de marmore claro (PBR), sem tinta laranja/verde ----------
+let marmore44=null;
+seguro(()=>{
+ const L=new THREE.TextureLoader();let faltam=3;const texs=[];
+ [["assets/marmore-diff.jpg",true],["assets/marmore-nor.jpg",false],
+  ["assets/marmore-rough.jpg",false]].forEach((it,i)=>{
+  L.load(it[0],t=>{if(it[1])t.colorSpace=THREE.SRGBColorSpace;
+   t.wrapS=t.wrapT=THREE.RepeatWrapping;
+   t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+   texs[i]=t;if(--faltam===0){marmore44=texs;aplicarChao44();}});});
+},"marmore chao v44");
+
+function aplicarChao44(){
+ if(marmore44){
+  matChao.map=marmore44[0];matChao.normalMap=marmore44[1];
+  matChao.roughnessMap=marmore44[2];
+  matChao.normalScale=new THREE.Vector2(.35,.35);
+ }
+ // cor neutra clara: quem manda e o marmore, nao a tinta do tema/cenario
+ matChao.color.set(0xf4ead9);
+ matChao.roughness=.38;matChao.metalness=0;matChao.envMapIntensity=.5;
+ matChao.needsUpdate=true;
+ // tamanho da pedra acompanha o enquadramento (nao estica no mapeado)
+ const q=window.__enquadramento42;
+ const rx=Math.max(1.5,Math.min(5,(q?q.larg:13)/2.4));
+ const ry=Math.max(1.5,Math.min(5,(q?q.prof:11)/2.4));
+ [matChao.map,matChao.normalMap,matChao.roughnessMap].forEach(t=>{
+  if(t&&t.wrapS===THREE.RepeatWrapping)t.repeat.set(rx,ry);});
+}
+function aplicarTapete44(){
+ if(tapete.material.map!==texTapete44)tapete.material.map=texTapete44;
+ tapete.material.color.set(0xffffff); // azul da textura, sem tingir de verde
+ tapete.material.roughness=.95;tapete.material.metalness=0;
+ tapete.material.envMapIntensity=.25;
+ tapete.material.emissive=new THREE.Color(0x16265e);
+ tapete.material.emissiveMap=texTapete44;
+ tapete.material.emissiveIntensity=.38; // azul aparece mesmo com luz limpa
+ tapete.material.polygonOffset=true;tapete.material.polygonOffsetFactor=-1;
+ tapete.material.needsUpdate=true;
+ if(tapete.position.y<.012)tapete.position.y=.012;
+}
+function aplicarTeto44(){
+ if(teto.material.map!==texCeu44){
+  teto.material.map=texCeu44;teto.material.emissiveMap=texCeu44;}
+ teto.material.color.set(0xffffff);
+ teto.material.emissive=new THREE.Color(0xb9c8ff);
+ teto.material.emissiveIntensity=.58; // galaxia acesa de novo
+ teto.material.roughness=1;teto.material.metalness=0;
+ teto.material.envMapIntensity=0;teto.material.needsUpdate=true;
+}
+seguro(()=>{aplicarChao44();aplicarTapete44();aplicarTeto44();},"chao tapete teto v44");
+
+// ---------- luz limpa: sem feixe, sem reflexo empilhado, sem foco brigando ----------
+function limparLuz44(){
+ renderer.toneMappingExposure=Math.min(renderer.toneMappingExposure,1.08);
+ scene.traverse(o=>{
+  if(o.isHemisphereLight)o.intensity=Math.min(o.intensity,.78);
+  else if(o.isDirectionalLight)o.intensity=Math.min(o.intensity,.55);
+  else if(o.isPointLight){
+   const p=o.position;
+   // tres lampadas no mesmo ponto do teto (luz/lustre/album): fica uma so
+   if(o!==luz&&p.y>2.4&&Math.abs(p.x)<.7&&Math.abs(p.z-.4)<.9)o.intensity=0;
+   else if(o===luz){o.intensity=11;o.distance=18;o.decay=1.8;}
+   else if(o.color.b>.9&&o.color.r<.65)o.intensity=Math.min(o.intensity,1.4); // azuis laterais
+   else o.intensity=Math.min(o.intensity,3);
+  }
+  if(o.renderOrder>=89)return; // mao/diagnostico v43: nao mexe
+  if(o.isMesh&&o.material){
+   const geo=o.geometry,par=geo?geo.parameters:null;
+   const ms=Array.isArray(o.material)?o.material:[o.material];
+   const aditivo=ms.some(m=>m.blending===THREE.AdditiveBlending&&m.transparent);
+   if(aditivo&&geo&&geo.type==="ConeGeometry"&&par&&par.height>=2){
+    o.visible=false;return; // feixe/cone atravessando a sala: fora
+   }
+   if(aditivo&&geo&&(geo.type==="PlaneGeometry"||
+      (geo.type==="CircleGeometry"&&par&&par.radius>=.8))&&
+      Math.abs(Math.abs(o.rotation.x)-Math.PI/2)<.05&&o.position.y<.05){
+    o.visible=false;return; // reflexo/brilho falso empilhado no chao: fora
+   }
+   if(!aditivo&&geo&&geo.type==="PlaneGeometry"&&
+      Math.abs(Math.abs(o.rotation.x)-Math.PI/2)<.05&&o.position.y<.05&&
+      ms.some(m=>m.transparent&&m.color&&m.color.getHex()===0)){
+    ms.forEach(m=>{if(m.opacity>.16)m.opacity=.16;}); // sombra de contato discreta
+   }
+   if(aditivo)ms.forEach(m=>{
+    if(typeof m.opacity==="number"){
+     const grande=par&&par.width>1.2;
+     m.opacity=Math.min(m.opacity,grande?.07:.14); // halo discreto, sem foco
+    }});
+  }
+  if(o.isSprite&&o.material&&o.material.blending===THREE.AdditiveBlending&&
+     o.material.opacity>.5)o.material.opacity=.5; // borboleta/brilho sem estourar
+  if(o.isPoints&&o.material&&o.material.blending===THREE.AdditiveBlending&&
+     o.material.opacity>.38)o.material.opacity=.38; // poeira/cristal discretos
+ });
+ // vigas escuras atravessando o teto de galaxia: fora
+ sala.traverse(o=>{
+  const par=o.geometry?o.geometry.parameters:null;
+  if(par&&par.width>9&&par.height<.3&&par.depth<.4&&o.position.y>4)o.visible=false;
+ });
+ // aneis dourados do tapete acompanham o tapete enquadrado, sem vazar parede
+ sala.children.forEach(o=>{
+  const par=o.geometry?o.geometry.parameters:null;
+  if(par&&par.innerRadius>=2.5&&o.geometry.type==="RingGeometry"){
+   o.scale.set(tapete.scale.x,tapete.scale.y,1);
+   o.position.x=tapete.position.x;o.position.z=tapete.position.z;
+   if(o.material)o.material.opacity=Math.min(o.material.opacity,.55);
+  }
+ });
+ if(typeof estrelas!=="undefined"&&estrelas&&estrelas.material){
+  estrelas.material.size=.04;
+  estrelas.material.opacity=Math.min(estrelas.material.opacity,.5);
+ }
+}
+seguro(limparLuz44,"luz limpa v44");
+
+// ---------- vigia: tema/cenario/qualidade nao desfazem o modelo ----------
+let quadros44=0;
+const atualizarAntes44=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes44)seguro(()=>atualizarAntes44(t,dt),"atualizar v43");
+ try{
+  if((quadros44++%15)===0){
+   aplicarChao44();aplicarTapete44();aplicarTeto44();limparLuz44();
+  }
+ }catch(e){if(window.console)console.warn("[galeria] v44",e);}
 };
 })();
 
