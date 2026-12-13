@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v53</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v54</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -9119,7 +9119,7 @@ function desenharDiag35(titulo,linha2,linha3,ok){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v53",512,338);
+ g.fillText("Galeria Virtual MK · v54",512,338);
  diagTex35.needsUpdate=true;
 }
 function atualizarDiag35(fontes,maos){
@@ -10427,7 +10427,7 @@ function atualizarDiag43(){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v53",512,338);
+ g.fillText("Galeria Virtual MK · v54",512,338);
  diagTex43.needsUpdate=true;
  status(titulo+" — "+linha2);
 }
@@ -13496,6 +13496,157 @@ async function usarGravado53(){
  await salvarConvite53("Vídeo do convite");
 }
 window.__convite53={aplicar:aplicarConvite53,estado:()=>convite53};
+})();
+
+// ============ v54: quarto NUNCA some ao entrar (vigia independente) ============
+// Relato dele na v53: entra na porta e nao tem nada, so a fadinha.
+// Causa raiz (auditoria da cadeia de entrada): a sala dependia de uma
+// maquina de estados antiga e empilhada (fluxo v34 estado mr/entrando/
+// sala + __modoMR + transicao de 850 ms mexendo em fundo/clear +
+// vigias v36/v41/v47/v48/v50 cada um com sua condicao). Se o estado
+// dessincronizava do modo (ex.: clique interpretado como SAIR, estado
+// preso em "mr", transicao terminando depois do clique), cada vigia
+// achava que a pessoa ainda estava FORA e ninguem mostrava a sala —
+// sobrava passthrough/fundo azul com a guia (que vive fora do grupo
+// da sala) voando sozinha. A v50 so agia se o estado ja dissesse que
+// entrou. Correcao de vez, sem depender do estado antigo:
+// 1) fase propria (fora/dentro) detectada por TODOS os sinais: clique/
+//    pinca na porta, atravessar o plano da porta andando, estado
+//    entrando/sala do fluxo antigo e sessao direta na casa;
+// 2) dentro, vigia no FIM da cadeia (roda depois de todos os blocos
+//    antigos, antes do render) forca TODO quadro: sala visivel em
+//    tamanho real na posicao nativa, nucleo (chao/teto/paredes/album/
+//    quadros/titulo/tapete) visivel, fundo opaco, porta escondida,
+//    luz com piso minimo e cabeca dentro dos limites (reancora se
+//    algum bloco antigo deslocar o rig pra fora);
+// 3) ao forcar __modoMR=false + sala visivel, o fluxo antigo se
+//    ressincroniza sozinho (estado mr -> sala) em vez de brigar.
+// Sair pra realidade mista de verdade continua possivel: se modo MR +
+// estado mr persistirem juntos por 2,5 s (saida intencional completa),
+// o vigia aceita, esconde a sala e volta o passthrough com a porta.
+(function(){
+let fase54="fora",entrouEm54=0,sinal54=null,desdeSaida54=0,ultimaAncora54=0;
+const cam54=new THREE.Vector3(),dir54=new THREE.Vector3(),rel54=new THREE.Vector3();
+
+function nucleo54(){
+ if(naPraia)return; // cenario da praia: quem manda e ele
+ sala.scale.set(1,1,1);sala.rotation.y=0;sala.position.set(0,0,0);
+ sala.visible=true;praia.visible=false;
+ chao.visible=true;teto.visible=true;tapete.visible=true;
+ albumGrp.visible=true;livro.visible=true;tituloSala.visible=true;
+ if(quadroCasal)quadroCasal.visible=true;
+ quadrosFoto.forEach(q=>{if(q)q.visible=true;});
+ quadrosVideo.forEach(q=>{if(q)q.visible=true;});
+ sala.children.forEach(o=>{
+  if(o.isMesh&&o.geometry){
+   const par=o.geometry.parameters||{};
+   if((par.width>=12&&par.height>=10)||
+      (par.width>=12&&(par.depth||0)<=.3)||
+      ((par.depth||0)>=10&&(par.width||0)<=.3))o.visible=true; // chao/teto/paredes
+  }});
+ scene.background=new THREE.Color(0x0a1538);
+ renderer.setClearColor(0x0a1538,1);
+ if(scene.fog){scene.fog.color.set(0x12204e);
+  if(scene.fog.near>11)scene.fog.near=11;
+  if(scene.fog.far<26)scene.fog.far=26;}
+ // luz nunca zerada dentro do quarto
+ if(luz.intensity<20)luz.intensity=20;
+ if(luzLustre.intensity<12)luzLustre.intensity=12;
+ if(luzPreenchimento.intensity<6)luzPreenchimento.intensity=6;
+ if(luzCinema.intensity<.7)luzCinema.intensity=.7;
+ if(portaMR)portaMR.visible=false; // dentro, a porta some (v47)
+}
+function ancorar54(){
+ camera.getWorldPosition(cam54);
+ camera.getWorldDirection(dir54);dir54.y=0;
+ if(dir54.lengthSq()<.001)dir54.set(0,0,-1);dir54.normalize();
+ const delta=-Math.atan2(-dir54.x,-dir54.z); // de frente pro album
+ rel54.copy(cam54).sub(rig.position);rel54.y=0;
+ rel54.applyAxisAngle(new THREE.Vector3(0,1,0),delta);
+ rig.rotation.y+=delta;
+ rig.position.x=0-rel54.x;rig.position.z=3.6-rel54.z;
+ rig.position.y=(window.__xrInfo&&window.__xrInfo.tipo==="local")?1.6:0;
+ rig.updateMatrixWorld(true);
+ ultimaAncora54=performance.now();
+}
+function entrar54(){
+ const jaDentro=fase54==="dentro"&&performance.now()-entrouEm54<1500;
+ fase54="dentro";desdeSaida54=0;sinal54=null;
+ if(jaDentro){window.__modoMR=false;nucleo54();return;}
+ entrouEm54=performance.now();
+ window.__modoMR=false;
+ nucleo54();ancorar54();
+ // transicao antiga (850 ms) pode mexer em fundo/sala depois do clique:
+ // confere de novo quando ela terminar, sem depender dela
+ setTimeout(()=>{if(renderer.xr.isPresenting&&fase54==="dentro"){
+  window.__modoMR=false;nucleo54();
+  camera.getWorldPosition(cam54);
+  if(Math.abs(cam54.x)>6.2||cam54.z<-4.9||cam54.z>5.5)ancorar54();
+ }},1000);
+}
+function sair54(){
+ fase54="fora";desdeSaida54=0;sinal54=null;
+ sala.visible=false;praia.visible=false;naPraia=false;
+ scene.background=null;renderer.setClearAlpha(0); // passthrough
+ if(portaMR)portaMR.visible=true;
+}
+// clique/pinca na porta: entra de verdade, mesmo se o fluxo antigo
+// interpretar como sair ou travar no meio da transicao
+seguro(()=>{
+ const entrarAntes54=window.__entrarPelaPortaMR;
+ window.__entrarPelaPortaMR=()=>{
+  const estavaFora=fase54!=="dentro"||!!window.__modoMR;
+  if(entrarAntes54)seguro(()=>entrarAntes54(),"entrar porta v53");
+  if(estavaFora&&renderer.xr.isPresenting)entrar54();
+ };
+},"entrar quarto v54");
+renderer.xr.addEventListener("sessionstart",()=>{
+ sinal54=null;desdeSaida54=0;
+ if(window.__modoMR){fase54="fora";}
+ else{fase54="dentro";entrouEm54=performance.now();
+  setTimeout(()=>{if(renderer.xr.isPresenting&&fase54==="dentro"){
+   window.__modoMR=false;nucleo54();}},300);}
+});
+renderer.xr.addEventListener("sessionend",()=>{
+ fase54="fora";sinal54=null;desdeSaida54=0;
+});
+const atualizarAntes54=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes54)seguro(()=>atualizarAntes54(t,dt),"atualizar v53");
+ try{
+  if(!renderer.xr.isPresenting)return;
+  const estado=window.__fluxo34Geo?window.__fluxo34Geo.estado():"sala";
+  if(fase54!=="dentro"){
+   // fora: qualquer sinal de entrada vale (estado, modo ou travessia)
+   if(estado==="entrando"||estado==="sala"){entrar54();return;}
+   if(portaMR&&portaMR.visible){
+    camera.getWorldPosition(cam54);
+    const nx=Math.sin(portaMR.rotation.y),nz=Math.cos(portaMR.rotation.y);
+    const rx=cam54.x-portaMR.position.x,rz=cam54.z-portaMR.position.z;
+    const sinal=rx*nx+rz*nz,lateral=Math.abs(rx*nz-rz*nx);
+    if(sinal54!==null&&Math.sign(sinal)!==Math.sign(sinal54)&&
+       Math.abs(sinal)<.7&&lateral<1.05){entrar54();return;}
+    sinal54=sinal;
+   }
+   return;
+  }
+  // dentro: saida intencional completa (MR + estado mr persistentes)
+  if(window.__modoMR&&estado==="mr"&&
+     performance.now()-entrouEm54>5000){
+   if(!desdeSaida54)desdeSaida54=performance.now();
+   if(performance.now()-desdeSaida54>2500){sair54();return;}
+  }else desdeSaida54=0;
+  if(naPraia)return; // cenario escolhido no painel manda
+  window.__modoMR=false; // ressincroniza o fluxo antigo (mr -> sala)
+  nucleo54(); // quarto visivel TODO quadro, depois de todos os blocos
+  camera.getWorldPosition(cam54);
+  if((Math.abs(cam54.x)>6.2||cam54.z<-4.9||cam54.z>5.5||
+      cam54.y<.3||cam54.y>3.2)&&
+     (performance.now()-ultimaAncora54>800||
+      Math.abs(cam54.x)>10||Math.abs(cam54.z)>10))ancorar54();
+ }catch(e){if(window.console)console.warn("[galeria] v54",e);}
+};
+window.__quarto54={fase:()=>fase54,entrar:entrar54,nucleo:nucleo54};
 })();
 
 window.__galeriaCompleto=true;
