@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v41</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v42</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -8456,10 +8456,17 @@ window.__andarPara=(ponto)=>{
   marcador34.position.set(alvoCel34.x,.04,alvoCel34.z);
   marcador34.material.opacity=.95;return;}
  if(!poli34)capturarMapeado34();
- // v40: sala em tamanho real — apontar alcanca a sala inteira, mesmo com
- // mapeado pequeno (antes prendia no mapeado e nao saia do lugar)
+ // v42: alvo preso DENTRO do enquadramento (paredes = limites do mapeado);
+ // sem enquadramento, limites nativos da sala real (v40)
+ const enq42=(!naPraia&&window.__enquadramento42)?window.__enquadramento42:null;
  const limX40=naPraia?11:5.9,limZmin40=naPraia?-11:-4.5,limZmax40=naPraia?11:5.0;
- let alvo={x:Math.max(-limX40,Math.min(limX40,ponto.x)),
+ let alvo;
+ if(enq42){
+  const loc=sala.worldToLocal(new THREE.Vector3(ponto.x,0,ponto.z));
+  loc.x=Math.max(-enq42.larg/2+.35,Math.min(enq42.larg/2-.35,loc.x));
+  loc.z=Math.max(-enq42.prof/2+.35,Math.min(enq42.prof/2-.35,loc.z));
+  const mun=sala.localToWorld(loc);alvo={x:mun.x,z:mun.z};
+ }else alvo={x:Math.max(-limX40,Math.min(limX40,ponto.x)),
            z:Math.max(limZmin40,Math.min(limZmax40,ponto.z))};
  if(sala.visible&&!naPraia){ // desvio do album no mundo real (sala encaixada)
   albumGrp.getWorldPosition(tmp34);
@@ -8467,8 +8474,13 @@ window.__andarPara=(ponto)=>{
   const d=Math.hypot(alvo.x-tmp34.x,alvo.z-tmp34.z);
   if(d<raio){
    const a=Math.atan2(alvo.z-tmp34.z,alvo.x-tmp34.x||.01);
-   alvo={x:Math.max(-limX40,Math.min(limX40,tmp34.x+Math.cos(a)*raio)),
-         z:Math.max(limZmin40,Math.min(limZmax40,tmp34.z+Math.sin(a)*raio))};}}
+   alvo={x:tmp34.x+Math.cos(a)*raio,z:tmp34.z+Math.sin(a)*raio};
+   if(enq42){const loc=sala.worldToLocal(new THREE.Vector3(alvo.x,0,alvo.z));
+    loc.x=Math.max(-enq42.larg/2+.35,Math.min(enq42.larg/2-.35,loc.x));
+    loc.z=Math.max(-enq42.prof/2+.35,Math.min(enq42.prof/2-.35,loc.z));
+    const mun=sala.localToWorld(loc);alvo={x:mun.x,z:mun.z};}
+   else{alvo.x=Math.max(-limX40,Math.min(limX40,alvo.x));
+    alvo.z=Math.max(limZmin40,Math.min(limZmax40,alvo.z));}}}
  camera.getWorldPosition(cam34);
  alvoOffset34={x:offset34.x+(alvo.x-cam34.x),z:offset34.z+(alvo.z-cam34.z)};
  marcador34.position.set(alvo.x,.04,alvo.z);marcador34.material.opacity=.95;
@@ -8560,8 +8572,14 @@ window.__atualizarV5=(t,dt)=>{
      camera.getWorldPosition(cam34);
      const nx=cam34.x+(dir34.x*-ay+ladoX*ax)*dt*1.6;
      const nz=cam34.z+(dir34.z*-ay+ladoZ*ax)*dt*1.6;
-     const preso={x:Math.max(naPraia?-11:-5.9,Math.min(naPraia?11:5.9,nx)),
+     let preso={x:Math.max(naPraia?-11:-5.9,Math.min(naPraia?11:5.9,nx)),
                   z:Math.max(naPraia?-11:-4.5,Math.min(naPraia?11:5.0,nz))}; // v40: sala real
+     const enqA42=(!naPraia&&window.__enquadramento42)?window.__enquadramento42:null;
+     if(enqA42){ // v42: analogico anda a sala enquadrada inteira, sem sair dela
+      const loc=sala.worldToLocal(new THREE.Vector3(nx,0,nz));
+      loc.x=Math.max(-enqA42.larg/2+.3,Math.min(enqA42.larg/2-.3,loc.x));
+      loc.z=Math.max(-enqA42.prof/2+.3,Math.min(enqA42.prof/2-.3,loc.z));
+      const mun=sala.localToWorld(loc);preso={x:mun.x,z:mun.z};}
      offset34.x+=preso.x-cam34.x;offset34.z+=preso.z-cam34.z;
      alvoOffset34=null;marcador34.material.opacity=0;
     }}}
@@ -9560,6 +9578,228 @@ seguro(()=>{
   }
  }
 },"botoes porta MR v41");
+})();
+
+// ============ v42: ambiente enquadrado no rastreamento, sem miniatura ============
+// Pedido dele: o ambiente inteiro se enquadrar na sala rastreada — rastrear
+// antes, colocar no enquadramento, area da porta enquadrada pra entrar e o
+// resto enquadrado pra andar toda a sala normal, 1:1.
+// Jeito certo (sem repetir a maquete da v33-v39):
+// - paredes/chao/teto alinhados aos limites do mapeado: largura e
+//   comprimento = retangulo minimo do guardian, girado com ele;
+// - ALTURA (teto 4,2 m) e moveis/objetos em tamanho real de pessoa:
+//   escala do grupo travada em 1, nenhum objeto encolhe — so a POSICAO
+//   dos objetos e redistribuida/clampada dentro do enquadramento;
+// - porta na parede de entrada do enquadramento, com faixa livre entre a
+//   parede e a porta pra pessoa ficar do lado de fora e atravessar;
+//   dentro, a porta de sair fica no canto dessa mesma parede;
+// - dentro anda o mapeamento inteiro 1:1 (andar fisico), apontar/analogico
+//   presos no enquadramento (editado no fluxo v34 acima).
+// Mapeado pequeno: a sala fica do tamanho dele, mas altura/moveis reais e
+// apontar alcanca o resto. Sem guardian: quadrado de 3,4 m enquadrado.
+// Mantidos: MR porta fora, guia sem voz, mao/pinca, reserva direta, QR/tempo.
+(function(){
+let quadro42=null,sessaoDesde42=0,portaPara42=null,ultimaPorta42=null;
+const cam42=new THREE.Vector3(),dir42=new THREE.Vector3(),tmp42=new THREE.Vector3();
+window.__enquadramento42=null;
+
+function retangulo42(pts){
+ // retangulo minimo (area) do poligono mapeado, eixos u/v
+ let melhor=null;
+ for(let i=0;i<pts.length;i++){
+  const a=pts[i],b=pts[(i+1)%pts.length];
+  const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz);
+  if(L<.01)continue;
+  const ux=dx/L,uz=dz/L,vx=-uz,vz=ux;
+  let minu=1e9,maxu=-1e9,minv=1e9,maxv=-1e9;
+  pts.forEach(pt=>{
+   const u=pt.x*ux+pt.z*uz,v=pt.x*vx+pt.z*vz;
+   minu=Math.min(minu,u);maxu=Math.max(maxu,u);
+   minv=Math.min(minv,v);maxv=Math.max(maxv,v);});
+  const larg=maxu-minu,prof=maxv-minv,area=larg*prof;
+  if(!melhor||area<melhor.area){
+   const cu=(minu+maxu)/2,cv=(minv+maxv)/2;
+   melhor={area:area,ux:ux,uz:uz,vx:vx,vz:vz,
+    cx:cu*ux+cv*vx,cz:cu*uz+cv*vz};}
+ }
+ return melhor;
+}
+function calcularQuadro42(){
+ const info=window.__xrInfo||{};
+ camera.getWorldPosition(cam42);camera.getWorldDirection(dir42);dir42.y=0;
+ if(dir42.lengthSq()<.001)dir42.set(0,0,-1);dir42.normalize();
+ let pts;
+ if(info.bounds&&info.bounds.length>=3){
+  // guardian no mundo: bounds girados pelo yaw do rig + posicao do rig
+  // (neste momento o offset de apontar-e-ir ainda e zero)
+  pts=info.bounds.map(p=>{
+   tmp42.set(p.x,0,p.z).applyAxisAngle(new THREE.Vector3(0,1,0),rig.rotation.y);
+   return{x:tmp42.x+rig.position.x,z:tmp42.z+rig.position.z};});
+ }else{ // sem guardian: quadrado 3,4 m ao redor da pessoa, alinhado ao olhar
+  const ux=dir42.z,uz=-dir42.x;
+  pts=[[-1.7,-1.7],[1.7,-1.7],[1.7,1.7],[-1.7,1.7]].map(l=>({
+   x:cam42.x+l[0]*ux+l[1]*dir42.x,z:cam42.z+l[0]*uz+l[1]*dir42.z}));
+ }
+ const ret=retangulo42(pts);
+ if(!ret)return null;
+ // parede de entrada (+Z local, onde fica a porta): lado mais perto da
+ // pessoa; perto do centro, o lado de tras do olhar (album na frente)
+ const paraCam={x:cam42.x-ret.cx,z:cam42.z-ret.cz};
+ const dCam=Math.hypot(paraCam.x,paraCam.z);
+ if(dCam>.01){paraCam.x/=dCam;paraCam.z/=dCam;}
+ const candidatos=[
+  {x:ret.ux,z:ret.uz},{x:-ret.ux,z:-ret.uz},
+  {x:ret.vx,z:ret.vz},{x:-ret.vx,z:-ret.vz}];
+ let zw=candidatos[0],melhorNota=-1e9;
+ candidatos.forEach(c=>{
+  const nota=(c.x*paraCam.x+c.z*paraCam.z)*.7
+            +(c.x*-dir42.x+c.z*-dir42.z)*.3;
+  if(nota>melhorNota){melhorNota=nota;zw=c;}});
+ // eixo X local perpendicular, mao direita: Xw=(Zw.z,-Zw.x)
+ const xw={x:zw.z,z:-zw.x};
+ let minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;
+ pts.forEach(pt=>{
+  const rx=pt.x-ret.cx,rz=pt.z-ret.cz;
+  const lx=rx*xw.x+rz*xw.z,lz=rx*zw.x+rz*zw.z;
+  minX=Math.min(minX,lx);maxX=Math.max(maxX,lx);
+  minZ=Math.min(minZ,lz);maxZ=Math.max(maxZ,lz);});
+ const larg=Math.max(1.6,maxX-minX),prof=Math.max(1.6,maxZ-minZ);
+ // centro real do retangulo (bounds nao simetricos ao redor do centroide)
+ const ccx=(minX+maxX)/2,ccz=(minZ+maxZ)/2;
+ const cx=ret.cx+ccx*xw.x+ccz*zw.x,cz=ret.cz+ccx*xw.z+ccz*zw.z;
+ const yaw=Math.atan2(zw.x,zw.z); // local +Z -> Zw, local +X -> Xw
+ return{cx:cx,cz:cz,yaw:yaw,larg:larg,prof:prof,xw:xw,zw:zw,
+  guardian:!!(info.bounds&&info.bounds.length>=3)};
+}
+function arrumarFilho42(filho,q){
+ // posicao nativa guardada uma vez; tamanho do objeto NUNCA muda
+ if(!filho.userData.nat42)
+  filho.userData.nat42={p:filho.position.clone(),s:filho.scale.clone()};
+ if(filho.userData.quadro42===q)return;
+ filho.userData.quadro42=q;
+ const nat=filho.userData.nat42.p,esc=filho.userData.nat42.s;
+ const geo=filho.geometry,par=geo?geo.parameters:null;
+ const L=q.larg,P=q.prof;
+ filho.scale.copy(esc);
+ // casca da sala: chao/teto e paredes acompanham o enquadramento
+ if(par&&Math.abs(par.width-13)<.01&&Math.abs(par.height-11)<.01){
+  filho.position.set(0,nat.y,0);filho.scale.set(L/13,P/11,1);return;}
+ if(par&&par.width>9&&par.depth<.3&&Math.abs(nat.z)>4.8){ // parede fundo/frente
+  filho.position.set(0,nat.y,Math.sign(nat.z)*P/2);
+  filho.scale.set(esc.x*L/13,esc.y,esc.z);return;}
+ if(par&&par.depth>9&&par.width<.3&&Math.abs(nat.x)>6.2){ // parede lateral
+  filho.position.set(Math.sign(nat.x)*L/2,nat.y,0);
+  filho.scale.set(esc.x,esc.y,esc.z*P/11);return;}
+ if(par&&par.width>9&&Math.abs(nat.z)>4.8){ // filete fundo/frente
+  filho.position.set(0,nat.y,Math.sign(nat.z)*(P/2-.12));
+  filho.scale.set(esc.x*L/13,esc.y,esc.z);return;}
+ if(par&&par.depth>9&&Math.abs(nat.x)>6.2){ // filete lateral
+  filho.position.set(Math.sign(nat.x)*(L/2-.12),nat.y,0);
+  filho.scale.set(esc.x,esc.y,esc.z*P/11);return;}
+ if(par&&par.radius>=2){ // tapete: decoracao do chao, cabe no piso enquadrado
+  const k=Math.min(1,Math.max(.2,(Math.min(L,P)-.2)/(2*par.radius)));
+  filho.position.set(0,nat.y,Math.max(-P/2+par.radius*k,Math.min(P/2-par.radius*k,(nat.z-.25)*Math.min(1,Math.max(.55,P/10.7)))));
+  filho.scale.set(esc.x*k,esc.y*k,esc.z);return;}
+ // resto (moveis, quadros, album, objetos): tamanho real, posicao
+ // redistribuida com piso de 55% do espacamento e presa dentro das paredes
+ const fx=Math.min(1,Math.max(.55,L/13));
+ const fz=Math.min(1,Math.max(.55,P/10.7));
+ const mx=Math.max(.2,L/2-.35),mz=Math.max(.2,P/2-.35);
+ filho.position.set(
+  Math.max(-mx,Math.min(mx,nat.x*fx)),nat.y,
+  Math.max(-mz,Math.min(mz,(nat.z-.25)*fz)));
+}
+function aplicarQuadro42(){
+ const q=quadro42;if(!q)return;
+ [sala,praia].forEach(grp=>{
+  grp.scale.set(1,1,1); // nunca miniatura
+  grp.rotation.y=q.yaw;grp.position.set(q.cx,0,q.cz);
+  grp.updateMatrixWorld(true);});
+ sala.children.slice().forEach(f=>arrumarFilho42(f,q));
+ sala.updateMatrixWorld(true);
+}
+function localDaCamera42(){
+ camera.getWorldPosition(cam42);
+ return sala.worldToLocal(cam42.clone());
+}
+function colocarPortaEntrada42(){
+ const q=quadro42;if(!q||!portaMR.visible)return;
+ const loc=localDaCamera42();
+ // faixa de entrada entre a parede (+Z) e a porta: pessoa do lado de
+ // fora, espaco pra atravessar, resto da sala enquadrado pra andar
+ let zd=loc.z-.55;
+ zd=Math.max(-q.prof/2+1.4,Math.min(q.prof/2-.8,zd));
+ if(q.prof<2.4)zd=0;
+ const xd=Math.max(-q.larg/2+.7,Math.min(q.larg/2-.7,loc.x));
+ const mun=sala.localToWorld(new THREE.Vector3(xd,0,zd));
+ portaMR.scale.set(1,1,1);
+ portaMR.position.set(mun.x,0,mun.z);
+ portaMR.rotation.y=q.yaw; // de frente pra faixa de entrada
+ ultimaPorta42=portaMR.position.clone();portaPara42="mr";
+ aviso("🚪 Porta enquadrada na parede do seu espaço: fique na faixa de entrada e passe por ela pra entrar ✨");
+}
+function colocarPortaSaida42(){
+ const q=quadro42;if(!q||!portaMR.visible)return;
+ // canto da mesma parede de entrada, dentro da sala enquadrada
+ const mun=sala.localToWorld(new THREE.Vector3(
+  Math.max(-q.larg/2+.65,Math.min(q.larg/2-.65,q.larg/2-.65)),0,q.prof/2-.35));
+ portaMR.position.set(mun.x,0,mun.z);
+ portaMR.rotation.y=Math.atan2(q.cx-mun.x,q.cz-mun.z);
+ ultimaPorta42=portaMR.position.clone();portaPara42="sala";
+}
+renderer.xr.addEventListener("sessionstart",()=>{
+ quadro42=null;window.__enquadramento42=null;
+ sessaoDesde42=performance.now();portaPara42=null;ultimaPorta42=null;
+});
+renderer.xr.addEventListener("sessionend",()=>{
+ quadro42=null;window.__enquadramento42=null;portaPara42=null;
+});
+const atualizarAntes42=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes42)seguro(()=>atualizarAntes42(t,dt),"atualizar v41");
+ try{
+  if(!renderer.xr.isPresenting)return;
+  // enquadra depois da calibracao assentar (mesmo tempo da porta v34)
+  if(!quadro42&&performance.now()-sessaoDesde42>900&&!calibrarXR){
+   quadro42=calcularQuadro42();
+   if(quadro42){
+    window.__enquadramento42=quadro42;
+    aplicarQuadro42();
+    const txt="🏠 Ambiente enquadrado no seu espaço rastreado: "
+     +quadro42.larg.toFixed(1)+" × "+quadro42.prof.toFixed(1)
+     +" m, altura e móveis em tamanho real. Ande toda a sala normal 🚶";
+    status(txt);if(!window.__modoMR)aviso(txt);
+   }
+  }
+  if(!quadro42)return;
+  // filho novo (movel GLB que carregou depois) entra no enquadramento
+  sala.children.slice().forEach(f=>{
+   if(f.userData.quadro42!==quadro42)arrumarFilho42(f,quadro42);});
+  // sala nao sai do enquadramento (v33/v41 podem ter zerado o grupo)
+  if(sala.position.x!==quadro42.cx||sala.position.z!==quadro42.cz
+     ||sala.rotation.y!==quadro42.yaw||sala.scale.x!==1)
+   aplicarQuadro42();
+  // porta enquadrada: entrada na parede, sair no canto da mesma parede.
+  // Se a pessoa arrastar a porta (grip), nao briga: so recoloca ao trocar
+  // de estado (entrar/sair).
+  const estado=window.__fluxo34Geo?window.__fluxo34Geo.estado():"sala";
+  if(portaMR.visible&&(estado==="mr"||estado==="sala")){
+   const arrastou=ultimaPorta42&&portaPara42===estado
+    &&portaMR.position.distanceTo(ultimaPorta42)>.08;
+   if(portaPara42!==estado&&!arrastou){
+    if(estado==="mr")colocarPortaEntrada42();
+    else colocarPortaSaida42();
+   }else if(arrastou){
+    ultimaPorta42=portaMR.position.clone(); // respeita onde ela deixou
+   }
+  }
+ }catch(e){if(window.console)console.warn("[galeria] v42",e);}
+};
+// textos honestos do enquadramento
+seguro(()=>{
+ const explica=document.getElementById("explicaPorta23");
+ if(explica)explica.innerHTML="🚪 <b>É assim que entra:</b> rastreie o espaço da sala antes, toque em começar e o ambiente se enquadra no seu rastreamento — porta na parede de entrada, guia do lado chamando. Passe pela porta e ande toda a sala normal, em tamanho real ✨";
+},"textos v42");
 })();
 
 window.__galeriaCompleto=true;
