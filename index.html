@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v31</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v32</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -7553,9 +7553,9 @@ seguro(()=>{
  g.fillStyle="#f0ead8";g.font="36px system-ui,sans-serif";
  g.fillText("Depois largue os controles. O controle também funciona 🎮",512,392);
  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
- placaMao31=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.57),
+ placaMao31=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.46),
   new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false}));
- placaMao31.position.set(0,-.5,-1.7);placaMao31.renderOrder=95;
+ placaMao31.position.set(0,-.66,-1.9);placaMao31.renderOrder=95;
  placaMao31.visible=false;camera.add(placaMao31);
 },"placa aviso mao v31");
 
@@ -7695,7 +7695,7 @@ window.__atualizarV5=(t,dt)=>{
   }
   // espaco grande: centraliza a area mapeada na sala (uma vez por
   // sessao e de novo ao entrar pela porta, que recoloca o rig)
-  if(apresentando&&inicioSessao31&&performance.now()-inicioSessao31>800){
+  if(apresentando&&!window.__modoMR&&inicioSessao31&&performance.now()-inicioSessao31>800){ // v32: nunca na fase da porta
    if(eraMR31&&!window.__modoMR)centrado31=false; // entrou: recentra
    if(!centrado31&&espacoGrande31()){
     if(centrarEspacoGrande31()){
@@ -7708,6 +7708,67 @@ window.__atualizarV5=(t,dt)=>{
   }
   eraMR31=!!window.__modoMR;
  }catch(e){if(window.console)console.warn("[galeria] v31",e);}
+};
+})();
+
+
+// ============ v32: a porta NUNCA some ============
+// Teste dele na v31: mapeou tudo certinho, escutava os audios, mas a
+// porta nao aparecia e nao dava pra entrar. Causa: a recentralizacao
+// do espaco grande (v31) rodava tambem na fase da porta em realidade
+// mista e deslocava o rig; a porta, fixa na cena, ficava pra tras ou
+// fora da vista — e o acompanhamento da v30 so traz de volta se a
+// pessoa tiver ANDADO pra longe dela. Correcoes:
+// 1) recentralizar so depois de entrar na sala (nunca na fase da
+//    porta) — edicao direta na condicao da v31;
+// 2) VIGIA DA PORTA: enquanto estiver na fase da porta apresentando,
+//    a porta e forcada visivel (grupo + arte + plaquinha Entrar) e,
+//    se ficar atras da pessoa, longe demais (>2,8 m) ou colada na
+//    camera por ~0,8 s, ela volta sozinha pra frente, perto e de
+//    frente pra pessoa (espaco pequeno ou grande). Nos primeiros
+//    2 s (calibracao) a correcao e imediata. Arrastar com o grip e
+//    olhar em volta continua valendo: o vigia so age com a porta
+//    fora da vista de verdade.
+(function(){
+const cam32=new THREE.Vector3(),dir32=new THREE.Vector3(),para32=new THREE.Vector3();
+let portaDesde32=0,ruimDesde32=0,estavaNaPorta32=false;
+// arte que tem que estar visivel (depois dos cortes da v31: sem anel/texto)
+const artePorta32=[];
+seguro(()=>{portaMR.traverse(o=>{if(o.isMesh&&o.visible)artePorta32.push(o);});},
+ "arte porta v32");
+function trazerFrente32(){
+ if(window.__trazerPorta30&&window.__trazerPorta30(false))return;
+ camera.getWorldPosition(cam32);camera.getWorldDirection(dir32);dir32.y=0;
+ if(dir32.lengthSq()<.001)dir32.set(0,0,-1);
+ dir32.normalize();
+ portaMR.position.set(cam32.x+dir32.x*1.6,portaMR.position.y,cam32.z+dir32.z*1.6);
+ portaMR.rotation.y=Math.atan2(cam32.x-portaMR.position.x,cam32.z-portaMR.position.z);
+}
+const atualizarAntes32=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes32)seguro(()=>atualizarAntes32(t,dt),"atualizar v31");
+ try{
+  const naPorta=!!(window.__modoMR&&renderer.xr.isPresenting);
+  if(!naPorta){estavaNaPorta32=false;ruimDesde32=0;return;}
+  const agora=performance.now();
+  if(!estavaNaPorta32){estavaNaPorta32=true;portaDesde32=agora;ruimDesde32=0;}
+  // porta visivel sempre nesta fase: grupo, arte e plaquinha Entrar
+  if(!portaMR.visible)portaMR.visible=true;
+  artePorta32.forEach(o=>{if(!o.visible)o.visible=true;});
+  const placa32=portaMR.userData.placaEntrar31;
+  if(placa32&&!placa32.visible)placa32.visible=true;
+  camera.getWorldPosition(cam32);camera.getWorldDirection(dir32);dir32.y=0;
+  if(dir32.lengthSq()<.001){ruimDesde32=0;return;} // olhando pra cima/baixo
+  dir32.normalize();
+  para32.set(portaMR.position.x-cam32.x,0,portaMR.position.z-cam32.z);
+  const dist32=para32.length();
+  const frente32=dist32>.01?para32.normalize().dot(dir32):-1;
+  const ruim32=dist32>2.8||dist32<.5||frente32<0; // longe, colada ou atras
+  if(!ruim32){ruimDesde32=0;return;}
+  if(!ruimDesde32)ruimDesde32=agora;
+  const espera32=(agora-portaDesde32<2000)?0:800; // calibracao: corrige ja
+  if(agora-ruimDesde32>=espera32){trazerFrente32();ruimDesde32=0;}
+ }catch(e){if(window.console)console.warn("[galeria] vigia porta v32",e);}
 };
 })();
 
