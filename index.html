@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v52</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v53</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -9119,7 +9119,7 @@ function desenharDiag35(titulo,linha2,linha3,ok){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v52",512,338);
+ g.fillText("Galeria Virtual MK · v53",512,338);
  diagTex35.needsUpdate=true;
 }
 function atualizarDiag35(fontes,maos){
@@ -10427,7 +10427,7 @@ function atualizarDiag43(){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v52",512,338);
+ g.fillText("Galeria Virtual MK · v53",512,338);
  diagTex43.needsUpdate=true;
  status(titulo+" — "+linha2);
 }
@@ -12710,6 +12710,793 @@ window.__atualizarV5=(t,dt)=>{
 };
 })();
 
+
+
+// ============ v53: pessoa convidando na realidade mista ============
+// Ideia dele: gravar o aniversariante/casal convidando a pessoa a entrar;
+// quem grava ja ve a PORTA GUIA na tela pra enquadrar pessoa+porta do
+// jeito que quem vai ver no Quest; o sistema remove todo o fundo e a
+// pessoa fica em pe, tamanho real, ao lado da porta encantada em MR,
+// falando/convidando. Zoom na gravacao (slider, botoes, pinca e arrastar
+// o enquadramento) gravado de verdade no video (recorte no canvas).
+// Salva no projeto em experiencias.convite53 (sem coluna nova/SQL) e o
+// Quest pega na sincronia de 3s (hash ja inclui experiencias).
+(function(){
+const $53=id=>document.getElementById(id);
+const modo53=new URLSearchParams(location.search).get("modo");
+let convite53={url:"",nome:"",altura:170,lado:"esquerda",ligado:true,
+ recortar:true,forca:45};
+let pendConvite53=null,urlLocal53="",pausadoUsuario53=false;
+let estavaFora53=false,somTentado53=false,avisouFundo53=false;
+
+// ---------- pessoa em pe ao lado da porta (MR, tamanho real) ----------
+const conviteGrp53=new THREE.Group();conviteGrp53.name="convite53";
+conviteGrp53.visible=false;scene.add(conviteGrp53);
+const conviteEl53=document.createElement("video");
+conviteEl53.loop=true;conviteEl53.playsInline=true;
+conviteEl53.crossOrigin="anonymous";conviteEl53.preload="auto";
+conviteEl53.muted=true;
+const conviteVideoTex53=new THREE.VideoTexture(conviteEl53);
+conviteVideoTex53.colorSpace=THREE.SRGBColorSpace;
+const conviteCanvas53=document.createElement("canvas");
+conviteCanvas53.width=288;conviteCanvas53.height=512;
+const conviteCtx53=conviteCanvas53.getContext("2d",{willReadFrequently:true});
+const conviteCanvasTex53=new THREE.CanvasTexture(conviteCanvas53);
+conviteCanvasTex53.colorSpace=THREE.SRGBColorSpace;
+const conviteAmostra53=document.createElement("canvas");
+conviteAmostra53.width=72;conviteAmostra53.height=128;
+const conviteAmostraCtx53=conviteAmostra53.getContext("2d",{willReadFrequently:true});
+const conviteTela53=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+ new THREE.MeshBasicMaterial({map:conviteCanvasTex53,transparent:true,
+  opacity:.98,side:THREE.DoubleSide,depthWrite:false,alphaTest:.03}));
+conviteTela53.renderOrder=62;
+conviteGrp53.add(conviteTela53);
+// alvo de toque estreito: nao bloqueia o toque na porta ao lado
+const conviteAlvo53=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+ new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,
+  colorWrite:false,side:THREE.DoubleSide}));
+conviteAlvo53.position.z=.03;conviteAlvo53.userData.acao="convite53";
+conviteGrp53.add(conviteAlvo53);interativos.push(conviteAlvo53);
+const conviteBrilho53=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+ new THREE.MeshBasicMaterial({map:texLuz,color:0xffe2a0,transparent:true,
+  opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false,
+  side:THREE.DoubleSide}));
+conviteBrilho53.position.z=-.07;conviteBrilho53.renderOrder=61;
+conviteGrp53.add(conviteBrilho53);
+const conviteSombra53=new THREE.Mesh(new THREE.CircleGeometry(.5,36),
+ new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.30,
+  depthWrite:false}));
+conviteSombra53.rotation.x=-Math.PI/2;conviteSombra53.position.y=.015;
+conviteSombra53.renderOrder=60;conviteGrp53.add(conviteSombra53);
+let corFundo53=null,uniforme53=0,ultimaAnalise53=0,ultimoQuadro53=0;
+let recortado53=false,encaixou53=false;
+const cam53=new THREE.Vector3(),alvo53=new THREE.Vector3();
+
+function dimensoes53(){
+ let aspecto=.5625;
+ if(conviteEl53.videoWidth&&conviteEl53.videoHeight){
+  const a=conviteEl53.videoWidth/conviteEl53.videoHeight;
+  if(isFinite(a)&&a>.25&&a<2.2)aspecto=a;
+ }
+ let alt=Math.min(2.0,Math.max(1.4,(Number(convite53.altura)||170)/100));
+ let larg=alt*aspecto;
+ if(larg>1.7){larg=1.7;alt=larg/aspecto;} // casal: cabe ao lado da porta
+ return {alt:alt,larg:larg,aspecto:aspecto};
+}
+function ajustarTela53(){
+ const d=dimensoes53();
+ conviteTela53.scale.set(d.larg,d.alt,1);
+ // pes na linha guia da gravacao (~90% da altura): encosta no chao real
+ conviteTela53.position.y=d.alt/2-d.alt*.07;
+ conviteAlvo53.scale.set(d.larg*.62,d.alt*.92,1);
+ conviteAlvo53.position.y=conviteTela53.position.y;
+ conviteBrilho53.scale.set(d.larg*1.55,d.alt*1.12,1);
+ conviteBrilho53.position.y=d.alt/2;
+ conviteSombra53.scale.set(d.larg*1.15,.55,1);
+ return d;
+}
+function analisarFundo53(){
+ try{
+  const w=conviteAmostra53.width,h=conviteAmostra53.height;
+  conviteAmostraCtx53.drawImage(conviteEl53,0,0,w,h);
+  const d=conviteAmostraCtx53.getImageData(0,0,w,h).data;
+  let r=0,g=0,b=0,n=0;const bordas=[];
+  for(let x=0;x<w;x+=3){bordas.push(x);bordas.push((h-1)*w+x);}
+  for(let y=0;y<h;y+=3){bordas.push(y*w);bordas.push(y*w+w-1);}
+  bordas.forEach(i=>{r+=d[i*4];g+=d[i*4+1];b+=d[i*4+2];n++;});
+  r/=n;g/=n;b/=n;
+  let perto=0;
+  bordas.forEach(i=>{const dr=d[i*4]-r,dg=d[i*4+1]-g,db=d[i*4+2]-b;
+   if(Math.sqrt(dr*dr+dg*dg+db*db)<52)perto++;});
+  uniforme53=perto/bordas.length;
+  corFundo53=[r,g,b];
+  return uniforme53;
+ }catch(e){corFundo53=null;uniforme53=0;return 0;}
+}
+function processarConvite53(t){
+ const quer=convite53.recortar!==false;
+ if(!quer||conviteEl53.readyState<2||!conviteEl53.videoWidth){
+  if(recortado53){recortado53=false;
+   conviteTela53.material.map=conviteVideoTex53;
+   conviteTela53.material.alphaTest=0;
+   conviteTela53.material.needsUpdate=true;}
+  return;
+ }
+ if(t-ultimaAnalise53>2){ultimaAnalise53=t;analisarFundo53();}
+ if(!corFundo53||uniforme53<.35){
+  // fundo baguncado: nao inventa recorte feio; mostra o video e avisa
+  // no administrador (na gravacao guiada o fundo liso resolve)
+  if(recortado53){recortado53=false;
+   conviteTela53.material.map=conviteVideoTex53;
+   conviteTela53.material.alphaTest=0;
+   conviteTela53.material.needsUpdate=true;}
+  if(!avisouFundo53&&modo53!=="quest"){avisouFundo53=true;
+   status("⚠️ O fundo do vídeo do convite não é liso o bastante pra recortar bem. Grave de novo com a guia: fundo de uma cor só atrás da pessoa 🚪");}
+  return;
+ }
+ if(t-ultimoQuadro53<1/15)return;
+ ultimoQuadro53=t;
+ try{
+  const w=conviteCanvas53.width,h=conviteCanvas53.height;
+  conviteCtx53.drawImage(conviteEl53,0,0,w,h);
+  const img=conviteCtx53.getImageData(0,0,w,h),d=img.data;
+  const forca=Math.min(90,Math.max(15,Number(convite53.forca)||45));
+  const dentro=forca*.5,fora=forca*1.5;
+  const kr=corFundo53[0],kg=corFundo53[1],kb=corFundo53[2];
+  for(let i=0;i<d.length;i+=4){
+   const dr=d[i]-kr,dg=d[i+1]-kg,db=d[i+2]-kb;
+   const dist=Math.sqrt(dr*dr+dg*dg+db*db);
+   let a=(dist-dentro)/(fora-dentro);a=a<0?0:a>1?1:a;
+   a=a*a*(3-2*a);
+   d[i+3]=Math.round(255*a);
+   if(a>0&&a<1){ // tira o vazamento da cor do fundo da borda
+    const media=(d[i]+d[i+1]+d[i+2])/3,k=(1-a)*.35;
+    d[i]+=(media-d[i])*k;d[i+1]+=(media-d[i+1])*k;d[i+2]+=(media-d[i+2])*k;
+   }
+  }
+  conviteCtx53.putImageData(img,0,0);
+  if(!recortado53){recortado53=true;
+   conviteTela53.material.map=conviteCanvasTex53;
+   conviteTela53.material.alphaTest=.03;
+   conviteTela53.material.needsUpdate=true;}
+  conviteCanvasTex53.needsUpdate=true;
+ }catch(e){
+  if(recortado53){recortado53=false;
+   conviteTela53.material.map=conviteVideoTex53;
+   conviteTela53.material.alphaTest=0;
+   conviteTela53.material.needsUpdate=true;}
+ }
+}
+function tocarConvite53(comSom){
+ if(!conviteEl53.src)return;
+ if(comSom)conviteEl53.muted=false;
+ const p=conviteEl53.play();
+ if(p&&p.catch)p.catch(()=>{
+  conviteEl53.muted=true;
+  conviteEl53.play().catch(()=>{});
+ });
+}
+function pararConvite53(){
+ try{conviteEl53.pause();conviteEl53.muted=true;}catch(e){}
+ if(typeof musicaEl!=="undefined"&&musicaEl.volume<.2)musicaEl.volume=.4;
+}
+function atualizarConvite53(t,dt){
+ const temVideo=!!(convite53.url||pendConvite53);
+ const fora=!!(convite53.ligado!==false&&temVideo&&window.__modoMR&&
+  portaMR.visible);
+ conviteGrp53.visible=fora;
+ if(fora&&!estavaFora53){ // chegou na porta: convite comeca do inicio
+  pausadoUsuario53=false;somTentado53=false;encaixou53=false;
+  try{conviteEl53.currentTime=0;}catch(e){}
+  tocarConvite53(true); // tenta com som; se o Quest barrar, vai mudo
+ }
+ if(!fora&&estavaFora53)pararConvite53(); // entrou: convite fica la fora
+ estavaFora53=fora;
+ if(!fora)return;
+ if(conviteEl53.paused&&!pausadoUsuario53)tocarConvite53(somTentado53);
+ // musica de fundo abaixa enquanto a pessoa convida falando
+ if(typeof musicaEl!=="undefined"){
+  const falando=!conviteEl53.paused&&!conviteEl53.muted;
+  musicaEl.volume=falando?.07:.4;
+ }
+ processarConvite53(t);
+ const d=ajustarTela53();
+ camera.getWorldPosition(cam53);
+ let fx=cam53.x-portaMR.position.x,fz=cam53.z-portaMR.position.z;
+ const comp=Math.hypot(fx,fz);
+ if(comp<.001){fx=0;fz=1;}else{fx/=comp;fz/=comp;}
+ const direitaX=fz,direitaZ=-fx; // direita de quem esta olhando pra porta
+ const sinal=convite53.lado==="direita"?1:-1; // padrao: esquerda (fada na direita)
+ const lateral=Math.min(1.55,Math.max(1.12,.95+d.larg*.55));
+ alvo53.set(
+  portaMR.position.x+direitaX*sinal*lateral+fx*.22,0,
+  portaMR.position.z+direitaZ*sinal*lateral+fz*.22);
+ if(!encaixou53){conviteGrp53.position.copy(alvo53);encaixou53=true;}
+ else{
+  const k=Math.min(1,Math.max(0,dt||0)*5);
+  conviteGrp53.position.x+=(alvo53.x-conviteGrp53.position.x)*k;
+  conviteGrp53.position.z+=(alvo53.z-conviteGrp53.position.z)*k;
+  conviteGrp53.position.y=0;
+ }
+ conviteGrp53.rotation.y=Math.atan2(fx,fz); // de frente pra quem chega
+ conviteTela53.rotation.z=Math.sin(t*1.15)*.004; // presenca, sem balancar
+}
+const atualizarAntes53=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes53)seguro(()=>atualizarAntes53(t,dt),"atualizar v52");
+ try{atualizarConvite53(t,dt);}
+ catch(e){if(window.console)console.warn("[galeria] convite v53",e);}
+};
+// som: qualquer gesto libera (toque, gatilho, pinca vira select)
+function liberarSom53(){
+ if(!conviteGrp53.visible||pausadoUsuario53)return;
+ somTentado53=true;tocarConvite53(true);
+}
+document.addEventListener("pointerdown",liberarSom53,true);
+seguro(()=>{
+ for(let i=0;i<4;i++)
+  renderer.xr.getController(i).addEventListener("selectstart",liberarSom53);
+ renderer.xr.addEventListener("sessionstart",()=>{
+  setTimeout(liberarSom53,600);setTimeout(liberarSom53,1800);});
+},"som convite v53");
+// tocar na pessoa: pausa / volta com som
+seguro(()=>{
+ const agirAntes53=window.__agirV9;
+ window.__agirV9=(a,obj,ponto)=>{
+  if(a==="convite53"){
+   if(conviteEl53.paused||conviteEl53.muted){
+    pausadoUsuario53=false;somTentado53=true;tocarConvite53(true);
+    aviso("🚪 "+(convite53.nome||"O convite")+" chamando pra entrar ✨");
+   }else{
+    pausadoUsuario53=true;pararConvite53();
+    aviso("Convite pausado. Toque na pessoa pra ouvir de novo 🚪");
+   }
+   return;
+  }
+  if(agirAntes53)agirAntes53(a,obj,ponto);
+ };
+},"toque convite v53");
+
+// ---------- aplicar / salvar / sincronizar ----------
+function rotuloConvite53(){
+ const el=$53("conviteAtual53");if(!el)return;
+ el.textContent=(convite53.url||pendConvite53)
+  ?"🚪 Convite atual: "+(convite53.nome||"vídeo salvo no projeto")+
+   " — a pessoa aparece ao lado da porta, na realidade mista, convidando pra entrar."
+  :"🚪 Nenhum convite ainda — grave aqui com a porta guia na tela ou adicione o vídeo pronto.";
+ const previa=$53("convitePrevia53");
+ if(previa){
+  const src=urlLocal53||convite53.url||"";
+  if(src&&previa.getAttribute("src")!==src)previa.src=src;
+  previa.style.display=src?"block":"none";
+ }
+}
+function sincronizarControles53(){
+ const lig=$53("inConviteLigado53");if(lig)lig.checked=convite53.ligado!==false;
+ const nome=$53("inConviteNome53");
+ if(nome&&document.activeElement!==nome)nome.value=convite53.nome||"";
+ const alt=$53("inConviteAltura53");
+ if(alt)alt.value=Math.min(200,Math.max(140,Number(convite53.altura)||170));
+ const altV=$53("conviteAlturaValor53");
+ if(altV)altV.textContent="("+(Number(convite53.altura||170)/100)
+  .toFixed(2).replace(".",",")+" m)";
+ const lado=$53("inConviteLado53");if(lado)lado.value=convite53.lado||"esquerda";
+ const rec=$53("inConviteRecortar53");if(rec)rec.checked=convite53.recortar!==false;
+ const forca=$53("inConviteForca53");
+ if(forca)forca.value=Math.min(90,Math.max(15,Number(convite53.forca)||45));
+ rotuloConvite53();
+}
+function aplicarConvite53(url){
+ corFundo53=null;uniforme53=0;ultimaAnalise53=0;avisouFundo53=false;
+ if(!url){
+  pararConvite53();conviteEl53.removeAttribute("src");
+  try{conviteEl53.load();}catch(e){}
+  conviteGrp53.visible=false;rotuloConvite53();return;
+ }
+ if(conviteEl53.src!==url)conviteEl53.src=url;
+ conviteEl53.muted=true;
+ conviteEl53.onloadedmetadata=()=>seguro(()=>{
+  const vw=conviteEl53.videoWidth||720,vh=conviteEl53.videoHeight||1280;
+  const esc=Math.min(360/vw,512/vh,1);
+  conviteCanvas53.width=Math.max(72,Math.round(vw*esc));
+  conviteCanvas53.height=Math.max(72,Math.round(vh*esc));
+  conviteAmostra53.width=72;
+  conviteAmostra53.height=Math.max(40,Math.min(160,Math.round(72*vh/vw)));
+  ajustarTela53();
+ },"convite metadata v53");
+ ajustarTela53();rotuloConvite53();
+}
+async function salvarConvite53(rotulo){
+ if(window.__salvarMostrar52)return window.__salvarMostrar52(rotulo);
+ return salvarNuvem();
+}
+seguro(()=>{
+ const salvarAntes53=window.__salvarV9;
+ window.__salvarV9=async(cod,subir,comprimir)=>{
+  if(pendConvite53){
+   convite53.url=await subir(cod,pendConvite53,"convite");
+   pendConvite53=null;urlLocal53="";
+   aplicarConvite53(convite53.url);
+  }
+  if(salvarAntes53)await salvarAntes53(cod,subir,comprimir);
+ };
+ const dadosAntes53=window.__v9Dados;
+ if(dadosAntes53)window.__v9Dados=()=>{
+  const d=dadosAntes53()||{};
+  d.experiencias=Object.assign({},d.experiencias||{},{
+   convite53:{url:(convite53.url||"").indexOf("blob:")===0?"":(convite53.url||""),
+    nome:convite53.nome||"",altura:Number(convite53.altura)||170,
+    lado:convite53.lado||"esquerda",ligado:convite53.ligado!==false,
+    recortar:convite53.recortar!==false,
+    forca:Number(convite53.forca)||45}});
+  return d;};
+ const adotar53=ev=>{
+  const c=ev&&ev.experiencias&&ev.experiencias.convite53;
+  if(!c||typeof c!=="object")return;
+  convite53={url:c.url||"",nome:c.nome||"",
+   altura:Number(c.altura)||170,lado:c.lado||"esquerda",
+   ligado:c.ligado!==false,recortar:c.recortar!==false,
+   forca:Number(c.forca)||45};
+  if(!pendConvite53){urlLocal53="";aplicarConvite53(convite53.url);}
+  sincronizarControles53();
+ };
+ const extrasAntes53=window.__aplicarExtras;
+ window.__aplicarExtras=ev=>{
+  if(extrasAntes53)seguro(()=>extrasAntes53(ev),"extras convite v53");
+  seguro(()=>adotar53(ev),"adotar convite v53");};
+ const mesclarAntes53=window.__v9Mesclar;
+ if(mesclarAntes53)window.__v9Mesclar=ev=>{
+  mesclarAntes53(ev);
+  if(!convite53.url&&!pendConvite53)seguro(()=>adotar53(ev),"mesclar convite v53");};
+},"dados convite v53");
+
+// ---------- administrador: aba do convite ----------
+seguro(()=>{
+ const painel=$53("painel");if(!painel)return;
+ const css=document.createElement("style");
+ css.textContent=
+ "#convite53{border:1px solid rgba(212,175,55,.5);border-radius:14px;"+
+ "padding:11px 12px;margin:10px 0;background:rgba(0,0,0,.28)}"+
+ "#convite53 h3{margin:0 0 4px;font-family:Georgia,serif;font-size:17px;color:#f3d27a}"+
+ "#convite53 p{font-size:12.5px;color:#e8e2d0;line-height:1.5;margin:5px 0}"+
+ "#convite53 button{width:100%;padding:13px 12px;font-size:15.5px;"+
+ "border-radius:13px;margin:4px 0;text-align:left}"+
+ "#convite53 button.destaque{text-align:center;font-size:16.5px}"+
+ "#convitePrevia53{width:100%;max-height:300px;border-radius:12px;"+
+ "background:#000;margin:6px 0;display:none}";
+ document.head.appendChild(css);
+ const sec=document.createElement("div");
+ sec.className="sec19";sec.id="convite53";
+ sec.innerHTML="<h3>🚪 Convite na porta — pessoa chamando pra entrar</h3>"+
+  "<p class='explica'>O aniversariante ou o casal aparece <b>em pé, em "+
+  "tamanho real, ao lado da porta encantada</b> na realidade mista, "+
+  "convidando a pessoa a entrar na sala dele. Grave aqui: quem grava "+
+  "<b>já vê a porta guia na tela</b> pra enquadrar pessoa + porta do "+
+  "jeito que quem vai ver no Quest. O sistema <b>remove todo o fundo</b> "+
+  "e deixa só a pessoa, no lugar certo. Salvou, aparece no Quest.</p>"+
+  "<div id='conviteAtual53' style='color:#ffe9a8;font-size:14px;margin:4px 0'></div>"+
+  "<video id='convitePrevia53' controls playsinline loop muted></video>"+
+  "<div class='guiaHolo52'><b>Como gravar o convite:</b><br>"+
+  "📱 Celular <b>em pé (vertical)</b>, pessoa de corpo inteiro no lado "+
+  "marcado da guia, <b>apontando pra porta</b> e chamando<br>"+
+  "🧱 Fundo <b>liso de uma cor só</b> atrás (parede lisa), luz no rosto<br>"+
+  "🔎 Use o <b>zoom</b> e arraste a tela pra enquadrar pessoa + porta<br>"+
+  "🗣️ Fala pronta: “Oi! Vem comigo, entra aqui que eu te mostro "+
+  "minha sala!” — 10 a 30 segundos tá perfeito</div>"+
+  "<button id='btnConviteGravar53' type='button' class='destaque'>🎥 Gravar convite com a porta guia</button>"+
+  "<button id='btnConviteAdicionar53' type='button' class='destaque'>📁 Adicionar vídeo do convite pronto</button>"+
+  "<button id='btnConviteRoteiro53' type='button'>📋 Copiar fala pronta do convite</button>"+
+  "<label>Nome de quem convida (aniversariante / casal)</label>"+
+  "<input id='inConviteNome53' type='text' placeholder='ex.: Maria Clara · Ana &amp; Pedro' autocomplete='off'>"+
+  "<label class='exp'><input type='checkbox' id='inConviteLigado53' checked> 🚪 Mostrar a pessoa convidando ao lado da porta</label>"+
+  "<label>De que lado da porta a pessoa fica (pra quem olha)</label>"+
+  "<select id='inConviteLado53'><option value='esquerda'>⬅️ Esquerda da porta (fada na direita)</option>"+
+  "<option value='direita'>➡️ Direita da porta</option></select>"+
+  "<label>Altura da pessoa <span id='conviteAlturaValor53'>(1,70 m)</span></label>"+
+  "<input id='inConviteAltura53' type='range' min='140' max='200' step='1' value='170'>"+
+  "<label class='exp'><input type='checkbox' id='inConviteRecortar53' checked> ✂️ Remover todo o fundo (deixa só a pessoa)</label>"+
+  "<label>Força do recorte do fundo</label>"+
+  "<input id='inConviteForca53' type='range' min='15' max='90' value='45'>"+
+  "<p>Se sobrar fundo, aumente a força. Se comer a roupa/cabelo, diminua.</p>"+
+  "<button id='btnConviteRemover53' type='button'>🗑️ Tirar o vídeo do convite</button>"+
+  "<input id='inConvite53' type='file' accept='video/*' style='display:none'>";
+ const holo=$53("holograma52");
+ if(holo)holo.after(sec);else painel.appendChild(sec);
+ const passos=document.querySelector(".passos19");
+ if(passos){passos.style.flexWrap="wrap";
+  passos.innerHTML="<span>1 · Evento</span><span>2 · Fotos</span>"+
+   "<span>3 · Visual</span><span>🚪 Convite</span><span>💙 Holograma</span>"+
+   "<span>4 · Experiências</span><span>5 · Salvar</span>";}
+ const mudou53=msg=>{
+  sincronizarControles53();ajustarTela53();
+  status(msg+" Salvando sozinho pro Quest ☁️");};
+ $53("inConviteLigado53").addEventListener("change",e=>{
+  convite53.ligado=e.target.checked;
+  mudou53(convite53.ligado?"Pessoa convidando na porta 🚪":"Convite escondido.");});
+ $53("inConviteNome53").addEventListener("change",e=>{
+  convite53.nome=e.target.value.trim();mudou53("Nome do convite guardado 🚪");});
+ $53("inConviteLado53").addEventListener("change",e=>{
+  convite53.lado=e.target.value;encaixou53=false;
+  mudou53("Pessoa do "+(convite53.lado==="direita"?"lado direito":"lado esquerdo")+" da porta 🚪");});
+ $53("inConviteAltura53").addEventListener("input",e=>{
+  convite53.altura=Number(e.target.value)||170;
+  sincronizarControles53();ajustarTela53();});
+ $53("inConviteAltura53").addEventListener("change",()=>{
+  mudou53("Altura da pessoa ajustada 🚪");});
+ $53("inConviteRecortar53").addEventListener("change",e=>{
+  convite53.recortar=e.target.checked;corFundo53=null;ultimaAnalise53=0;
+  mudou53(convite53.recortar?"Recorte do fundo ligado ✂️":"Vídeo inteiro, sem recorte.");});
+ $53("inConviteForca53").addEventListener("input",e=>{
+  convite53.forca=Number(e.target.value)||45;});
+ $53("inConviteForca53").addEventListener("change",()=>{
+  mudou53("Força do recorte ajustada ✂️");});
+ $53("btnConviteAdicionar53").onclick=()=> $53("inConvite53").click();
+ $53("inConvite53").onchange=async()=>{
+  const f=$53("inConvite53").files&&$53("inConvite53").files[0];
+  $53("inConvite53").value="";if(!f)return;
+  pendConvite53=f;convite53.ligado=true;
+  if(!convite53.nome)convite53.nome=f.name;
+  if(urlLocal53)URL.revokeObjectURL(urlLocal53);
+  urlLocal53=URL.createObjectURL(f);
+  aplicarConvite53(urlLocal53);sincronizarControles53();
+  aviso("Convite aparecendo 🚪 Salvando pro Quest…");
+  await salvarConvite53("Vídeo do convite");
+ };
+ $53("btnConviteRemover53").onclick=async()=>{
+  pendConvite53=null;convite53.url="";urlLocal53="";
+  aplicarConvite53("");sincronizarControles53();
+  status("Vídeo do convite tirado. Salvando pro Quest ☁️");
+  await salvarConvite53("Convite removido");
+ };
+ $53("btnConviteRoteiro53").onclick=async()=>{
+  const nome=convite53.nome||"eu";
+  const texto="🎥 Convite na porta — grave em pé (vertical), corpo inteiro, "+
+   "fundo liso de uma cor só, do lado marcado da guia e apontando pra porta.\n\n"+
+   "Fala pronta:\n“Oi! Aqui é "+nome+"! Vem comigo — entra aqui pela "+
+   "porta que eu te mostro minha sala, tá tudo pronto pra você!”\n\n"+
+   "Sorria, acene chamando com a mão e aponte pra porta. 10 a 30 segundos.";
+  try{await navigator.clipboard.writeText(texto);
+   aviso("Fala do convite copiada 📋");}
+  catch(e){status(texto);}
+ };
+ $53("btnConviteGravar53").onclick=()=>abrirGravador53();
+ sincronizarControles53();
+},"admin convite v53");
+
+// ---------- gravador do convite: porta guia + zoom de verdade ----------
+// O zoom recorta o quadro no canvas 720x1280 que e gravado, entao o
+// enquadramento que quem grava ve (pessoa + porta guia) e o que fica
+// no video. Pinca, slider, botoes -/+ e arrastar pra mover o foco.
+let stream53=null,rec53=null,pedacos53=[],blob53=null,urlBlob53="",
+    frente53=false,inicioRec53=0,timerRec53=null,desenho53=0;
+let zoom53=1,panX53=0,panY53=0;
+function guiaConvite53(){
+ const svg=$53("conviteGuia53");if(!svg)return;
+ const pessoaEsq=convite53.lado!=="direita";
+ const cxPessoa=pessoaEsq?92:268,cxPorta=pessoaEsq?258:102;
+ svg.innerHTML=
+  "<rect x='14' y='14' width='332' height='612' rx='18' fill='none' "+
+  "stroke='rgba(255,233,168,.75)' stroke-width='3' stroke-dasharray='10 8'/>"+
+  // porta guia dourada, do tamanho/lugar que ela fica pra quem ve
+  "<path d='M"+(cxPorta-68)+" 575 L"+(cxPorta-68)+" 150 Q"+(cxPorta-68)+
+  " 62 "+cxPorta+" 62 Q"+(cxPorta+68)+" 62 "+(cxPorta+68)+" 150 L"+
+  (cxPorta+68)+" 575' fill='rgba(243,210,122,.13)' stroke='#f3d27a' "+
+  "stroke-width='6'/>"+
+  "<path d='M"+(cxPorta-48)+" 575 L"+(cxPorta-48)+" 165 Q"+(cxPorta-48)+
+  " 92 "+cxPorta+" 92 Q"+(cxPorta+48)+" 92 "+(cxPorta+48)+" 165 L"+
+  (cxPorta+48)+" 575' fill='none' stroke='rgba(255,243,207,.8)' "+
+  "stroke-width='3'/>"+
+  "<circle cx='"+(cxPorta+(pessoaEsq?-34:34))+"' cy='350' r='8' fill='#f3d27a'/>"+
+  "<text x='"+cxPorta+"' y='42' text-anchor='middle' fill='#ffe9a8' "+
+  "font-size='22' font-weight='700'>🚪 PORTA AQUI</text>"+
+  // pessoa/casal no outro lado, apontando pra porta
+  "<circle cx='"+cxPessoa+"' cy='118' r='46' fill='none' stroke='#6fe3ff' stroke-width='4'/>"+
+  "<path d='M"+cxPessoa+" 164 C"+(cxPessoa-42)+" 188 "+(cxPessoa-52)+
+  " 240 "+(cxPessoa-50)+" 340 L"+(cxPessoa-42)+" 560 M"+cxPessoa+
+  " 164 C"+(cxPessoa+42)+" 188 "+(cxPessoa+52)+" 240 "+(cxPessoa+50)+
+  " 340 L"+(cxPessoa+42)+" 560' fill='none' stroke='#6fe3ff' "+
+  "stroke-width='4' stroke-linecap='round'/>"+
+  "<path d='M"+cxPessoa+" 215 L"+(cxPessoa+(pessoaEsq?62:-62))+
+  " 255' stroke='#6fe3ff' stroke-width='5' stroke-linecap='round'/>"+
+  "<text x='"+cxPessoa+"' y='42' text-anchor='middle' fill='#aeeaff' "+
+  "font-size='22' font-weight='700'>VOCÊ AQUI</text>"+
+  "<line x1='40' y1='575' x2='320' y2='575' stroke='#ffe9a8' "+
+  "stroke-width='5' stroke-linecap='round'/>"+
+  "<text x='180' y='612' text-anchor='middle' fill='#ffe9a8' "+
+  "font-size='20' font-weight='700'>PÉS NESTA LINHA · APONTE PRA PORTA</text>";
+}
+function rotuloZoom53(){
+ const el=$53("conviteZoomValor53");
+ if(el)el.textContent="🔎 Zoom "+Math.round(zoom53*100)+"%";
+ const slider=$53("conviteZoom53");
+ if(slider)slider.value=Math.round(zoom53*100);
+}
+function definirZoom53(z){
+ zoom53=Math.min(2.5,Math.max(1,Number(z)||1));
+ panX53=Math.max(-.35,Math.min(.35,panX53));
+ panY53=Math.max(-.35,Math.min(.35,panY53));
+ rotuloZoom53();
+}
+function desenharConvite53(){
+ const video=$53("conviteFonte53"),canvas=$53("conviteCanvas53");
+ if(!video||!canvas)return;
+ const ctx=canvas.getContext("2d");
+ const vw=video.videoWidth||720,vh=video.videoHeight||1280;
+ const alvo=9/16;
+ let sw=vw,sh=vh;
+ if(vw/vh>alvo)sw=vh*alvo;else sh=vw/alvo;
+ sw/=zoom53;sh/=zoom53;
+ let cx=vw*(.5+panX53),cy=vh*(.5+panY53);
+ cx=Math.max(sw/2,Math.min(vw-sw/2,cx));
+ cy=Math.max(sh/2,Math.min(vh-sh/2,cy));
+ ctx.fillStyle="#000";ctx.fillRect(0,0,720,1280);
+ if(video.readyState>=2){
+  ctx.save();
+  if(frente53){ctx.translate(720,0);ctx.scale(-1,1);}
+  ctx.drawImage(video,cx-sw/2,cy-sh/2,sw,sh,0,0,720,1280);
+  ctx.restore();
+ }
+}
+function loopDesenho53(){
+ cancelAnimationFrame(desenho53);
+ const passo=()=>{
+  const ov=$53("gravadorConvite53");
+  if(!ov||ov.style.display==="none")return;
+  desenharConvite53();
+  desenho53=requestAnimationFrame(passo);
+ };
+ passo();
+}
+function pararCamera53(){
+ if(stream53){stream53.getTracks().forEach(t=>t.stop());stream53=null;}
+ if(timerRec53){clearInterval(timerRec53);timerRec53=null;}
+ cancelAnimationFrame(desenho53);
+}
+async function ligarCamera53(){
+ const video=$53("conviteFonte53"),msg=$53("conviteMsg53");
+ pararCamera53();
+ const tentativas=[
+  {video:{facingMode:{ideal:frente53?"user":"environment"},
+   width:{ideal:1080},height:{ideal:1920},aspectRatio:{ideal:9/16},
+   frameRate:{ideal:30,max:30}},
+   audio:{echoCancellation:true,noiseSuppression:true}},
+  {video:{facingMode:frente53?"user":"environment"},audio:true},
+  {video:true,audio:true}];
+ let ultimoErro=null;
+ for(const c of tentativas){
+  try{stream53=await navigator.mediaDevices.getUserMedia(c);break;}
+  catch(e){ultimoErro=e;}}
+ if(!stream53)throw ultimoErro||new Error("camera");
+ video.controls=false;video.removeAttribute("src");
+ video.srcObject=stream53;video.muted=true;
+ await video.play().catch(()=>{});
+ guiaConvite53();rotuloZoom53();loopDesenho53();
+ if(msg)msg.textContent="Enquadre igual quem vai ver: pessoa no lado marcado, apontando pra porta guia, pés na linha e fundo liso atrás. Use o zoom 🔎 e arraste a tela pra ajustar. Depois toque em ● Gravar.";
+}
+function erroCamera53(e){
+ const msg=$53("conviteMsg53");if(!msg)return;
+ const nome=e&&e.name||"";
+ msg.textContent=(nome==="NotAllowedError"||nome==="SecurityError")
+  ?"⚠️ A câmera foi bloqueada. Toque no cadeado ao lado do endereço, permita Câmera e Microfone e abra de novo. Ou use 📁 Adicionar vídeo pronto."
+  :"⚠️ Não consegui abrir a câmera neste aparelho. Use 📁 Adicionar vídeo pronto — em pé, corpo inteiro, fundo liso e apontando pra onde a porta vai ficar.";
+}
+function abrirGravador53(){
+ seguro(()=>{
+  if(!$53("gravadorConvite53")){
+   const css=document.createElement("style");
+   css.textContent=
+   "#gravadorConvite53{position:fixed;inset:0;z-index:9999;"+
+   "background:rgba(5,8,24,.96);display:flex;flex-direction:column;"+
+   "align-items:center;padding:12px;box-sizing:border-box;color:#fff;"+
+   "font-family:system-ui;overflow:auto}"+
+   "#gravadorConvite53 h3{margin:2px 0 6px;font-size:19px;color:#ffe9a8;text-align:center}"+
+   "#convitePalco53{position:relative;width:min(92vw,400px);aspect-ratio:9/16;"+
+   "max-height:56vh;background:#000;border-radius:16px;overflow:hidden;"+
+   "border:2px solid rgba(243,210,122,.7);touch-action:none}"+
+   "#conviteCanvas53{width:100%;height:100%;display:block}"+
+   "#conviteFonte53{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}"+
+   "#convitePreviaRec53{position:absolute;inset:0;width:100%;height:100%;"+
+   "object-fit:cover;display:none;background:#000}"+
+   "#conviteGuia53{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}"+
+   "#conviteMsg53{max-width:440px;text-align:center;font-size:14px;"+
+   "line-height:1.5;color:#fff3d6;margin:8px 0}"+
+   "#gravadorConvite53 .linha53{display:flex;gap:8px;flex-wrap:wrap;"+
+   "justify-content:center;max-width:470px;align-items:center}"+
+   "#gravadorConvite53 button{padding:13px 16px;border-radius:13px;"+
+   "border:1px solid rgba(212,175,55,.6);background:#17172a;color:#ffe9a8;font-size:15.5px}"+
+   "#btnRec53{background:#7a1f2b!important;color:#fff!important;font-weight:700}"+
+   "#conviteTempo53{font-size:17px;color:#ff8fa3;font-weight:700;min-height:22px}"+
+   "#conviteZoomLinha53{display:flex;gap:8px;align-items:center;"+
+   "width:min(92vw,440px);margin:6px 0}"+
+   "#conviteZoom53{flex:1;accent-color:#d4af37;height:34px}"+
+   "#conviteZoomValor53{color:#ffe9a8;font-weight:700;min-width:92px;text-align:center}";
+   document.head.appendChild(css);
+   const ov=document.createElement("div");ov.id="gravadorConvite53";
+   ov.innerHTML="<h3>🎥 Gravar convite — pessoa + porta no enquadramento</h3>"+
+    "<div id='convitePalco53'>"+
+    "<canvas id='conviteCanvas53' width='720' height='1280'></canvas>"+
+    "<video id='conviteFonte53' playsinline autoplay muted></video>"+
+    "<video id='convitePreviaRec53' playsinline loop controls></video>"+
+    "<svg id='conviteGuia53' viewBox='0 0 360 640' preserveAspectRatio='none'></svg></div>"+
+    "<div id='conviteTempo53'></div>"+
+    "<div id='conviteZoomLinha53'>"+
+    "<button id='btnZoomMenos53' type='button' aria-label='Diminuir zoom'>−</button>"+
+    "<input id='conviteZoom53' type='range' min='100' max='250' step='5' value='100'>"+
+    "<button id='btnZoomMais53' type='button' aria-label='Aumentar zoom'>+</button>"+
+    "<span id='conviteZoomValor53'>🔎 Zoom 100%</span></div>"+
+    "<p id='conviteMsg53'>📱 Celular em pé · pessoa no lado marcado apontando pra porta guia · fundo liso · zoom e arrastar pra enquadrar igual quem vai ver.</p>"+
+    "<div class='linha53'>"+
+    "<button id='btnRec53' type='button'>● Gravar</button>"+
+    "<button id='btnLado53' type='button'>🔀 Trocar lado da pessoa</button>"+
+    "<button id='btnVirarCam53' type='button'>🔄 Virar câmera</button>"+
+    "<button id='btnZoomReset53' type='button'>🎯 Zoom 100%</button>"+
+    "<button id='btnUsarConvite53' type='button' style='display:none'>✅ Usar este convite</button>"+
+    "<button id='btnRegravar53' type='button' style='display:none'>↩️ Gravar de novo</button>"+
+    "<button id='btnFecharRec53' type='button'>✕ Fechar</button></div>";
+   document.body.appendChild(ov);
+   $53("btnFecharRec53").onclick=fecharGravador53;
+   $53("btnVirarCam53").onclick=async()=>{
+    if(rec53&&rec53.state==="recording")return;
+    frente53=!frente53;
+    try{await ligarCamera53();}catch(e){erroCamera53(e);}};
+   $53("btnLado53").onclick=()=>{
+    convite53.lado=convite53.lado==="direita"?"esquerda":"direita";
+    encaixou53=false;guiaConvite53();sincronizarControles53();
+    const selLado=$53("inConviteLado53");
+    if(selLado)selLado.dispatchEvent(new Event("change",{bubbles:true}));
+    const msg=$53("conviteMsg53");
+    if(msg)msg.textContent="Pessoa agora do lado "+
+     (convite53.lado==="direita"?"direito":"esquerdo")+
+     " da porta — a guia trocou junto. Enquadre e grave 🚪";};
+   $53("conviteZoom53").addEventListener("input",e=>{
+    definirZoom53(Number(e.target.value)/100);});
+   $53("btnZoomMenos53").onclick=()=>definirZoom53(zoom53-.15);
+   $53("btnZoomMais53").onclick=()=>definirZoom53(zoom53+.15);
+   $53("btnZoomReset53").onclick=()=>{panX53=0;panY53=0;definirZoom53(1);};
+   $53("btnRec53").onclick=alternarGravacao53;
+   $53("btnRegravar53").onclick=async()=>{
+    blob53=null;
+    if(urlBlob53){URL.revokeObjectURL(urlBlob53);urlBlob53="";}
+    $53("btnUsarConvite53").style.display="none";
+    $53("btnRegravar53").style.display="none";
+    $53("btnRec53").style.display="";
+    $53("convitePreviaRec53").style.display="none";
+    $53("conviteCanvas53").style.display="block";
+    $53("conviteGuia53").style.opacity="1";
+    try{await ligarCamera53();}catch(e){erroCamera53(e);}};
+   $53("btnUsarConvite53").onclick=usarGravado53;
+   // pinca = zoom, arrastar = mover o enquadramento (foco)
+   const palco=$53("convitePalco53"),pontos=new Map();
+   let distPinca=0,ultimoToque=0;
+   palco.addEventListener("pointerdown",e=>{
+    palco.setPointerCapture(e.pointerId);
+    pontos.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pontos.size===2){
+     const p=[...pontos.values()];
+     distPinca=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+    }
+    const agora=Date.now();
+    if(agora-ultimoToque<320){panX53=0;panY53=0;definirZoom53(1);}
+    ultimoToque=agora;
+   });
+   palco.addEventListener("pointermove",e=>{
+    if(!pontos.has(e.pointerId))return;
+    const antes=pontos.get(e.pointerId);
+    pontos.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const rect=palco.getBoundingClientRect();
+    if(pontos.size===2){
+     const p=[...pontos.values()];
+     const dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+     if(distPinca>0)definirZoom53(zoom53*dist/distPinca);
+     distPinca=dist;
+    }else if(pontos.size===1){
+     const dx=e.clientX-antes.x,dy=e.clientY-antes.y;
+     panX53+=(frente53?1:-1)*dx/rect.width*.7/zoom53;
+     panY53-=dy/rect.height*.7/zoom53;
+     definirZoom53(zoom53); // aplica os limites do pan
+    }
+   });
+   const soltar=e=>{pontos.delete(e.pointerId);distPinca=0;};
+   palco.addEventListener("pointerup",soltar);
+   palco.addEventListener("pointercancel",soltar);
+   palco.addEventListener("wheel",e=>{
+    e.preventDefault();
+    definirZoom53(zoom53*(e.deltaY<0?1.08:.92));
+   },{passive:false});
+  }
+  $53("gravadorConvite53").style.display="flex";
+  blob53=null;zoom53=1;panX53=0;panY53=0;
+  $53("btnUsarConvite53").style.display="none";
+  $53("btnRegravar53").style.display="none";
+  $53("btnRec53").style.display="";
+  $53("btnRec53").textContent="● Gravar";
+  $53("conviteTempo53").textContent="";
+  $53("convitePreviaRec53").style.display="none";
+  $53("conviteCanvas53").style.display="block";
+  $53("conviteGuia53").style.opacity="1";
+  guiaConvite53();rotuloZoom53();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||
+     typeof MediaRecorder==="undefined"){
+   erroCamera53(new Error("sem gravador"));return;}
+  ligarCamera53().catch(erroCamera53);
+ },"abrir gravador convite v53");
+}
+function fecharGravador53(){
+ if(rec53&&rec53.state==="recording"){try{rec53.stop();}catch(e){}}
+ pararCamera53();
+ const ov=$53("gravadorConvite53");if(ov)ov.style.display="none";
+}
+function alternarGravacao53(){
+ const btn=$53("btnRec53"),msg=$53("conviteMsg53"),tempo=$53("conviteTempo53");
+ if(rec53&&rec53.state==="recording"){rec53.stop();return;}
+ if(!stream53){ligarCamera53().catch(erroCamera53);return;}
+ desenharConvite53();
+ const canvas=$53("conviteCanvas53");
+ let saida=null;
+ try{
+  if(!canvas.captureStream)throw new Error("sem captureStream");
+  saida=canvas.captureStream(30);
+  stream53.getAudioTracks().forEach(t=>saida.addTrack(t));
+ }catch(e){saida=stream53;
+  if(msg)msg.textContent="⚠️ Neste aparelho o zoom fica só na prévia (o vídeo grava sem o recorte do zoom). Enquadre afastando/aproximando o celular e grave 🚪";}
+ const tipos=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4",
+  "video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+ const mime=tipos.find(t=>{try{return MediaRecorder.isTypeSupported(t);}catch(e){return false;}});
+ try{
+  rec53=new MediaRecorder(saida,mime?{mimeType:mime,
+   videoBitsPerSecond:3500000,audioBitsPerSecond:128000}:
+   {videoBitsPerSecond:3500000,audioBitsPerSecond:128000});
+ }catch(e){erroCamera53(e);return;}
+ pedacos53=[];blob53=null;
+ rec53.ondataavailable=e=>{if(e.data&&e.data.size)pedacos53.push(e.data);};
+ rec53.onstop=()=>{
+  pararCamera53();
+  const tipo=rec53.mimeType||mime||"video/webm";
+  blob53=new Blob(pedacos53,{type:tipo});
+  const previa=$53("convitePreviaRec53");
+  if(urlBlob53)URL.revokeObjectURL(urlBlob53);
+  urlBlob53=URL.createObjectURL(blob53);
+  previa.src=urlBlob53;previa.muted=false;previa.controls=true;
+  previa.style.display="block";
+  $53("conviteCanvas53").style.display="none";
+  $53("conviteGuia53").style.opacity=".35"; // confere o enquadramento
+  previa.play().catch(()=>{});
+  btn.style.display="none";
+  $53("btnUsarConvite53").style.display="";
+  $53("btnRegravar53").style.display="";
+  const seg=Math.round((Date.now()-inicioRec53)/1000);
+  if(msg)msg.textContent="Confira na guia: pessoa no lado certo, apontando pra porta, fundo liso e voz clara? ("+
+   seg+"s, zoom "+Math.round(zoom53*100)+"%, "+
+   (blob53.size/1048576).toFixed(1).replace(".",",")+
+   " MB) Toque em ✅ Usar este convite pra salvar e aparecer no Quest.";
+  if(tempo)tempo.textContent="";
+ };
+ inicioRec53=Date.now();
+ rec53.start(500);
+ btn.textContent="■ Parar gravação";
+ if(msg)msg.textContent="🔴 Gravando o convite… pessoa chamando e apontando pra porta guia. Zoom e arrastar continuam valendo. Toque em ■ Parar quando terminar (máximo 1 minuto).";
+ if(timerRec53)clearInterval(timerRec53);
+ timerRec53=setInterval(()=>{
+  const seg=Math.floor((Date.now()-inicioRec53)/1000);
+  if(tempo)tempo.textContent="🔴 "+Math.floor(seg/60)+":"+
+   String(seg%60).padStart(2,"0");
+  if(seg>=60&&rec53&&rec53.state==="recording")rec53.stop();
+ },250);
+}
+async function usarGravado53(){
+ if(!blob53)return;
+ const ext=(blob53.type.indexOf("mp4")>=0)?"mp4":"webm";
+ const arq=new File([blob53],"convite-porta-gravado."+ext,{type:blob53.type});
+ pendConvite53=arq;convite53.ligado=true;
+ if(urlLocal53)URL.revokeObjectURL(urlLocal53);
+ urlLocal53=URL.createObjectURL(arq);
+ aplicarConvite53(urlLocal53);sincronizarControles53();
+ fecharGravador53();
+ aviso("Convite gravado 🚪 Salvando pro Quest…");
+ await salvarConvite53("Vídeo do convite");
+}
+window.__convite53={aplicar:aplicarConvite53,estado:()=>convite53};
+})();
 
 window.__galeriaCompleto=true;
 </script>
