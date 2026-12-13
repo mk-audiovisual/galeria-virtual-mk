@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v50</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v51</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -8995,7 +8995,7 @@ function desenharDiag35(titulo,linha2,linha3,ok){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v50",512,338);
+ g.fillText("Galeria Virtual MK · v51",512,338);
  diagTex35.needsUpdate=true;
 }
 function atualizarDiag35(fontes,maos){
@@ -10303,7 +10303,7 @@ function atualizarDiag43(){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v50",512,338);
+ g.fillText("Galeria Virtual MK · v51",512,338);
  diagTex43.needsUpdate=true;
  status(titulo+" — "+linha2);
 }
@@ -11594,6 +11594,305 @@ window.__atualizarV5=(t,dt)=>{
   }
  }catch(e){if(window.console)console.warn("[galeria] v50",e);}
 };
+})();
+
+
+// ============ v51: fotos da parede editaveis (separadas do album) ============
+// Relato dele: queria alterar as fotos que estao na parede e nao tinha
+// lugar pra alterar. Causa: era UMA lista so (coluna fotos) alimentando
+// o album E os quadros da parede, e o botao chamava "Fotos do album" —
+// nao existia onde mexer so na parede. Agora:
+// 1) caixinha clara na secao 2 do administrador: "Fotos da parede
+//    (quadros)", com miniaturas numeradas, tirar uma, trocar uma,
+//    adicionar, trocar todas, tirar todas e voltar a usar o album;
+// 2) lista SEPARADA do album, salva no projeto em
+//    experiencias.fotos_parede51 (sem coluna nova/SQL): trocar a parede
+//    nao mexe no livro, trocar o album nao mexe na parede;
+// 3) projeto antigo sem lista da parede: a parede continua usando as
+//    fotos do album (como sempre foi) ate ele mexer aqui — a primeira
+//    mexida copia a lista atual e separa;
+// 4) salva sozinho (upload + salvar tudo) e o Quest pega na sincronia
+//    v46 (o hash dela ja inclui experiencias). A foto GRANDE do meio
+//    continua sendo o botao "Foto grande do casal".
+(function(){
+const modo51=new URLSearchParams(location.search).get("modo");
+const $51=id=>document.getElementById(id);
+let paredeUrls51=null;   // null = ainda usa as fotos do album
+let paredeRemovida51=false; // voltou a usar o album: apaga a chave ao salvar
+let pendParede51=[];     // [{file, indice}] indice null = acrescenta no fim
+let indiceTroca51=null, trocarTodas51=false, salvandoParede51=false;
+let texParede51=[], assinatura51="", blobsTex51=[], blobsMini51=[];
+
+function listaAtual51(){ // o que a parede mostra agora (sem pendentes)
+ return paredeUrls51!==null?paredeUrls51:fotosUrls;}
+function urlsPrevia51(destino){
+ const urls=listaAtual51().slice();
+ pendParede51.forEach(p=>{
+  const u=URL.createObjectURL(p.file);destino.push(u);
+  if(p.indice!==null&&p.indice<urls.length)urls[p.indice]=u;
+  else urls.push(u);});
+ return urls;}
+function aplicarParede51(){
+ blobsTex51.forEach(u=>{try{URL.revokeObjectURL(u);}catch(e){}});
+ blobsTex51=[];
+ texParede51.forEach(t=>{try{t.dispose();}catch(e){}});
+ texParede51=[];
+ if(paredeUrls51===null&&!pendParede51.length){
+  // sem lista propria: parede = fotos do album (comportamento de sempre)
+  quadrosFoto.forEach((q,i)=>{
+   q.userData.img.material.map=fotos[i%fotos.length];
+   q.userData.img.material.needsUpdate=true;});
+  return;}
+ const urls=urlsPrevia51(blobsTex51);
+ if(!urls.length){ // tirou todas: quadros voltam aos exemplos
+  quadrosFoto.forEach((q,i)=>{
+   q.userData.img.material.map=fotoExemplo(i);
+   q.userData.img.material.needsUpdate=true;});
+  return;}
+ const tex=urls.map(u=>{const t=new THREE.TextureLoader().load(u);
+  t.colorSpace=THREE.SRGBColorSpace;
+  t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  return t;});
+ texParede51=tex.slice();
+ quadrosFoto.forEach((q,i)=>{
+  q.userData.img.material.map=tex[i%tex.length];
+  q.userData.img.material.needsUpdate=true;});
+}
+// aplicarFotos (album) tambem pintava os quadros: depois dela, a parede
+// reaplica a lista dela — album e parede nao se misturam mais.
+seguro(()=>{
+ const aplicarAntes51=aplicarFotos;
+ aplicarFotos=urls=>{aplicarAntes51(urls);aplicarParede51();renderParede51();};
+},"parede separada do album v51");
+
+async function preparar51(){
+ // antes da primeira mexida, abre o codigo pra nao separar de lista vazia
+ const cod=codigoAtual();
+ if(cod&&codigoAbertoNestaSessao!==cod&&paredeUrls51===null&&
+    !pendParede51.length)
+  await abrirCodigo(true);}
+function materializar51(){
+ if(paredeUrls51===null){paredeUrls51=fotosUrls.slice();
+  paredeRemovida51=false;}}
+async function subirPendParede51(){
+ const cod=codigoAtual();
+ if(!cod||!pendParede51.length)return !!cod;
+ while(pendParede51.length){
+  const p=pendParede51[0];
+  const leve=await comprimirFoto(p.file);
+  const u=await subirArquivo(cod,
+   new File([leve],p.file.name.replace(/\.[^.]+$/,".jpg"),
+    {type:"image/jpeg"}),"parede");
+  materializar51();
+  if(p.indice!==null&&p.indice<paredeUrls51.length)
+   paredeUrls51[p.indice]=u;
+  else if(paredeUrls51.indexOf(u)<0)paredeUrls51.push(u);
+  pendParede51.shift();}
+ return true;}
+async function salvarParede51(motivo){
+ if(salvandoParede51)return;salvandoParede51=true;
+ try{
+  const cod=codigoAtual();
+  if(!cod){
+   status("🖼️ Fotos da parede prontas aqui. Digite o código do evento "+
+    "e toque em 💾 SALVAR TUDO pra ficar no projeto e aparecer no Quest.");
+   renderParede51();return;}
+  status("🖼️ Salvando as fotos da parede no projeto ("+motivo+")…");
+  const subiu=await subirPendParede51().catch(()=>false);
+  aplicarParede51();renderParede51();
+  await salvarNuvem(); // confirmacao de verdade e a da v46
+  if(subiu&&!pendParede51.length)
+   status("🖼️ Fotos da parede salvas no projeto ☁️ "+
+    (paredeUrls51===null?"A parede voltou a usar as fotos do álbum.":
+     paredeUrls51.length+" foto(s) na parede")+
+    " — o Quest pega em segundos 📱🥽 O álbum não foi mexido.");
+ }catch(e){
+  status("⚠️ As fotos da parede não subiram agora (internet?). "+
+   "Elas ficam aqui — toque em 💾 SALVAR TUDO pra tentar de novo.");
+ }finally{salvandoParede51=false;renderParede51();}}
+function mudouParede51(motivo){
+ assinatura51="";aplicarParede51();renderParede51();
+ aviso("🖼️ Fotos da parede — salvando pro Quest…");
+ salvarParede51(motivo);}
+
+function renderParede51(){
+ const grade=$51("paredeGrade51"),rot=$51("paredeStatus51");
+ if(!grade||!rot)return;
+ const atuais=listaAtual51();
+ const ass=(paredeUrls51===null?"album:":"parede:")+atuais.join("|")+
+  "#"+pendParede51.map(p=>p.file.name+p.file.size+"@"+p.indice).join("|");
+ if(ass===assinatura51)return;assinatura51=ass;
+ rot.textContent=paredeUrls51===null
+  ?"🖼️ Agora a parede está usando as fotos do álbum ("+atuais.length+
+   "). Mexeu aqui, ela separa: o álbum continua do jeito que está."
+  :"🖼️ Fotos da parede: "+atuais.length+
+   (pendParede51.length?" ("+pendParede51.length+" subindo…)":"")+
+   " — separadas do álbum. ✕ tira uma, 🔁 troca aquela foto.";
+ grade.innerHTML="";
+ const urls=urlsPrevia51(blobsTex51);
+ if(!urls.length){
+  const vazio=document.createElement("div");
+  vazio.style.cssText="color:#e8e2d0;font-size:13px;margin:4px 2px";
+  vazio.textContent="Nenhuma foto na parede — os quadros mostram os "+
+   "exemplos. Adicione fotos ou volte a usar as do álbum.";
+  grade.appendChild(vazio);}
+ urls.forEach((src,i)=>{
+  const d=document.createElement("div");
+  d.style.cssText="position:relative;width:62px;height:78px";
+  const img=document.createElement("img");img.src=src;img.alt="Foto da parede "+(i+1);
+  img.style.cssText="width:62px;height:62px;object-fit:cover;"+
+   "border-radius:8px;border:1px solid #d4af37;display:block";
+  const num=document.createElement("div");num.textContent=(i+1);
+  num.style.cssText="position:absolute;left:-5px;top:-5px;width:20px;"+
+   "height:20px;border-radius:50%;background:#d4af37;color:#241a05;"+
+   "font-size:12px;font-weight:bold;text-align:center;line-height:20px";
+  const x=document.createElement("button");x.type="button";x.textContent="✕";
+  x.title="Tirar esta foto da parede";
+  x.style.cssText="position:absolute;top:-6px;right:-6px;width:24px;"+
+   "height:24px;border-radius:50%;padding:0;font-size:13px;"+
+   "background:#7a1f2b;color:#fff";
+  x.onclick=async()=>{
+   await preparar51();materializar51();
+   if(i<paredeUrls51.length)paredeUrls51.splice(i,1);
+   else pendParede51.splice(i-paredeUrls51.length,1);
+   mudouParede51("foto tirada");};
+  const tr=document.createElement("button");tr.type="button";
+  tr.textContent="🔁 trocar";tr.title="Trocar esta foto da parede";
+  tr.style.cssText="width:62px;padding:2px 0;font-size:11.5px;margin-top:2px";
+  tr.onclick=()=>{indiceTroca51=i;
+   const inp=$51("inFotoParedeUma51");if(inp)inp.click();};
+  d.appendChild(img);d.appendChild(num);d.appendChild(x);
+  d.appendChild(tr);grade.appendChild(d);});
+}
+
+seguro(()=>{
+ const btnFotos=$51("btnFotos");
+ if(!btnFotos||$51("parede51"))return;
+ // rotulos claros: album e livro, parede e quadros, grande e o meio
+ btnFotos.textContent="📖 Fotos do álbum (só o livro)";
+ const btnCasal=$51("btnFotoCasal");
+ if(btnCasal)btnCasal.textContent="💑 Foto grande do meio da parede";
+ const sec=btnFotos.closest(".sec19");
+ const explica=sec?sec.querySelector(".explica"):null;
+ if(explica)explica.textContent="É o que a pessoa vê lá dentro, "+
+  "separado pra não confundir: 📖 álbum é o livro no meio da sala, "+
+  "🖼️ parede são os quadros dourados, 💑 foto grande é o quadro do "+
+  "meio. Vídeos com play/pause e a música de fundo também ficam aqui.";
+ const css=document.createElement("style");
+ css.textContent="#parede51{border:1px solid rgba(212,175,55,.45);"+
+  "border-radius:14px;padding:11px 12px;margin:10px 0;"+
+  "background:rgba(0,0,0,.28)}"+
+  "#parede51 h3{margin:0 0 4px;font-family:Georgia,serif;"+
+  "font-size:17px;color:#f3d27a}"+
+  "#parede51 p{font-size:12.5px;color:#e8e2d0;line-height:1.45;margin:4px 0}"+
+  "#paredeGrade51{display:flex;flex-wrap:wrap;gap:8px;margin:6px 2px}";
+ document.head.appendChild(css);
+ const caixa=document.createElement("div");caixa.id="parede51";
+ caixa.innerHTML=
+  "<h3>🖼️ Fotos da parede (quadros dourados)</h3>"+
+  "<p>Estas são as fotos dos <b>8 quadros da parede</b>. São "+
+  "<b>separadas do álbum</b>: trocar aqui não mexe no livro, e trocar "+
+  "o álbum não mexe na parede. A foto grande do meio é o botão "+
+  "💑 logo acima.</p>"+
+  "<div id=\"paredeStatus51\" style=\"color:#ffe9a8;font-size:14px;"+
+  "margin:4px 2px\"></div>"+
+  "<div id=\"paredeGrade51\"></div>"+
+  "<div class=\"botoes\">"+
+  "<button id=\"btnAdicionarParede51\" type=\"button\" class=\"destaque\">"+
+  "➕ Adicionar fotos na parede</button>"+
+  "<button id=\"btnTrocarParede51\" type=\"button\">"+
+  "🔁 Trocar todas da parede</button>"+
+  "<button id=\"btnTirarParede51\" type=\"button\">"+
+  "🗑️ Tirar todas da parede</button>"+
+  "<button id=\"btnAlbumParede51\" type=\"button\">"+
+  "📖 Usar as fotos do álbum na parede</button>"+
+  "</div>"+
+  "<p>Salva sozinho no projeto e o Quest pega em segundos. "+
+  "Menos de 8 fotos: repete nos quadros. Mais de 8: a parede usa "+
+  "as 8 primeiras (todas ficam salvas aqui).</p>"+
+  "<input id=\"inFotosParede51\" type=\"file\" accept=\"image/*\" "+
+  "multiple hidden>"+
+  "<input id=\"inFotoParedeUma51\" type=\"file\" accept=\"image/*\" hidden>";
+ btnFotos.after(caixa);
+ if(modo51==="quest")caixa.style.display="none"; // no Quest e so experiencia
+ const inParede=$51("inFotosParede51"),inUma=$51("inFotoParedeUma51");
+ $51("btnAdicionarParede51").onclick=()=>{trocarTodas51=false;inParede.click();};
+ $51("btnTrocarParede51").onclick=()=>{trocarTodas51=true;inParede.click();};
+ $51("btnTirarParede51").onclick=async()=>{
+  await preparar51();
+  paredeUrls51=[];paredeRemovida51=false;pendParede51=[];
+  mudouParede51("parede limpa");};
+ $51("btnAlbumParede51").onclick=async()=>{
+  paredeUrls51=null;paredeRemovida51=true;pendParede51=[];
+  mudouParede51("parede usando o álbum");};
+ inParede.onchange=async e=>{if(e)e.stopPropagation();
+  const arqs=[...inParede.files];inParede.value="";
+  const trocar=trocarTodas51&&arqs.length>0;trocarTodas51=false;
+  if(!arqs.length)return;
+  await preparar51();
+  if(trocar){paredeUrls51=[];paredeRemovida51=false;pendParede51=[];}
+  else materializar51();
+  arqs.forEach(f=>pendParede51.push({file:f,indice:null}));
+  mudouParede51(trocar?"parede trocada":"fotos adicionadas na parede");};
+ inUma.onchange=async e=>{if(e)e.stopPropagation();
+  const f=inUma.files&&inUma.files[0];inUma.value="";
+  const indice=indiceTroca51;indiceTroca51=null;
+  if(!f||indice===null)return;
+  await preparar51();materializar51();
+  pendParede51.push({file:f,indice:indice});
+  mudouParede51("foto da parede trocada");};
+ renderParede51();
+ setInterval(()=>{renderParede51();rotulosAlbum51();},2000);
+},"fotos da parede v51");
+
+// faixa da v46 e do ALBUM (nao da parede): rotulo honesto
+function rotulosAlbum51(){
+ const faixa=$51("faixaFotos46");if(!faixa)return;
+ faixa.querySelectorAll("div,button").forEach(el=>{
+  if(el.children.length)return;
+  if(el.textContent.indexOf("📖 Fotos na sala:")===0)
+   el.textContent=el.textContent.replace("📖 Fotos na sala:",
+    "📖 Fotos do álbum (livro):");
+  else if(el.textContent==="🔁 Trocar todas as fotos")
+   el.textContent="🔁 Trocar todas do álbum";
+  else if(el.textContent==="🗑️ Tirar todas as fotos")
+   el.textContent="🗑️ Tirar todas do álbum";});
+}
+seguro(rotulosAlbum51,"rotulos album v51");
+
+// lista da parede no projeto (experiencias.fotos_parede51, sem SQL novo)
+seguro(()=>{
+ const dadosAntes51=window.__v9Dados;
+ if(dadosAntes51)window.__v9Dados=()=>{
+  const d=dadosAntes51()||{};
+  d.experiencias=Object.assign({},d.experiencias||{});
+  if(paredeUrls51!==null)
+   d.experiencias.fotos_parede51=paredeUrls51.slice();
+  else if(paredeRemovida51)delete d.experiencias.fotos_parede51;
+  return d;};
+ const extrasAntes51=window.__aplicarExtras;
+ window.__aplicarExtras=ev=>{
+  if(extrasAntes51)extrasAntes51(ev);
+  const lista=ev&&ev.experiencias&&ev.experiencias.fotos_parede51;
+  if(Array.isArray(lista)){
+   paredeUrls51=lista.filter(u=>typeof u==="string"&&
+    u.indexOf("blob:")!==0);
+   paredeRemovida51=false;}
+  else if(ev){paredeUrls51=null;paredeRemovida51=false;}
+  assinatura51="";aplicarParede51();renderParede51();};
+},"parede no projeto v51");
+
+// SALVAR TUDO manual tambem sobe foto da parede pendente antes
+seguro(()=>{
+ const btn=$51("btnSalvar");if(!btn)return;
+ const antes51=btn.onclick;
+ btn.onclick=async()=>{
+  if(pendParede51.length&&codigoAtual()){
+   status("🖼️ Subindo as fotos da parede antes de salvar tudo…");
+   await subirPendParede51().catch(()=>{});
+   aplicarParede51();renderParede51();}
+  if(antes51)antes51();};
+},"salvar tudo parede v51");
 })();
 
 window.__galeriaCompleto=true;
