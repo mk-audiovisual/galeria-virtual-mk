@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v56</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v57</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -15389,6 +15389,309 @@ window.__atualizarV5=(t,dt)=>{
 window.__galeria56={quadro:()=>quadro56?quadro56.fase:null,
  intencional:()=>analogicoIntencional56()||puxandoIntencional56(),
  previaAcabou:()=>previaAcabou56};
+})();
+
+// ============ v57: cenario PARADO de verdade + limite no album ============
+// Relato dele na v56: parado, o cenario ainda anda sozinho como se ele
+// estivesse andando; e da pra passar por dentro do album (sem logica).
+// Acrescentado: apontar e clicar no album passa a pagina (segurar e
+// virar arrastando continua).
+// Auditoria profunda (fontes de movimento sem acao intencional):
+//  1) atualizarSurreal roda ANTES da cadeia __atualizarV5: quadros
+//     flutuando/destacando ao olhar, poeira girando, titulo subindo,
+//     foto da pagina pulsando de escala, portais girando — a trava v56
+//     fotografava DEPOIS disso, entao esse movimento passava.
+//  2) Trava v56 desligava inteira em "transicao": estado dentro/fora,
+//     sala visivel ou __modoMR oscilando entre vigias (v54/v55/fluxo
+//     v34) = mudouEstado todo quadro = rig livre pra deriva dos blocos
+//     antigos (offset34/pullOffset somados, alvo deslizando,
+//     recentralizacoes ancorar54/55/calibrarEspacoXR por pose da cabeca).
+//  3) Intencional v56 aceitava o que a cadeia antiga fez (qualquer
+//     deslocamento) se segurar+alvo armado (<12 s) ou analogico.
+// Correcao v57 (dono unico, depois de TODA a cadeia, antes do render):
+//  - rig autoritativo proprio: a cadeia antiga pode mexer no rig o
+//    quanto quiser; no fim do quadro o rig volta EXATAMENTE pro valor
+//    v57. Ele so muda por: calibracao/entrada (janela curta, uma vez,
+//    com trava anti-oscilacao), analogico bem empurrado e sustentado
+//    (movimento calculado aqui, teto .32 m/s) ou apontar pro chao e
+//    PUXAR segurando (calculado aqui). Olhar, hover, mao passando,
+//    deriva de pose/analogico e offsets antigos nao movem nada.
+//    Andar de verdade continua livre (quem mexe e a cabeca, nao o rig)
+//    e nenhuma recentralizacao por pose acontece fora da entrada.
+//  - cenario congelado na posicao de casa todo quadro: sala, album,
+//    livro, quadros (menos o que estiver na mao), titulo, poeira/
+//    estrelas/raios/portais e escala das fotos das paginas. Guia/fada,
+//    holograma, avatar e borboletas continuam vivos (nao sao cenario).
+//  - LIMITE no album: elipse solida ao redor do album/pedestal +
+//    caixas dos moveis principais + paredes. E um deslocamento
+//    TEMPORARIO proporcional so a penetracao: andando de verdade pra
+//    dentro, a cabeca para na borda (nao atravessa); parou, para junto
+//    (nada empurra/afasta sozinho); voltou, o deslocamento zera e o
+//    mundo volta pro lugar exato, sem deriva acumulada. Vale tambem
+//    pro movimento virtual (analogico/puxar nao entra no album).
+//  - album clicavel: alvo grande nas duas metades; clique rapido
+//    (pinca/gatilho) passa a pagina mesmo se a mao mexer um pouco no
+//    clique (antes o angulo da folha pulava e o clique cancelava);
+//    segurar e arrastar continua virando na mao, soltou decide.
+(function(){
+const agora57=()=>performance.now();
+const tmp57=new THREE.Vector3(),tmp57b=new THREE.Vector3();
+
+// ---------- posicoes de casa do cenario (congeladas) ----------
+const casa57={
+ salaPos:sala.position.clone(),salaQuat:sala.quaternion.clone(),
+ salaEsc:sala.scale.clone(),
+ albumPos:albumGrp.position.clone(),albumQuat:albumGrp.quaternion.clone(),
+ livroPos:livro.position.clone(),livroQuat:livro.quaternion.clone(),
+ livroEsc:livro.scale.clone(),
+ tituloPos:tituloSala.position.clone(),tituloEsc:tituloSala.scale.clone(),
+ poeiraPos:poeira.position.clone(),estrelasPos:estrelas.position.clone(),
+ quadros:[...quadrosFoto,...quadrosVideo,quadroCasal].map(q=>({q:q,
+  pos:q.position.clone(),quat:q.quaternion.clone(),esc:q.scale.clone()}))
+};
+function congelarCenario57(){
+ sala.position.copy(casa57.salaPos);sala.quaternion.copy(casa57.salaQuat);
+ sala.scale.copy(casa57.salaEsc);
+ albumGrp.position.copy(casa57.albumPos);
+ albumGrp.quaternion.copy(casa57.albumQuat);
+ livro.position.copy(casa57.livroPos);livro.quaternion.copy(casa57.livroQuat);
+ livro.scale.copy(casa57.livroEsc);
+ tituloSala.position.copy(casa57.tituloPos);
+ tituloSala.scale.copy(casa57.tituloEsc);
+ poeira.position.copy(casa57.poeiraPos);poeira.rotation.set(0,0,0);
+ estrelas.position.copy(casa57.estrelasPos);estrelas.rotation.set(0,0,0);
+ raios.forEach(r=>{r.rotation.y=0;});
+ [portal1,portal2].forEach(p=>{if(p&&p.giro)p.giro.rotation.z=0;
+  if(p&&p.anel)p.anel.scale.set(1,1.45,1);});
+ // foto da pagina sem pulsar de escala (parecia o album respirando)
+ [pagEsq,pagDir,folhaFrente,folhaVerso].forEach(pg=>{
+  if(pg&&pg.userData.foto)pg.userData.foto.scale.set(1,1,1);});
+ const quadroNaMao=window.__galeria56&&window.__galeria56.quadro();
+ casa57.quadros.forEach(c=>{
+  if(quadroNaMao&&c.q.position.distanceTo(c.pos)>.05)return; // na mao/voltando
+  c.q.position.copy(c.pos);c.q.quaternion.copy(c.quat);c.q.scale.copy(c.esc);
+ });
+}
+
+// ---------- rig autoritativo (dono unico) ----------
+let rig57=null; // {x,y,z,yaw} valor oficial; cadeia antiga nao manda
+let seguindo57Ate=0,sessaoDesde57=0;const ultimaJanela57={};
+let dentroAntes57=false,praiaAntes57=false,calibrandoAntes57=false;
+const segurando57=new Set();
+let alvoPuxar57=null,alvoArmado57=0;
+const analogicoDesde57={};
+function capturarRig57(){
+ rig57={x:rig.position.x,y:rig.position.y,z:rig.position.z,yaw:rig.rotation.y};
+}
+function abrirJanela57(ms,tipo){
+ const agora=agora57();
+ // oscilacao do mesmo estado nao reabre; entrada logo apos a
+ // calibracao (tipo diferente) continua valendo
+ if(agora-(ultimaJanela57[tipo]||0)<3500)return;
+ ultimaJanela57[tipo]=agora;seguindo57Ate=Math.max(seguindo57Ate,agora+ms);
+}
+seguro(()=>{
+ const andarAntes57=window.__andarPara;
+ window.__andarPara=ponto=>{
+  if(renderer.xr.isPresenting&&ponto){
+   alvoPuxar57={x:ponto.x,z:ponto.z};alvoArmado57=agora57();
+  }
+  if(andarAntes57)andarAntes57(ponto);
+ };
+},"armar puxar v57");
+function analogico57(){
+ const ses=renderer.xr.getSession();if(!ses)return null;
+ let melhor=null;const vistos=new Set();
+ for(const fonte of ses.inputSources||[]){
+  if(fonte.hand)continue; // mao nunca anda
+  if(fonte.targetRayMode&&fonte.targetRayMode!=="tracked-pointer")continue;
+  const gp=fonte.gamepad;if(!gp||!gp.axes||gp.axes.length<4)continue;
+  const chave=fonte.handedness||"?";vistos.add(chave);
+  const ax=gp.axes[2]||0,ay=gp.axes[3]||0,mag=Math.hypot(ax,ay);
+  if(mag>.62){ // bem empurrado: deriva/folga nao passa
+   if(!analogicoDesde57[chave])analogicoDesde57[chave]=agora57();
+   if(agora57()-analogicoDesde57[chave]>=120&&(!melhor||mag>melhor.mag))
+    melhor={ax:ax,ay:ay,mag:mag};
+  }else delete analogicoDesde57[chave];
+ }
+ Object.keys(analogicoDesde57).forEach(k=>{
+  if(!vistos.has(k))delete analogicoDesde57[k];});
+ return melhor;
+}
+function moverIntencional57(dt){
+ if(!rig57||!window.__dentro55)return;
+ const dtC=Math.min(Math.max(dt||.016,.001),.033);
+ const ana=analogico57();
+ if(ana){
+  camera.getWorldDirection(tmp57);tmp57.y=0;
+  if(tmp57.lengthSq()<.001)tmp57.set(0,0,-1);tmp57.normalize();
+  tmp57b.set(-tmp57.z,0,tmp57.x); // direita da cabeca
+  const vel=.32*Math.min(1,(ana.mag-.62)/.38+.35);
+  // empurrar pra frente = ir pra frente (rig acompanha a intencao)
+  rig57.x+=(tmp57.x*(-ana.ay)+tmp57b.x*ana.ax)/ana.mag*vel*dtC;
+  rig57.z+=(tmp57.z*(-ana.ay)+tmp57b.z*ana.ax)/ana.mag*vel*dtC;
+  return;
+ }
+ // apontar pro chao e PUXAR segurando pinca/gatilho: soltou, parou
+ if(segurando57.size&&alvoPuxar57&&agora57()-alvoArmado57<12000&&
+    !(typeof folha!=="undefined"&&folha&&folha.arrastando)&&
+    !(window.__galeria56&&window.__galeria56.quadro())){
+  camera.getWorldPosition(tmp57);
+  // cabeca com o rig oficial (sem o deslocamento de colisao temporario)
+  const hx=tmp57.x+(rig57.x-rig.position.x);
+  const hz=tmp57.z+(rig57.z-rig.position.z);
+  const dx=alvoPuxar57.x-hx,dz=alvoPuxar57.z-hz,d=Math.hypot(dx,dz);
+  if(d<.06){alvoPuxar57=null;return;}
+  const passo=Math.min(d,.32*dtC);
+  rig57.x+=dx/d*passo;rig57.z+=dz/d*passo;
+ }
+}
+
+// ---------- limite solido: album, moveis principais e paredes ----------
+// caixas [cx,cz,meiaLargura,meiaProfundidade] no chao da sala
+const caixas57=[
+ [-1.6,4.85,1.55,.55],  // sofa
+ [3.10,4.92,1.55,.55],  // sofa real
+ [-2.32,3.82,.75,.45],  // mesa de centro
+ [0,-4.62,1.15,.40],    // aparador
+ [3.10,3.78,.45,.45],   // pufe
+ [.55,4.90,.35,.35],[-4.35,4.85,.35,.35] // criados
+];
+function deslocamentoColisao57(hx,hz){
+ // devolve quanto o rig precisa deslocar pra cabeca ficar fora dos
+ // solidos; zero quando esta fora (nada empurra sozinho)
+ let ox=0,oz=0;
+ // album/pedestal: elipse (livro aberto 1,86 x 1,28 inclinado + corpo)
+ const ex=1.22,ez=1.02,dx=(hx-0)/ex,dz=(hz-.4)/ez;
+ const q=dx*dx+dz*dz;
+ if(q<1){
+  if(q<.0001){oz+=ez-(hz-.4);} // centro exato: sai pela frente
+  else{
+   const k=1/Math.sqrt(q);
+   ox+=(hx-0)*k-(hx-0);oz+=(hz-.4)*k-(hz-.4);
+  }
+ }
+ hx+=ox;hz+=oz;
+ const corpo=.27;
+ caixas57.forEach(c=>{
+  const minX=c[0]-c[2]-corpo,maxX=c[0]+c[2]+corpo;
+  const minZ=c[1]-c[3]-corpo,maxZ=c[1]+c[3]+corpo;
+  if(hx>minX&&hx<maxX&&hz>minZ&&hz<maxZ){
+   const saidas=[[minX-hx,0],[maxX-hx,0],[0,minZ-hz],[0,maxZ-hz]];
+   saidas.sort((a,b)=>Math.hypot(a[0],a[1])-Math.hypot(b[0],b[1]));
+   ox+=saidas[0][0];oz+=saidas[0][1];hx+=saidas[0][0];hz+=saidas[0][1];
+  }
+ });
+ // paredes da sala (chao 13 x 11): cabeca nao atravessa
+ if(hx<-6.12){ox+=-6.12-hx;hx=-6.12;}
+ if(hx>6.12){ox+=6.12-hx;hx=6.12;}
+ if(hz<-4.72){oz+=-4.72-hz;hz=-4.72;}
+ if(hz>5.12){oz+=5.12-hz;hz=5.12;}
+ return{x:ox,z:oz};
+}
+
+// ---------- album: apontar e clicar passa; segurar e virar continua ----------
+seguro(()=>{
+ [-1,1].forEach(lado=>{
+  const alvo=new THREE.Mesh(new THREE.PlaneGeometry(1.02,1.5),
+   new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,
+    side:THREE.DoubleSide}));
+  alvo.rotation.x=-Math.PI/2;alvo.position.set(lado*.50,.10,0);
+  alvo.userData.acao=lado<0?"albumAnt":"albumProx";
+  alvo.name="alvoAlbum57";livro.add(alvo);interativos.push(alvo);
+ });
+},"alvos album v57");
+let folhaDesde57=0,folhaEra57=null,avisouAlbum57=false;
+function vigiarFolha57(){
+ const atual=(typeof folha!=="undefined"&&folha&&folha.arrastando)?folha:null;
+ if(atual&&atual!==folhaEra57){folhaEra57=atual;folhaDesde57=agora57();}
+ if(!atual)folhaEra57=null;
+}
+function cliqueAlbum57(){
+ // soltou rapido = clique: completa a virada mesmo se a mao mexeu um
+ // pouco e o angulo pulou (era isso que cancelava o clique). Segurar
+ // mais tempo continua arrastando e soltando decide, como antes.
+ try{
+  if(typeof folha==="undefined"||!folha)return;
+  if(agora57()-folhaDesde57>520)return; // segurou: manda o arrasto
+  if(folha.alvo===Math.PI)return;
+  folha.arrastando=false;folha.ctrl=null;folha.ctrlJoint=null;
+  folha.alvo=Math.PI;
+  if(!avisouAlbum57){avisouAlbum57=true;
+   aviso("📖 Clique no álbum passa a página · segure e arraste pra virar na mão ✨");}
+ }catch(e){}
+}
+seguro(()=>{
+ for(let i=0;i<4;i++){
+  const ctrl=renderer.xr.getController(i);
+  ctrl.addEventListener("selectend",cliqueAlbum57);
+  ctrl.addEventListener("squeezeend",cliqueAlbum57);
+ }
+},"clique album v57");
+
+// ---------- sessao ----------
+renderer.xr.addEventListener("sessionstart",()=>{
+ sessaoDesde57=agora57();capturarRig57();
+ seguindo57Ate=agora57()+2600;ultimaJanela57.calibracao=agora57();
+ dentroAntes57=!!window.__dentro55;praiaAntes57=!!naPraia;
+ calibrandoAntes57=true;segurando57.clear();alvoPuxar57=null;
+ const ses=renderer.xr.getSession();
+ if(ses){
+  const chave=ev=>"fonte-"+(ev.inputSource?
+   (ev.inputSource.handedness||"")+"-"+(ev.inputSource.targetRayMode||""):"?");
+  ses.addEventListener("selectstart",ev=>segurando57.add(chave(ev)));
+  ses.addEventListener("selectend",ev=>{
+   segurando57.delete(chave(ev));cliqueAlbum57();});
+  ses.addEventListener("squeezestart",ev=>segurando57.add(chave(ev)));
+  ses.addEventListener("squeezeend",ev=>{
+   segurando57.delete(chave(ev));cliqueAlbum57();});
+ }
+});
+renderer.xr.addEventListener("sessionend",()=>{
+ rig57=null;segurando57.clear();alvoPuxar57=null;seguindo57Ate=0;
+});
+
+// ---------- trava final v57 (depois da v56, antes do render) ----------
+const atualizarAntes57=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes57)seguro(()=>atualizarAntes57(t,dt),"atualizar v56");
+ try{
+  congelarCenario57(); // cenario parado tambem na previa do celular
+  vigiarFolha57();
+  if(!renderer.xr.isPresenting)return;
+  if(!rig57)capturarRig57();
+  const agora=agora57();
+  const dentro=!!window.__dentro55;
+  // janelas legitimas e curtas: fim da calibracao, entrada pela porta,
+  // troca pra praia — uma vez, sem reabrir por oscilacao de estado
+  if(calibrandoAntes57&&!calibrarXR)abrirJanela57(500,"calibracao");
+  calibrandoAntes57=!!calibrarXR;
+  if(dentro&&!dentroAntes57)abrirJanela57(1100,"entrada");
+  dentroAntes57=dentro;
+  if(!!naPraia!==praiaAntes57)abrirJanela57(700,"praia");
+  praiaAntes57=!!naPraia;
+  if(agora<seguindo57Ate){
+   capturarRig57(); // entrada/calibracao: aceita onde a cadeia ancorou
+   return;
+  }
+  moverIntencional57(dt);
+  // rig oficial, sempre: o que a cadeia antiga fez neste quadro some
+  rig.rotation.set(0,rig57.yaw,0);
+  rig.position.set(rig57.x,rig57.y,rig57.z);
+  rig.updateMatrixWorld(true);
+  // limite solido so dentro da sala (fora, na MR, quem manda e o real)
+  if(dentro&&!naPraia){
+   camera.getWorldPosition(tmp57);
+   const col=deslocamentoColisao57(tmp57.x,tmp57.z);
+   if(col.x||col.z){
+    rig.position.x+=col.x;rig.position.z+=col.z;
+    rig.updateMatrixWorld(true);
+   }
+  }
+ }catch(e){if(window.console)console.warn("[galeria] v57",e);}
+};
+window.__galeria57={rig:()=>rig57?{x:rig57.x,y:rig57.y,z:rig57.z,yaw:rig57.yaw}:null,
+ colisao:deslocamentoColisao57,seguindo:()=>agora57()<seguindo57Ate};
 })();
 
 window.__galeriaCompleto=true;
