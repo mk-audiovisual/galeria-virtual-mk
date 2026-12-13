@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v28</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v29</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -206,7 +206,7 @@ window.__xrInfo={tipo:null,largura:0,profundidade:0,roomScale:false};
 let calibrarXR=false,limiteXR=null,quadrosXR=0;
 async function pedirSessaoXR(modo){
  const sessao=await navigator.xr.requestSession(modo,
-  {optionalFeatures:["bounded-floor","local-floor","local"]});
+  {optionalFeatures:["bounded-floor","local-floor","local","hand-tracking"]});
  let tipo="local",bounds=null;
  try{const ref=await sessao.requestReferenceSpace("bounded-floor");
   if(ref&&ref.boundsGeometry&&ref.boundsGeometry.length>=3){tipo="bounded-floor";bounds=ref.boundsGeometry;}
@@ -770,7 +770,7 @@ async function salvarNuvem(){
 document.getElementById("btnAbrir").onclick=()=>abrirCodigo(false);
 document.getElementById("btnSalvar").onclick=salvarNuvem;
 document.getElementById("btnLink").onclick=async()=>{
- const cod=codigoAtual();const link=location.origin+location.pathname+(cod?"?evento="+encodeURIComponent(cod):"");
+ const cod=codigoAtual();const link=location.origin+location.pathname+(cod?"?evento="+encodeURIComponent(cod)+"&modo=quest":"");
  try{await navigator.clipboard.writeText(link);aviso("Link copiado! Abra ele no navegador do Quest 🔗");}
  catch(e){status("Link do Quest: "+link);}
 };
@@ -859,9 +859,13 @@ for(let i=0;i<2;i++){
   const a=hits[0].object.userData.acao;
   if(a==="albumProx"||a==="albumAnt"){
    if(comecarFolha(a==="albumProx"?1:-1)){folha.arrastando=true;folha.ctrl=ctrl;}
+  }else if(a==="entrarMR"&&window.__portaSegurar29){
+   // v29: toque rapido entra; segurar o gatilho arrasta a porta
+   window.__portaSegurar29(ctrl,hits[0].point);
   }else agir(hits[0].object,hits[0].point);
  });
  ctrl.addEventListener("selectend",()=>{
+  if(window.__portaSoltar29)window.__portaSoltar29(ctrl);
   if(folha&&folha.ctrl===ctrl){
    if(folha.angulo<.06){folha.alvo=Math.PI;folha.arrastando=false;folha.ctrl=null;}
    else soltarFolha();
@@ -6845,6 +6849,272 @@ window.__atualizarV5=(t,dt)=>{
  }catch(e){if(window.console)console.warn("[galeria] atualizar v28",e);}
 };
 mostrarGuia28(true);
+})();
+
+
+// ============ v29: mao como controle + reposicionar a porta + 2 abas ============
+// 1) Hand tracking do Quest: a mao normal vira o controle (raio dourado
+//    saindo da mao, pinca = toque: album, porta, plaquinhas, play, fada,
+//    QR, sair). Controle continua funcionando igual, em paralelo.
+// 2) Porta reposicionavel: segurar o gatilho (ou o aperto/grip, ou a
+//    pinca) apontando pra porta arrasta ela pra onde quiser; soltar fixa.
+//    Toque rapido na porta continua entrando.
+// 3) Mesmo link, duas abas: ?evento=codigo&modo=controle (celular, painel
+//    inteiro) e ?evento=codigo&modo=quest (Quest, so a experiencia em
+//    realidade mista). O que muda no celular sobe sozinho pra nuvem e o
+//    Quest confere de 4 em 4 s e aplica (cenario, guia, fotos, tempo,
+//    iniciar/encerrar ja iam pela sessao).
+(function(){
+const $29=id=>document.getElementById(id);
+const params29=new URLSearchParams(location.search);
+const modo29=(params29.get("modo")||"").toLowerCase();
+window.__modo29=modo29;
+
+// ---------- raio a partir de uma fonte (controle ou mao) ----------
+const m29=new THREE.Matrix4();
+function raioDe29(fonte){
+ m29.identity().extractRotation(fonte.matrixWorld);
+ ray.ray.origin.setFromMatrixPosition(fonte.matrixWorld);
+ ray.ray.direction.set(0,0,-1).applyMatrix4(m29);
+ return ray.intersectObjects(interativos.filter(visivel),false);
+}
+function tocarComFonte29(fonte){
+ if(musicaUrl&&musicaEl.paused)musicaEl.play().catch(()=>{});
+ if(window.__tocarVideoImersivo)window.__tocarVideoImersivo();
+ const hits=raioDe29(fonte);
+ if(!hits.length)return;
+ const a=hits[0].object.userData.acao;
+ if(a==="albumProx"||a==="albumAnt"){
+  if(comecarFolha(a==="albumProx"?1:-1)){folha.arrastando=true;folha.ctrl=fonte;}
+ }else if(a==="entrarMR"){
+  window.__portaSegurar29(fonte,hits[0].point); // pinca rapida entra, segurada arrasta
+ }else agir(hits[0].object,hits[0].point);
+}
+function soltarFonte29(fonte){
+ window.__portaSoltar29(fonte);
+ if(folha&&folha.ctrl===fonte){
+  if(folha.angulo<.06){folha.alvo=Math.PI;folha.arrastando=false;folha.ctrl=null;}
+  else soltarFolha();
+ }
+}
+
+// ---------- 2) reposicionar a porta segurando ----------
+let arrastoPorta29=null; // {fonte,dist,desde,moveu}
+window.__portaSegurar29=(fonte,ponto)=>{
+ if(!portaMR.visible)return;
+ const origem=new THREE.Vector3();fonte.getWorldPosition(origem);
+ const dist=ponto?Math.max(1.1,origem.distanceTo(ponto)):2.3;
+ arrastoPorta29={fonte:fonte,dist:dist,desde:Date.now(),moveu:false,
+  x0:portaMR.position.x,z0:portaMR.position.z};
+};
+window.__portaSoltar29=(fonte)=>{
+ if(!arrastoPorta29||arrastoPorta29.fonte!==fonte)return;
+ const segurou=Date.now()-arrastoPorta29.desde;
+ const moveu=arrastoPorta29.moveu;
+ arrastoPorta29=null;
+ if(!moveu&&segurou<450){
+  // toque rapido: entra, como sempre
+  if(window.__entrarPelaPortaMR)window.__entrarPelaPortaMR();
+ }else{
+  aviso("Porta fixada aqui 🚪✨ Toque nela pra entrar.");
+ }
+};
+// aperto (grip) dos controles tambem arrasta a porta
+for(let i=0;i<2;i++){
+ const ctrl=renderer.xr.getController(i);
+ ctrl.addEventListener("squeezestart",()=>{
+  if(!portaMR.visible)return;
+  const hits=raioDe29(ctrl);
+  if(hits.length&&hits[0].object.userData.acao==="entrarMR")
+   window.__portaSegurar29(ctrl,hits[0].point);
+ });
+ ctrl.addEventListener("squeezeend",()=>{
+  if(arrastoPorta29&&arrastoPorta29.fonte===ctrl){
+   arrastoPorta29.moveu=true; // grip nunca entra, so fixa
+   window.__portaSoltar29(ctrl);
+  }
+ });
+}
+
+// ---------- 1) mao como controle (hand tracking) ----------
+let maoAvisada29=false;
+for(let i=0;i<2;i++){
+ const mao=renderer.xr.getHand(i);rig.add(mao);
+ const linha=new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-6)]),
+  new THREE.LineBasicMaterial({color:0xffe9a8,transparent:true,opacity:.85}));
+ linha.visible=false;mao.add(linha);
+ const ponta=new THREE.Mesh(new THREE.SphereGeometry(.022,14,10),
+  new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.95}));
+ ponta.visible=false;mao.add(ponta);
+ mao.addEventListener("connected",e=>{
+  const ehMao=!!(e.data&&e.data.hand);
+  linha.visible=ehMao;ponta.visible=ehMao;
+  if(ehMao&&!maoAvisada29){maoAvisada29=true;
+   aviso("Mão reconhecida ✋ Aponte e faça pinça pra tocar nas coisas.");}
+ });
+ mao.addEventListener("disconnected",()=>{linha.visible=false;ponta.visible=false;});
+ let pincaFeita29=0;
+ const pinca=()=>{ // select e pinch podem vir juntos: nao toca duas vezes
+  const agora=Date.now();if(agora-pincaFeita29<350)return;pincaFeita29=agora;
+  tocarComFonte29(mao);
+ };
+ mao.addEventListener("pinchstart",pinca);
+ mao.addEventListener("selectstart",pinca);
+ mao.addEventListener("pinchend",()=>soltarFonte29(mao));
+ mao.addEventListener("selectend",()=>soltarFonte29(mao));
+}
+
+// arrastar a porta segue a fonte a cada quadro (depois da v28, por cima
+// do balanco/descida da porta, sem deixar ela colar na pessoa)
+const atualizarAntes29=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes29)seguro(()=>atualizarAntes29(t,dt),"atualizar v28");
+ try{
+  if(arrastoPorta29&&portaMR.visible){
+   const fonte=arrastoPorta29.fonte;
+   m29.identity().extractRotation(fonte.matrixWorld);
+   const origem=new THREE.Vector3().setFromMatrixPosition(fonte.matrixWorld);
+   const dir=new THREE.Vector3(0,0,-1).applyMatrix4(m29);dir.y=0;
+   if(dir.lengthSq()>.001){
+    dir.normalize();
+    const alvo=new THREE.Vector3(
+     origem.x+dir.x*arrastoPorta29.dist,0,
+     origem.z+dir.z*arrastoPorta29.dist);
+    const cam=new THREE.Vector3();camera.getWorldPosition(cam);
+    const dCam=Math.hypot(alvo.x-cam.x,alvo.z-cam.z);
+    if(dCam<1.05){ // nao cola na pessoa (senao entra andando sem querer)
+     const f=1.05/Math.max(.01,dCam);
+     alvo.x=cam.x+(alvo.x-cam.x)*f;alvo.z=cam.z+(alvo.z-cam.z)*f;
+    }
+    if(Math.hypot(alvo.x-arrastoPorta29.x0,alvo.z-arrastoPorta29.z0)>.22)
+     arrastoPorta29.moveu=true;
+    if(arrastoPorta29.moveu||Date.now()-arrastoPorta29.desde>450){
+     portaMR.position.x+=(alvo.x-portaMR.position.x)*Math.min(1,dt*7);
+     portaMR.position.z+=(alvo.z-portaMR.position.z)*Math.min(1,dt*7);
+     portaMR.position.y=0;
+     portaMR.rotation.y=Math.atan2(cam.x-portaMR.position.x,
+                                   cam.z-portaMR.position.z);
+    }
+   }
+  }
+ }catch(e){if(window.console)console.warn("[galeria] arrastar porta v29",e);}
+};
+
+// ---------- 3) duas abas pelo mesmo link ----------
+function linkModo29(modo){
+ const cod=codigoAtual();
+ return location.origin+location.pathname+
+  (cod?"?evento="+encodeURIComponent(cod)+"&modo="+modo:"?modo="+modo);
+}
+async function copiarLink29(modo){
+ const link=linkModo29(modo);
+ try{await navigator.clipboard.writeText(link);
+  aviso(modo==="quest"?"Link do Quest copiado 🥽 Abra no navegador do óculos."
+                       :"Link do controle copiado 📱 Abra no celular da equipe.");}
+ catch(e){status((modo==="quest"?"Link do Quest: ":"Link do controle: ")+link);}
+}
+seguro(()=>{
+ const painel=$29("painel");if(!painel)return;
+ const caixa=document.createElement("div");
+ caixa.style.cssText="border:1px solid rgba(212,175,55,.5);border-radius:14px;"+
+  "padding:10px;margin:0 0 10px;background:rgba(212,175,55,.08)";
+ caixa.innerHTML="<b>📱🥽 Duas abas, mesmo sistema</b>"+
+  "<p style='margin:6px 0'>No <b>celular</b> fica o controle inteiro. No <b>Quest</b> abre só a experiência. "+
+  "O que você mudar aqui vai direto pro Quest.</p>";
+ const bC=document.createElement("button");
+ bC.textContent="📱 Copiar link do controle (celular)";
+ bC.style.cssText="width:100%;margin:4px 0";
+ bC.onclick=()=>copiarLink29("controle");
+ const bQ=document.createElement("button");
+ bQ.textContent="🥽 Copiar link do Quest (só experiência)";
+ bQ.style.cssText="width:100%;margin:4px 0";
+ bQ.onclick=()=>copiarLink29("quest");
+ caixa.appendChild(bC);caixa.appendChild(bQ);
+ painel.prepend(caixa);
+},"links duas abas v29");
+
+if(modo29==="quest"){
+ // Quest: so a experiencia — painel escondido, botao grande pra comecar
+ seguro(()=>{
+  const painel=$29("painel"),expandir=$29("btnExpandir");
+  if(painel)painel.style.display="none";
+  if(expandir)expandir.style.display="none";
+  const tela=document.createElement("div");
+  tela.id="telaQuest29";
+  tela.style.cssText="position:fixed;inset:0;z-index:9;display:flex;"+
+   "flex-direction:column;align-items:center;justify-content:center;gap:16px;"+
+   "background:radial-gradient(ellipse at center,rgba(26,18,40,.25),rgba(11,11,16,.88));"+
+   "text-align:center;padding:24px";
+  tela.innerHTML="<div style='font-family:Georgia,serif;font-size:34px;color:#f3d27a'>✨ Galeria Virtual MK</div>"+
+   "<div style='color:#f0ead8;font-size:17px;max-width:520px'>A porta encantada vai surgir no seu mundo, "+
+   "com a guia do lado. Aponte com a mão ou o controle e toque nela pra entrar 🚪</div>";
+  const comecar=document.createElement("button");
+  comecar.textContent="🚪 Começar: porta encantada no seu mundo";
+  comecar.className="destaque";
+  comecar.style.cssText="font-size:20px;padding:18px 26px;border-radius:18px";
+  comecar.onclick=()=>{const b=$29("btnMR");if(b)b.click();};
+  tela.appendChild(comecar);
+  const dica=document.createElement("div");
+  dica.style.cssText="color:rgba(255,255,255,.75);font-size:14px";
+  dica.textContent="✋ Mão ou controle: pinça/toque abre as coisas · segurar na porta reposiciona ela";
+  tela.appendChild(dica);
+  document.body.appendChild(tela);
+  const engrenagem=document.createElement("button");
+  engrenagem.textContent="⚙️";
+  engrenagem.title="Abrir o controle (administrador)";
+  engrenagem.style.cssText="position:fixed;right:12px;bottom:12px;z-index:10;opacity:.55";
+  engrenagem.onclick=()=>{
+   tela.style.display="none";
+   if(painel)painel.style.display="";
+   if(expandir)expandir.style.display="none";
+  };
+  document.body.appendChild(engrenagem);
+  renderer.xr.addEventListener("sessionstart",()=>{tela.style.display="none";});
+  renderer.xr.addEventListener("sessionend",()=>{tela.style.display="flex";});
+ },"tela quest v29");
+ // sincroniza com o celular: confere a nuvem e aplica o que mudou
+ let carimbo29="",conferindo29=false;
+ setInterval(async()=>{
+  if(conferindo29||salvando)return;
+  const cod=codigoAtual();if(!cod)return;
+  conferindo29=true;
+  try{
+   const r=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+    encodeURIComponent(cod)+"&select=*",{headers:SB_H});
+   if(!r.ok)return;
+   const rows=await r.json();if(!rows.length)return;
+   const ev=rows[0],carimbo=String(ev.atualizado_em||"");
+   if(!carimbo29){carimbo29=carimbo;return;} // primeira leitura so marca
+   if(carimbo===carimbo29)return;
+   carimbo29=carimbo;
+   fotosUrls=Array.isArray(ev.fotos)?ev.fotos:[];
+   videosUrls=Array.isArray(ev.videos)?ev.videos:[];
+   mudarTitulo(ev.titulo||"Galeria do Evento");
+   aplicarFotos(fotosUrls);aplicarVideos(videosUrls);
+   aplicarFotoCasal(ev.foto_casal||"");
+   aplicarMusica(ev.musica||"",renderer.xr.isPresenting);
+   if(window.__aplicarExtras)seguro(()=>window.__aplicarExtras(ev),"sync quest v29");
+   aviso("Atualizado pelo controle 📱✨");
+  }catch(e){}finally{conferindo29=false;}
+ },4000);
+}
+if(modo29==="controle"){
+ // celular: o que mudar sobe sozinho pra nuvem (Quest pega em segundos)
+ let timer29=null;
+ const subir29=()=>{
+  clearTimeout(timer29);
+  timer29=setTimeout(()=>{
+   const cod=codigoAtual();
+   if(cod&&codigoAbertoNestaSessao===cod&&!salvando)salvarNuvem();
+  },900);
+ };
+ ["inCenario","inTema","inPersonagem","inAvatarTipo","inTitulo",
+  "inFotos","inVideos","inFotoCasal","inMusica"].forEach(id=>{
+  const el=$29(id);if(el)el.addEventListener("change",subir29);
+ });
+ status("📱 Modo controle: mude aqui que vai direto pro Quest (salva sozinho).");
+}
 })();
 
 window.__galeriaCompleto=true;
