@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v45</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v46</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -253,6 +253,9 @@ async function pedirSessaoXR(modo){
 function calibrarEspacoXR(){try{
  if(!calibrarXR||!renderer.xr.isPresenting)return;
  if(++quadrosXR<3)return; // espera a pose real da cabeca chegar
+ // v46: pose identidade (y~0) nao e a cabeca de verdade — calibrar com ela
+ // deslocava a pessoa e o contorno do mapeado ("sala nao reconhecida")
+ if(camera.position.y<.5&&quadrosXR<180)return;
  calibrarXR=false;
  camera.position.set(0,0,0); // no XR quem manda e a altura real dos olhos
  const cabeca=new THREE.Vector3();camera.getWorldPosition(cabeca);
@@ -8991,7 +8994,7 @@ function desenharDiag35(titulo,linha2,linha3,ok){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v45",512,338);
+ g.fillText("Galeria Virtual MK · v46",512,338);
  diagTex35.needsUpdate=true;
 }
 function atualizarDiag35(fontes,maos){
@@ -10299,7 +10302,7 @@ function atualizarDiag43(){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v45",512,338);
+ g.fillText("Galeria Virtual MK · v46",512,338);
  diagTex43.needsUpdate=true;
  status(titulo+" — "+linha2);
 }
@@ -10697,6 +10700,255 @@ seguro(()=>{
  dica.textContent="✋ No Quest, se aparecer aviso de permissão, permita “Rastreamento de mãos e corpo” e os dados do espaço — é isso que libera a mão aqui dentro. Se já negou antes: saia, toque no cadeado ao lado do endereço e mude Mãos e corpo para Permitir.";
  btn.after(dica);
 },"dica permissao mao v45");
+})();
+
+// ============ v46: sincronia celular->Quest, porta sem branco, layout ============
+// Relatos dele: trocou as imagens no celular (tirou as da Biblica, pos as
+// dele) e no Quest nao estava la; portas estranhas com branco ao redor;
+// reconhecimento da sala mapeada nao reconhecido; layout igual a referencia
+// (galeria encantada azul-noite/ouro, album gigante no centro sobre
+// pedestal dourado e tapete azul, quadros dourados flutuando; porta dourada
+// surge no salao com a fada do lado, sem branco em volta).
+// Causas achadas: (1) adicionar foto so SOMAVA as antigas (nao havia tirar/
+// trocar) e a previa mostrava so as novas — parecia trocado, nao estava;
+// (2) autosave so no modo=controle e sync do Quest so no modo=quest: link
+// normal nao salvava sozinho nem relia; (3) halo/brilho aditivo atras da
+// arte da porta + franja clara da textura transparente = branco ao redor.
+(function(){
+const modo46=new URLSearchParams(location.search).get("modo");
+let hash46="",primeira46=true,conferindo46=false,trocar46=false;
+const hashDe46=ev=>{try{return JSON.stringify([ev.titulo||"",ev.fotos||[],
+ ev.videos||[],ev.foto_casal||"",ev.musica||"",ev.cenario||"",ev.tema||"",
+ ev.personagem||"",ev.avatar_tipo||"",ev.avatar||"",ev.video_imersivo||"",
+ ev.experiencias||{},ev.tipo_evento||"",ev.holograma||"",ev.versiculo||""]);}
+ catch(e){return String(ev.atualizado_em||"");}};
+
+// ---------- Quest rele e aplica (qualquer link, nao so modo=quest) ----------
+async function sincronizar46(forcar){
+ if(conferindo46||salvando)return;
+ if(!forcar&&modo46!=="quest"&&!renderer.xr.isPresenting)return;
+ if(pendFotos.length||pendVideos.length||pendFotoCasal||pendMusica)return;
+ const cod=codigoAtual();if(!cod)return;
+ conferindo46=true;
+ try{
+  const r=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+   encodeURIComponent(cod)+"&select=*",{headers:SB_H});
+  if(!r.ok)return;
+  const rows=await r.json();if(!rows.length)return;
+  const ev=rows[0],h=hashDe46(ev);
+  if(h===hash46)return;
+  const mudou=!primeira46;hash46=h;primeira46=false;
+  codigoAbertoNestaSessao=cod;
+  fotosUrls=Array.isArray(ev.fotos)?ev.fotos.slice():[];
+  videosUrls=Array.isArray(ev.videos)?ev.videos.slice():[];
+  mudarTitulo(ev.titulo||"Galeria do Evento");
+  aplicarFotos(fotosUrls);aplicarVideos(videosUrls);
+  aplicarFotoCasal(ev.foto_casal||"");
+  aplicarMusica(ev.musica||"",renderer.xr.isPresenting);
+  if(window.__aplicarExtras)seguro(()=>window.__aplicarExtras(ev),"sync v46");
+  renderFotos46();
+  status("Galeria aberta: "+fotosUrls.length+" foto(s) e "+
+   videosUrls.length+" vídeo(s) ✨");
+  if(mudou)aviso("Atualizado pelo celular 📱✨ "+fotosUrls.length+" foto(s) na sala");
+ }catch(e){}finally{conferindo46=false;}
+}
+setInterval(()=>sincronizar46(false),3000);
+renderer.xr.addEventListener("sessionstart",()=>{
+ setTimeout(()=>sincronizar46(true),400);
+ setTimeout(()=>{ // reconhecimento do mapeado, dito na tela
+  const info=window.__xrInfo||{};
+  if(info.tipo==="bounded-floor")
+   aviso("🏠 Espaço reconhecido: "+info.largura.toFixed(1)+" × "+
+    info.profundidade.toFixed(1)+" m — ande nele de verdade 🚶");
+  else if(renderer.xr.isPresenting)
+   aviso("🏠 Espaço mapeado não reconhecido aqui: saia, mapeie a sala no Quest e entre de novo pra andar de verdade.");
+ },1600);
+});
+document.addEventListener("visibilitychange",()=>{
+ if(!document.hidden&&modo46==="quest")sincronizar46(true);});
+
+// ---------- salvar com confirmacao de verdade (le de volta) ----------
+const salvarAntes46=salvarNuvem;
+let verificando46=false;
+async function salvarConfirmado46(){
+ if(verificando46)return;verificando46=true;
+ try{
+  await salvarAntes46();
+  const cod=codigoAtual();if(!cod)return;
+  for(let vez=0;vez<2;vez++){
+   try{
+    const r=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+     encodeURIComponent(cod)+"&select=*",{headers:SB_H});
+    if(r.ok){const rows=await r.json();
+     if(rows.length){const ev=rows[0];
+      const fotosNuvem=Array.isArray(ev.fotos)?ev.fotos:[];
+      const igual=fotosNuvem.length===fotosUrls.length&&
+       fotosNuvem.every((u,i)=>u===fotosUrls[i]);
+      if(igual&&!pendFotos.length&&!pendVideos.length){
+       hash46=hashDe46(ev);primeira46=false;renderFotos46();
+       status("Confirmado na nuvem ☁️ "+fotosUrls.length+" foto(s) e "+
+        videosUrls.length+" vídeo(s) — o Quest pega em segundos 📱🥽");
+       return;}
+     }}
+   }catch(e){}
+   if(vez===0)await salvarAntes46(); // nao confirmou: tenta de novo
+  }
+  status("⚠️ Não confirmei na nuvem ainda. Confira a internet e toque em Salvar de novo.");
+ }finally{verificando46=false;}
+}
+salvarNuvem=salvarConfirmado46;
+seguro(()=>{const b=document.getElementById("btnSalvar");
+ if(b)b.onclick=()=>salvarConfirmado46();},"botao salvar v46");
+
+// ---------- autosave em qualquer link do celular (nao so controle) ----------
+let timer46=null;
+function agendarSalvar46(){
+ if(modo46==="quest")return;
+ clearTimeout(timer46);
+ timer46=setTimeout(async()=>{
+  const cod=codigoAtual();if(!cod)return;
+  if(salvando||verificando46){agendarSalvar46();return;}
+  if(codigoAbertoNestaSessao!==cod)await abrirCodigo(true);
+  if(codigoAbertoNestaSessao===cod)salvarConfirmado46();
+ },1400);
+}
+seguro(()=>{
+ const painel=document.getElementById("painel");if(!painel)return;
+ painel.addEventListener("change",e=>{
+  const id=e.target&&e.target.id;
+  if(!id||id==="inCodigo"||id==="inTempo26"||id==="inGuiaFalaTempo27")return;
+  agendarSalvar46();});
+},"autosave qualquer link v46");
+
+// ---------- fotos: tirar, trocar todas, previa honesta ----------
+let faixa46=null,assinatura46="",urlsBlob46=[];
+function previaFotos46(){
+ const locais=pendFotos.map(f=>URL.createObjectURL(f));
+ aplicarFotos(fotosUrls.concat(locais));
+}
+function renderFotos46(){
+ if(!faixa46)return;
+ const ass=fotosUrls.join("|")+"#"+pendFotos.map(f=>f.name+f.size).join("|");
+ if(ass===assinatura46)return;assinatura46=ass;
+ urlsBlob46.forEach(u=>{try{URL.revokeObjectURL(u);}catch(e){}});
+ urlsBlob46=[];
+ faixa46.innerHTML="";
+ const rot=document.createElement("div");
+ rot.style.cssText="color:#ffe9a8;font-size:14px;margin:4px 2px";
+ rot.textContent="📖 Fotos na sala: "+(fotosUrls.length+pendFotos.length)+
+  (pendFotos.length?" ("+pendFotos.length+" subindo…)":"")+
+  " — toque no ✕ pra tirar uma";
+ faixa46.appendChild(rot);
+ const grade=document.createElement("div");
+ grade.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin:4px 2px";
+ const mini=(src,aoTirar)=>{
+  const d=document.createElement("div");
+  d.style.cssText="position:relative;width:62px;height:62px";
+  const img=document.createElement("img");img.src=src;
+  img.style.cssText="width:62px;height:62px;object-fit:cover;border-radius:8px;border:1px solid #d4af37";
+  const x=document.createElement("button");x.textContent="✕";
+  x.style.cssText="position:absolute;top:-6px;right:-6px;width:24px;height:24px;"+
+   "border-radius:50%;padding:0;font-size:13px;background:#7a1f2b;color:#fff";
+  x.onclick=aoTirar;d.appendChild(img);d.appendChild(x);grade.appendChild(d);};
+ fotosUrls.forEach((u,i)=>mini(u,()=>{
+  fotosUrls.splice(i,1);assinatura46="";previaFotos46();renderFotos46();
+  status("Foto tirada. Salvando na nuvem pro Quest pegar ☁️");
+  agendarSalvar46();}));
+ pendFotos.forEach((f,i)=>{const u=URL.createObjectURL(f);urlsBlob46.push(u);
+  mini(u,()=>{pendFotos.splice(i,1);assinatura46="";
+   previaFotos46();renderFotos46();agendarSalvar46();});});
+ faixa46.appendChild(grade);
+ const botoes=document.createElement("div");
+ botoes.className="botoes";
+ const bTrocar=document.createElement("button");
+ bTrocar.textContent="🔁 Trocar todas as fotos";
+ bTrocar.onclick=()=>{trocar46=true;inFotos.click();};
+ const bTirar=document.createElement("button");
+ bTirar.textContent="🗑️ Tirar todas as fotos";
+ bTirar.onclick=async()=>{
+  const cod=codigoAtual();
+  if(cod&&codigoAbertoNestaSessao!==cod)await abrirCodigo(true);
+  fotosUrls=[];pendFotos=[];assinatura46="";
+  aplicarFotos([]);renderFotos46();
+  status("Fotos antigas tiradas. Salvando na nuvem ☁️");
+  agendarSalvar46();};
+ botoes.appendChild(bTrocar);botoes.appendChild(bTirar);
+ faixa46.appendChild(botoes);
+}
+seguro(()=>{
+ const statusEl46=document.getElementById("status");
+ if(!statusEl46)return;
+ faixa46=document.createElement("div");faixa46.id="faixaFotos46";
+ statusEl46.before(faixa46);renderFotos46();
+ setInterval(renderFotos46,2000);
+},"faixa fotos v46");
+inFotos.onchange=()=>{
+ const arqs=[...inFotos.files];inFotos.value="";trocar46=trocar46&&arqs.length>0;
+ if(!arqs.length){trocar46=false;return;}
+ if(trocar46){fotosUrls=[];pendFotos=arqs.slice();}
+ else pendFotos=pendFotos.concat(arqs);
+ trocar46=false;assinatura46="";
+ previaFotos46();renderFotos46();
+ status(arqs.length+" foto(s) nova(s) — salvando sozinho na nuvem pro Quest ☁️");
+ aviso("Fotos na sala 📖 Salvando pro Quest…");
+ agendarSalvar46();
+};
+seguro(()=>{
+ const antesVideos46=inVideos.onchange;
+ inVideos.onchange=()=>{if(antesVideos46)antesVideos46();
+  status("Vídeo(s) novo(s) — salvando sozinho na nuvem pro Quest ☁️");
+  agendarSalvar46();};
+ ["inFotoCasal","inMusica"].forEach(id=>{
+  const el=document.getElementById(id);if(!el)return;
+  const antes=el.onchange;
+  el.onchange=()=>{if(antes)antes();agendarSalvar46();};});
+},"autosave midia v46");
+
+// ---------- portas sem branco em volta (so a arte dourada) ----------
+function portaSemBranco46(){
+ const grupos=[portaMR];
+ if(typeof porta!=="undefined")grupos.push(porta);
+ if(typeof portaVolta!=="undefined")grupos.push(portaVolta);
+ grupos.forEach(grp=>{if(!grp)return;grp.traverse(o=>{
+  if(!o.isMesh||!o.geometry||!o.material)return;
+  const par=o.geometry.parameters||{},m=o.material;
+  const aditivo=m.blending===THREE.AdditiveBlending&&m.transparent;
+  // halo/brilho atras da arte (circulo ou plano grande): fora
+  if(aditivo&&((o.geometry.type==="CircleGeometry"&&o.scale.x>1.5)||
+     (o.geometry.type==="PlaneGeometry"&&(par.width||0)>2.6))){
+   o.visible=false;return;}
+  // arte dourada e textos: corta a franja clara da transparencia
+  if(m.transparent&&o.geometry.type==="PlaneGeometry"){
+   if((par.width||0)>=1.4)m.alphaTest=Math.max(m.alphaTest||0,.32);
+   else m.alphaTest=Math.max(m.alphaTest||0,.05);
+   m.needsUpdate=true;}
+ });});
+ // holograma: mesma arte, mesmo corte
+ const folha=interativos.find(o=>o.userData&&o.userData.acao==="hologramaPorta");
+ if(folha&&folha.parent)folha.parent.traverse(o=>{
+  if(o.isMesh&&o.material&&o.material.transparent&&
+     o.geometry&&o.geometry.type==="PlaneGeometry"){
+   o.material.alphaTest=Math.max(o.material.alphaTest||0,.32);
+   o.material.needsUpdate=true;}});
+}
+seguro(portaSemBranco46,"porta sem branco v46");
+
+// ---------- layout da referencia, organizado (sem redistribuir) ----------
+seguro(()=>{
+ albumGrp.position.set(0,0,.4); // album gigante no centro
+ tapete.position.x=0;tapete.position.z=.4; // tapete azul embaixo dele
+ if(window.__pedestal24)window.__pedestal24.scale.y=.86;
+ if(livro.position.y<1.36)livro.position.y=1.36;
+},"layout referencia v46");
+
+let quadros46=0;
+const atualizarAntes46=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes46)seguro(()=>atualizarAntes46(t,dt),"atualizar v45");
+ try{
+  if((quadros46++%30)===0)portaSemBranco46(); // branco nao volta
+ }catch(e){if(window.console)console.warn("[galeria] v46",e);}
+};
 })();
 
 window.__galeriaCompleto=true;
