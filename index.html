@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v32</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v33</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -223,7 +223,7 @@ async function pedirSessaoXR(modo){
  window.__xrInfo={tipo:tipo,largura:larg,profundidade:prof,roomScale:tipo!=="local",bounds:bounds};
  calibrarXR=true;quadrosXR=0; // ancora a sala no primeiro quadro (cabeca no ponto de entrada, de frente pro album)
  if(tipo==="bounded-floor")
-  status("Andar de verdade liberado 🚶 Seu espaço rastreado tem "+larg.toFixed(1)+" × "+prof.toFixed(1)+" m. Ande normal dentro dele; pro resto da sala, toque no chão ou use o analógico.");
+  status("Andar de verdade liberado 🚶 Seu espaço mapeado tem "+larg.toFixed(1)+" × "+prof.toFixed(1)+" m. A sala vai se encaixar dentro dele: ande normal, como num quarto.");
  else if(tipo==="local-floor")
   status("Andar de verdade liberado 🚶 (sem o limite do guardião neste navegador). Ande com cuidado; toque no chão pra ir mais longe.");
  else
@@ -514,7 +514,7 @@ function comecarFolha(dir){
 }
 function soltarFolha(){
  if(!folha)return;
- folha.arrastando=false;folha.ctrl=null;
+ folha.arrastando=false;folha.ctrl=null;folha.ctrlJoint=null;
  folha.alvo=(folha.angulo>Math.PI*.42)?Math.PI:0;
 }
 function terminarFolha(){
@@ -528,10 +528,12 @@ function atualizarFolha(dt){
  if(!folha)return;
  if(folha.arrastando&&Date.now()-folha.desde>7000)soltarFolha(); // dedo/controle sumiu: solta sozinha
  if(folha.arrastando&&folha.ctrl){
-  // a folha segue a mao/controle: posicao x do controle em relacao ao album
-  const pos=new THREE.Vector3();folha.ctrl.getWorldPosition(pos);
+  // v33: folha segue a mao/controle no espaco local da sala (encaixada ou nao)
+  const fonteFolha=folha.ctrlJoint||folha.ctrl;
+  const pos=new THREE.Vector3();fonteFolha.getWorldPosition(pos);
   const centro=new THREE.Vector3();albumGrp.getWorldPosition(centro);
-  const dx=(pos.x-centro.x)*(folha.dir>0?-1:1);
+  const posL=sala.worldToLocal(pos.clone()),centroL=sala.worldToLocal(centro.clone());
+  const dx=(posL.x-centroL.x)*(folha.dir>0?-1:1);
   folha.angulo=Math.max(0,Math.min(Math.PI,(dx+.25)/.7*Math.PI));
  }
  if(folha.alvo!==null&&!folha.arrastando){
@@ -858,7 +860,7 @@ for(let i=0;i<2;i++){
   if(!hits.length)return;
   const a=hits[0].object.userData.acao;
   if(a==="albumProx"||a==="albumAnt"){
-   if(comecarFolha(a==="albumProx"?1:-1)){folha.arrastando=true;folha.ctrl=ctrl;}
+   if(comecarFolha(a==="albumProx"?1:-1)){folha.arrastando=true;folha.ctrl=ctrl;folha.ctrlJoint=null;}
   }else if(a==="entrarMR"&&window.__portaSegurar29){
    // v29: toque rapido entra; segurar o gatilho arrasta a porta
    window.__portaSegurar29(ctrl,hits[0].point);
@@ -1343,7 +1345,7 @@ window.__escolherCenario=(nome)=>{cenarioEscolhido=nome;mostrarCenario(nome);
 window.__prepararCenario=()=>{
  const sel=document.getElementById("inCenario").value;
  mostrarCenario(sel!=="todos"?sel:(cenarioEscolhido||"praia"));
- rig.position.set(0,0,3.6);alvoAndar=null;
+ if(!renderer.xr.isPresenting)rig.position.set(0,0,3.6);alvoAndar=null; // v33: sem teleporte no Quest
 };
 mostrarCenario("praia");
 // --- andar: teleporte tocando no chao + analogico ---
@@ -1354,6 +1356,8 @@ const marcador=new THREE.Mesh(new THREE.RingGeometry(.22,.3,28),
   blending:THREE.AdditiveBlending,depthWrite:false}));
 marcador.rotation.x=-Math.PI/2;marcador.position.y=.04;scene.add(marcador);
 window.__andarPara=(ponto)=>{
+ if(window.__salaEncaixada33&&renderer.xr.isPresenting){
+  aviso("🚶 Ande de verdade até lá — a sala está encaixada no seu espaço mapeado ✨");return;}
  const lim=naPraia?11:5.4;
  alvoAndar=new THREE.Vector3(
   Math.max(-lim,Math.min(lim,ponto.x)),0,
@@ -1549,12 +1553,12 @@ window.__atualizarV5=(t,dt)=>{
   soltarFogos.pts.material.opacity=Math.max(0,1-fogosT/1.6);
   if(fogosT>=1.6)soltarFogos.pts.visible=false;}
  // andar suave ate o alvo do teleporte
- if(alvoAndar){const d=new THREE.Vector3().subVectors(alvoAndar,rig.position);d.y=0;
+ if(alvoAndar&&!(window.__salaEncaixada33&&renderer.xr.isPresenting)){const d=new THREE.Vector3().subVectors(alvoAndar,rig.position);d.y=0;
   if(d.length()<.06){alvoAndar=null;marcador.material.opacity=0;}
   else rig.position.addScaledVector(d.normalize(),Math.min(d.length(),dt*2.6));}
  // analogico do controle (Quest)
  const ses=renderer.xr.getSession();
- if(ses){for(const fonte of ses.inputSources){
+ if(ses&&!(window.__salaEncaixada33&&renderer.xr.isPresenting)){for(const fonte of ses.inputSources){
    const gp=fonte.gamepad;if(!gp||gp.axes.length<4)continue;
    const ax=gp.axes[2],ay=gp.axes[3];
    if(Math.abs(ax)>.18||Math.abs(ay)>.18){
@@ -1760,7 +1764,7 @@ window.__entrarPelaPortaMR=()=>{
   scene.background=new THREE.Color((TEMAS[temaAtual]||TEMAS.classica).fundo);
   renderer.setClearAlpha(1);
   sala.visible=true;praia.visible=false;naPraia=false;
-  rig.position.set(0,0,3.6);iniciarEntrada();
+  if(!renderer.xr.isPresenting)rig.position.set(0,0,3.6);iniciarEntrada(); // v33: atravessa andando, sem cair/teleportar
   aviso("Bem-vindo à galeria ✨");
  });
 };
@@ -2068,7 +2072,7 @@ window.__atualizarV5=(t,dt)=>{
  xV7.visible=renderer.xr.isPresenting;
  xFundo7.material.opacity=.28+.10*Math.sin(t*2);
  // nao atravessar o pedestal andando (analogico/teleporte)
- if(!naPraia&&!window.__modoMR){
+ if(!naPraia&&!window.__modoMR&&!renderer.xr.isPresenting){
   const d=Math.hypot(rig.position.x,rig.position.z-.4);
   if(d<1.05&&d>.001){rig.position.x*=1.05/d;rig.position.z=.4+(rig.position.z-.4)*1.05/d;}
  }
@@ -4714,7 +4718,7 @@ window.__atualizarV5=(t,dt)=>{
    // andar ate a porta = entrar (alem do toque, que ja existia)
    const distPorta=Math.hypot(camPos23.x-portaMR.position.x,
                               camPos23.z-portaMR.position.z);
-   if(descida23>=1&&distPorta<.72&&!entrouAndando23){
+   if(descida23>=1&&distPorta<.45&&!entrouAndando23){ // v33: atravessando o portal
     entrouAndando23=true;
     if(window.__entrarPelaPortaMR)window.__entrarPelaPortaMR();
    }
@@ -6957,7 +6961,7 @@ for(let i=0;i<2;i++){
  let pincaFeita29=0;
  const pinca=()=>{ // select e pinch podem vir juntos: nao toca duas vezes
   const agora=Date.now();if(agora-pincaFeita29<350)return;pincaFeita29=agora;
-  tocarComFonte29(mao);
+  if(window.__pincaMao33)window.__pincaMao33(mao,i);else tocarComFonte29(mao);
  };
  mao.addEventListener("pinchstart",pinca);
  mao.addEventListener("selectstart",pinca);
@@ -7561,9 +7565,7 @@ seguro(()=>{
 
 // ---------- 4) espaco grande escaneado: anda livre pela sala ----------
 function espacoGrande31(){
- const info=window.__xrInfo||{};
- const lados=[info.largura||0,info.profundidade||0];
- return Math.max(lados[0],lados[1])>=4&&Math.min(lados[0],lados[1])>=2.5;
+ return false; // v33: sem recentralizar o rig — a SALA se encaixa no espaco mapeado
 }
 function centrarEspacoGrande31(){
  if(!espacoGrande31())return false;
@@ -7611,7 +7613,7 @@ window.__atualizarV5=(t,dt)=>{
   // entrar andando com folga ou encostando mao/controle na porta
   if(naPorta&&apresentando&&!arrastandoGrip31){
    const dist=Math.hypot(cam31.x-portaMR.position.x,cam31.z-portaMR.position.z);
-   if(dist<1.05)entrar31();
+   if(dist<.45)entrar31(); // v33: so ao atravessar o portal, andando
    else{
     const fontes=[];
     for(let i=0;i<2;i++){
@@ -7772,6 +7774,481 @@ window.__atualizarV5=(t,dt)=>{
 };
 })();
 
+
+// ============ v33: sala encaixada no espaco mapeado + mao manda ============
+// Regra dele: a sala fica DENTRO do espaco mapeado, encaixada nele, sem
+// sair — andar normal como num quarto, passear, entrar nas portas, clicar
+// nos objetos e mexer no livro como no comeco. Reforcos: nao precisar dos
+// controles (tudo na mao, holograma da mao visivel, pinca clica), portal
+// na frente com barulho de porta/portal, atravessar andando com transicao
+// suave (sem cair, sem teleporte). Controle so reserva.
+// O que tinha baguncado (v29-v32) e voltou:
+// - v31 recentralizava o rig e jogava a sala pra fora do mapeado: fora.
+// - entrar pela porta/preparar cenario teleportavam o rig: fora no Quest.
+// - colisao do pedestal empurrava a pessoa andando: so fora do Quest.
+// - teleporte/analogico tiravam a sala do mapeado: desligados encaixado.
+// - pinca da mao saia da origem do rig (album/objetos nao clicavam): raio
+//   certo da ponta do dedo, pinca clica em tudo, folha segue a mao.
+// - guia/fada/rastro ficavam nas coordenadas da sala grande: acompanham
+//   a sala encaixada. Porta na frente, duas abas, QR/tempo: mantidos.
+(function(){
+const NAT33={cx:-.15,cz:.25,larg:13.5,prof:10.9}; // retangulo nativo da sala
+let encaixada33=false,escala33=1,rigBase33=null,fitFeito33=false;
+let sessaoDesde33=0,avisouEncaixe33=false,atravessando33=null,portaEstava33=false;
+window.__salaEncaixada33=false;window.__escalaSala33=1;window.__encaixe33=null;
+const tmpA33=new THREE.Vector3(),tmpB33=new THREE.Vector3(),tmpC33=new THREE.Vector3();
+
+// ---------- som da porta/portal (gerado no aparelho, sem arquivo) ----------
+let ctxSom33=null;
+function somPortal33(abrir){
+ try{
+  ctxSom33=ctxSom33||audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  audioCtx=ctxSom33;
+  if(ctxSom33.state==="suspended")ctxSom33.resume();
+  const t0=ctxSom33.currentTime,dur=abrir?.9:1.25;
+  // rangido suave de porta abrindo
+  const osc=ctxSom33.createOscillator();osc.type="sawtooth";
+  osc.frequency.setValueAtTime(abrir?90:70,t0);
+  osc.frequency.exponentialRampToValueAtTime(abrir?150:120,t0+dur*.7);
+  const vib=ctxSom33.createOscillator();vib.frequency.value=13;
+  const vibG=ctxSom33.createGain();vibG.gain.value=7;
+  vib.connect(vibG);vibG.connect(osc.frequency);
+  const lp=ctxSom33.createBiquadFilter();lp.type="lowpass";lp.frequency.value=420;
+  const g1=ctxSom33.createGain();
+  g1.gain.setValueAtTime(.0001,t0);
+  g1.gain.exponentialRampToValueAtTime(.05,t0+.18);
+  g1.gain.exponentialRampToValueAtTime(.0001,t0+dur*.8);
+  osc.connect(lp);lp.connect(g1);g1.connect(ctxSom33.destination);
+  osc.start(t0);vib.start(t0);osc.stop(t0+dur);vib.stop(t0+dur);
+  // vento magico do portal (ruido filtrado subindo)
+  const buf=ctxSom33.createBuffer(1,ctxSom33.sampleRate*dur,ctxSom33.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length);
+  const fonte=ctxSom33.createBufferSource();fonte.buffer=buf;
+  const bp=ctxSom33.createBiquadFilter();bp.type="bandpass";bp.Q.value=1.1;
+  bp.frequency.setValueAtTime(320,t0);
+  bp.frequency.exponentialRampToValueAtTime(2400,t0+dur*.75);
+  bp.frequency.exponentialRampToValueAtTime(700,t0+dur);
+  const g2=ctxSom33.createGain();
+  g2.gain.setValueAtTime(.0001,t0);
+  g2.gain.exponentialRampToValueAtTime(.16,t0+dur*.45);
+  g2.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  fonte.connect(bp);bp.connect(g2);g2.connect(ctxSom33.destination);fonte.start(t0);
+  // sininhos dourados ao atravessar
+  if(!abrir)[880,1174.66,1567.98].forEach((f,i)=>{
+   const o=ctxSom33.createOscillator();o.type="sine";o.frequency.value=f;
+   const g=ctxSom33.createGain();const ti=t0+.25+i*.16;
+   g.gain.setValueAtTime(.0001,ti);
+   g.gain.exponentialRampToValueAtTime(.07,ti+.03);
+   g.gain.exponentialRampToValueAtTime(.0001,ti+.7);
+   o.connect(g);g.connect(ctxSom33.destination);o.start(ti);o.stop(ti+.75);});
+ }catch(e){}
+}
+window.__somPortal33=somPortal33;
+
+// ---------- atravessar o portal andando: transicao suave, sem cair ----------
+seguro(()=>{
+ const entrarAntes33=window.__entrarPelaPortaMR;
+ window.__entrarPelaPortaMR=()=>{
+  if(!window.__modoMR||atravessando33)return;
+  somPortal33(false);
+  // a sala ja esta encaixada ao redor da pessoa: ela so aparece, suave,
+  // enquanto a pessoa continua andando pelo portal (rig nao mexe)
+  sala.visible=true;praia.visible=false;naPraia=false;
+  iniciarEntrada();
+  const opacidades=[];
+  portaMR.traverse(o=>{
+   if(o.isMesh&&o.material&&o.material.transparent){
+    opacidades.push([o.material,o.material.opacity]);}});
+  atravessando33={desde:performance.now(),opacidades:opacidades};
+  window.__modoMR=false; // ja esta dentro; portal termina de sumir atras
+  aviso("Bem-vindo à galeria ✨ Ande normal, a sala está no seu espaço 🚶");
+ };
+},"atravessar portal v33");
+
+// ---------- pinca da mao clica em TUDO (controle so reserva) ----------
+window.__pincaMao33=(mao,i)=>{
+ try{
+  if(musicaUrl&&musicaEl.paused)musicaEl.play().catch(()=>{});
+  if(window.__tocarVideoImersivo)window.__tocarVideoImersivo();
+  const dedo=mao.joints&&mao.joints["index-finger-tip"];
+  const pulso=mao.joints&&mao.joints["wrist"];
+  if(!dedo||!dedo.visible){ // sem articulacao: cai no caminho antigo
+   if(window.__modoMR&&portaMR.visible&&window.__entrar31)window.__entrar31();
+   return;}
+  dedo.getWorldPosition(tmpA33);
+  const ctrl=renderer.xr.getController(i);
+  if(ctrl&&ctrl.visible){
+   const m=new THREE.Matrix4().identity().extractRotation(ctrl.matrixWorld);
+   tmpB33.set(0,0,-1).applyMatrix4(m);
+  }else if(pulso&&pulso.visible){
+   pulso.getWorldPosition(tmpB33);tmpB33.subVectors(tmpA33,tmpB33);
+   if(tmpB33.lengthSq()<.0001)camera.getWorldDirection(tmpB33);
+  }else camera.getWorldDirection(tmpB33);
+  tmpB33.normalize();
+  ray.ray.origin.copy(tmpA33);ray.ray.direction.copy(tmpB33);
+  const hits=ray.intersectObjects(interativos.filter(visivel),false);
+  if(!hits.length)return;
+  const a=hits[0].object.userData.acao;
+  if(a==="albumProx"||a==="albumAnt"){
+   if(comecarFolha(a==="albumProx"?1:-1)){
+    folha.arrastando=true;folha.ctrl=mao;folha.ctrlJoint=dedo;}
+  }else if(a==="entrarMR"){
+   if(window.__portaSegurar29)window.__portaSegurar29(mao,hits[0].point);
+   else if(window.__entrarPelaPortaMR)window.__entrarPelaPortaMR();
+  }else agir(hits[0].object,hits[0].point);
+ }catch(e){if(window.console)console.warn("[galeria] pinca mao v33",e);}
+};
+
+// ---------- holograma da mao: esferas + palma translucida ----------
+const NOMES33=["wrist","thumb-metacarpal","thumb-phalanx-proximal",
+ "thumb-phalanx-distal","thumb-tip",
+ "index-finger-metacarpal","index-finger-phalanx-proximal",
+ "index-finger-phalanx-intermediate","index-finger-phalanx-distal","index-finger-tip",
+ "middle-finger-metacarpal","middle-finger-phalanx-proximal",
+ "middle-finger-phalanx-intermediate","middle-finger-phalanx-distal","middle-finger-tip",
+ "ring-finger-metacarpal","ring-finger-phalanx-proximal",
+ "ring-finger-phalanx-intermediate","ring-finger-phalanx-distal","ring-finger-tip",
+ "pinky-finger-metacarpal","pinky-finger-phalanx-proximal",
+ "pinky-finger-phalanx-intermediate","pinky-finger-phalanx-distal","pinky-finger-tip"];
+const maosHolo33=[];
+seguro(()=>{
+ const geoEsfera=new THREE.SphereGeometry(.011,10,8);
+ const matHolo=new THREE.MeshBasicMaterial({color:0x9fe8ff,transparent:true,
+  opacity:.75,depthTest:false,blending:THREE.AdditiveBlending});
+ const matPonta=new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,
+  opacity:.95,depthTest:false,blending:THREE.AdditiveBlending});
+ for(let i=0;i<2;i++){
+  const grp=new THREE.Group();grp.visible=false;scene.add(grp);
+  const esferas=NOMES33.map(nome=>{
+   const m=new THREE.Mesh(geoEsfera,
+    nome.indexOf("tip")>0?matPonta:matHolo);
+   m.renderOrder=92;m.frustumCulled=false;grp.add(m);return m;});
+  const palma=new THREE.Mesh(new THREE.CircleGeometry(.045,24),
+   new THREE.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.20,
+    depthTest:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+  palma.renderOrder=91;palma.frustumCulled=false;grp.add(palma);
+  const posRaio=new Float32Array(6);
+  const geoRaio=new THREE.BufferGeometry();
+  geoRaio.setAttribute("position",new THREE.BufferAttribute(posRaio,3));
+  const raio=new THREE.Line(geoRaio,new THREE.LineBasicMaterial({
+   color:0xffe9a8,transparent:true,opacity:.9,depthTest:false}));
+  raio.renderOrder=90;raio.frustumCulled=false;grp.add(raio);
+  const alvo=new THREE.Mesh(new THREE.SphereGeometry(.016,12,10),
+   new THREE.MeshBasicMaterial({color:0x7affa8,transparent:true,opacity:.95,
+    depthTest:false}));
+  alvo.renderOrder=93;alvo.visible=false;grp.add(alvo);
+  maosHolo33.push({mao:renderer.xr.getHand(i),grp:grp,esferas:esferas,matPonta:matPonta,
+   palma:palma,raio:raio,posRaio:posRaio,alvo:alvo,ativa:false});
+ }
+},"holograma mao v33");
+function atualizarHolograma33(){
+ maosHolo33.forEach((h,i)=>{
+  const juntas=h.mao.joints||{};let visiveis=0;
+  const pos={};
+  NOMES33.forEach((nome,idx)=>{
+   const j=juntas[nome];
+   if(renderer.xr.isPresenting&&j&&j.visible){
+    j.getWorldPosition(tmpA33);pos[nome]=tmpA33.clone();visiveis++;
+    h.esferas[idx].visible=true;h.esferas[idx].position.copy(tmpA33);
+    const s=nome.indexOf("tip")>0?1.35:1;
+    h.esferas[idx].scale.set(s,s,s);
+   }else h.esferas[idx].visible=false;
+  });
+  h.ativa=visiveis>=10;h.grp.visible=h.ativa;
+  if(!h.ativa)return;
+  const pulso=pos["wrist"],indicador=pos["index-finger-tip"],
+        medio=pos["middle-finger-metacarpal"],polegar=pos["thumb-tip"];
+  if(pulso&&medio){
+   h.palma.visible=true;
+   h.palma.position.copy(pulso).add(medio).multiplyScalar(.5);
+   camera.getWorldPosition(tmpC33);h.palma.lookAt(tmpC33);
+  }else h.palma.visible=false;
+  if(indicador){
+   const ctrl=renderer.xr.getController(i);
+   if(ctrl&&ctrl.visible){
+    const m=new THREE.Matrix4().identity().extractRotation(ctrl.matrixWorld);
+    tmpB33.set(0,0,-1).applyMatrix4(m);
+   }else if(pulso){tmpB33.subVectors(indicador,pulso);
+    if(tmpB33.lengthSq()<.0001)camera.getWorldDirection(tmpB33);}
+   else camera.getWorldDirection(tmpB33);
+   tmpB33.normalize();
+   ray.ray.origin.copy(indicador);ray.ray.direction.copy(tmpB33);
+   const hits=ray.intersectObjects(interativos.filter(visivel),false);
+   const fim=hits.length?hits[0].point
+    :tmpC33.copy(indicador).addScaledVector(tmpB33,3.2);
+   h.posRaio[0]=indicador.x;h.posRaio[1]=indicador.y;h.posRaio[2]=indicador.z;
+   h.posRaio[3]=fim.x;h.posRaio[4]=fim.y;h.posRaio[5]=fim.z;
+   h.raio.geometry.attributes.position.needsUpdate=true;
+   h.alvo.visible=!!hits.length;
+   if(hits.length)h.alvo.position.copy(hits[0].point);
+   const pinca=polegar&&indicador.distanceTo(polegar)<.032;
+   h.esferas[9].material=pinca?h.alvo.material:h.matPonta;
+  }
+ });
+}
+
+// ---------- encaixar a sala no espaco mapeado ----------
+function hull33(pts){
+ const p=pts.slice().sort((a,b)=>a.x-b.x||a.z-b.z);
+ if(p.length<3)return p;
+ const cruz=(o,a,b)=>(a.x-o.x)*(b.z-o.z)-(a.z-o.z)*(b.x-o.x);
+ const baixo=[],cima=[];
+ p.forEach(pt=>{
+  while(baixo.length>=2&&cruz(baixo[baixo.length-2],baixo[baixo.length-1],pt)<=0)baixo.pop();
+  baixo.push(pt);});
+ for(let i=p.length-1;i>=0;i--){const pt=p[i];
+  while(cima.length>=2&&cruz(cima[cima.length-2],cima[cima.length-1],pt)<=0)cima.pop();
+  cima.push(pt);}
+ baixo.pop();cima.pop();return baixo.concat(cima);
+}
+function retanguloMin33(pts){
+ const hull=hull33(pts);let melhor=null;
+ for(let i=0;i<hull.length;i++){
+  const a=hull[i],b=hull[(i+1)%hull.length];
+  const ang=Math.atan2(b.z-a.z,b.x-a.x);
+  const ux=Math.cos(ang),uz=Math.sin(ang),vx=-uz,vz=ux;
+  let minu=1e9,maxu=-1e9,minv=1e9,maxv=-1e9;
+  pts.forEach(pt=>{
+   const u=pt.x*ux+pt.z*uz,v=pt.x*vx+pt.z*vz;
+   minu=Math.min(minu,u);maxu=Math.max(maxu,u);
+   minv=Math.min(minv,v);maxv=Math.max(maxv,v);});
+  const larg=maxu-minu,prof=maxv-minv,area=larg*prof;
+  if(!melhor||area<melhor.area){
+   const cu=(minu+maxu)/2,cv=(minv+maxv)/2;
+   melhor={area:area,larg:larg,prof:prof,ang:ang,
+    cx:cu*ux+cv*vx,cz:cu*uz+cv*vz,ux:ux,uz:uz,vx:vx,vz:vz};}
+ }
+ return melhor;
+}
+function dentroPoligono33(x,z,pts){
+ let dentro=false;
+ for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+  const xi=pts[i].x,zi=pts[i].z,xj=pts[j].x,zj=pts[j].z;
+  if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))dentro=!dentro;}
+ return dentro;
+}
+function cantosDentro33(cx,cz,yaw,escala,pts){
+ // cantos e meios das bordas da sala encaixada dentro do mapeado
+ const hx=NAT33.larg*escala/2,hz=NAT33.prof*escala/2;
+ const cos=Math.cos(yaw),sen=Math.sin(yaw);
+ const locais=[[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz],[0,-hz],[0,hz],[-hx,0],[hx,0]];
+ return locais.every(l=>{
+  const x=cx+l[0]*cos+l[1]*sen, z=cz-l[0]*sen+l[1]*cos;
+  return dentroPoligono33(x,z,pts);});
+}
+function encaixarSala33(){
+ const info=window.__xrInfo||{};
+ let pts=null,ret=null,comGuardian=false;
+ if(info.bounds&&info.bounds.length>=3){
+  comGuardian=true;
+  pts=info.bounds.map(p=>{
+   tmpA33.set(p.x,0,p.z).applyAxisAngle(new THREE.Vector3(0,1,0),rig.rotation.y);
+   return{x:tmpA33.x+rig.position.x,z:tmpA33.z+rig.position.z};});
+  ret=retanguloMin33(pts);
+ }
+ camera.getWorldPosition(tmpA33);camera.getWorldDirection(tmpB33);tmpB33.y=0;
+ if(tmpB33.lengthSq()<.001)tmpB33.set(0,0,-1);tmpB33.normalize();
+ if(!ret){ // sem limite do guardiao: quadrado conservador ao redor da pessoa
+  const ang=Math.atan2(tmpB33.z,tmpB33.x);
+  ret={larg:3.4,prof:3.4,ang:ang,cx:tmpA33.x,cz:tmpA33.z,
+   ux:Math.cos(ang),uz:Math.sin(ang),vx:-Math.sin(ang),vz:Math.cos(ang)};
+  pts=[[-1.7,-1.7],[1.7,-1.7],[1.7,1.7],[-1.7,1.7]].map(l=>({
+   x:ret.cx+l[0]*ret.ux+l[1]*ret.vx,z:ret.cz+l[0]*ret.uz+l[1]*ret.vz}));
+ }
+ const margem=.24; // respiro total nas bordas do mapeado
+ const candidatos=[];
+ [false,true].forEach(trocado=>{
+  const largUtil=(trocado?ret.prof:ret.larg)-margem;
+  const profUtil=(trocado?ret.larg:ret.prof)-margem;
+  if(largUtil<.5||profUtil<.5)return;
+  let escala=Math.min(largUtil/NAT33.larg,profUtil/NAT33.prof,1);
+  // eixo X local da sala alinhado ao eixo escolhido do retangulo mapeado
+  const eixo=trocado?{x:ret.vx,z:ret.vz}:{x:ret.ux,z:ret.uz};
+  let yawBase=Math.atan2(-eixo.z,eixo.x); // local +X -> eixo (rotacao Y)
+  [0,Math.PI].forEach(giro=>{
+   const yaw=yawBase+giro;
+   // direcao do album (local -Z) no mundo
+   const dirAlbum={x:-Math.sin(yaw),z:-Math.cos(yaw)};
+   const frente=dirAlbum.x*tmpB33.x+dirAlbum.z*tmpB33.z;
+   candidatos.push({yaw:yaw,escala:escala,frente:frente,trocado:trocado});
+  });
+ });
+ if(!candidatos.length)return false;
+ candidatos.sort((a,b)=>(b.frente-a.frente)||(b.escala-a.escala));
+ // centro: retangulo, centroide do mapeado ou onde a pessoa esta;
+ // encolhe de leve ate os cantos caberem no poligono real (forma em L etc.)
+ const centroide=pts.reduce((a,p)=>({x:a.x+p.x/pts.length,z:a.z+p.z/pts.length}),{x:0,z:0});
+ const centros=[{x:ret.cx,z:ret.cz},centroide,{x:tmpA33.x,z:tmpA33.z}];
+ pts.forEach((p,i)=>{
+  const q=pts[(i+1)%pts.length];
+  centros.push({x:p.x+(centroide.x-p.x)*.38,z:p.z+(centroide.z-p.z)*.38});
+  centros.push({x:(p.x+q.x)/2+(centroide.x-(p.x+q.x)/2)*.28,
+                z:(p.z+q.z)/2+(centroide.z-(p.z+q.z)/2)*.28});
+ });
+ let escolhido=null;
+ for(const cand of candidatos){
+  for(const centro of centros){
+   let escala=cand.escala;
+   for(let k=0;k<24&&escala>.03;k++){
+    if(cantosDentro33(centro.x,centro.z,cand.yaw,escala,pts)){
+     const pontos=escala+cand.frente*.015; // tamanho manda, frente desempata
+     if(!escolhido||pontos>escolhido.pontos)
+      escolhido={yaw:cand.yaw,escala:escala,cx:centro.x,cz:centro.z,pontos:pontos};
+     break;}
+    escala*=.94;
+   }
+  }
+ }
+ if(!escolhido)return false;
+ escala33=escolhido.escala;
+ const cos=Math.cos(escolhido.yaw),sen=Math.sin(escolhido.yaw);
+ const ncx=NAT33.cx*escala33,ncz=NAT33.cz*escala33;
+ const posX=escolhido.cx-(ncx*cos+ncz*sen);
+ const posZ=escolhido.cz-(-ncx*sen+ncz*cos);
+ [sala,praia].forEach(grp=>{
+  grp.scale.set(escala33,escala33,escala33);
+  grp.rotation.y=escolhido.yaw;
+  grp.position.set(posX,0,posZ);
+  grp.updateMatrixWorld(true);
+ });
+ encaixada33=true;fitFeito33=true;
+ window.__salaEncaixada33=true;window.__escalaSala33=escala33;
+ window.__encaixe33={largura:ret.larg,profundidade:ret.prof,escala:escala33,
+  yaw:escolhido.yaw,centro:{x:escolhido.cx,z:escolhido.cz},guardian:comGuardian};
+ rigBase33={x:rig.position.x,y:rig.position.y,z:rig.position.z,yaw:rig.rotation.y};
+ if(scene.fog){scene.fog.near=2+7*escala33;scene.fog.far=6+20*escala33;}
+ if(!avisouEncaixe33){avisouEncaixe33=true;
+  aviso("🚶 Sala encaixada no seu espaço mapeado ("+ret.larg.toFixed(1)+" × "+
+   ret.prof.toFixed(1)+" m). Ande normal, como num quarto ✨");
+  status(comGuardian
+   ?"🚶 Sala encaixada dentro do espaço mapeado ("+ret.larg.toFixed(1)+" × "+
+    ret.prof.toFixed(1)+" m), sem sair dele. Ande de verdade, clique com a mão (pinça) e mexa no livro."
+   :"🚶 Sem o limite do guardião neste navegador: sala encaixada em 3,4 × 3,4 m ao redor de você. Ande com cuidado e clique com a mão (pinça).");}
+ return true;
+}
+function desfazerEncaixe33(){
+ [sala,praia].forEach(grp=>{
+  grp.scale.set(1,1,1);grp.rotation.y=0;grp.position.set(0,0,0);
+  grp.updateMatrixWorld(true);});
+ encaixada33=false;fitFeito33=false;escala33=1;rigBase33=null;
+ window.__salaEncaixada33=false;window.__escalaSala33=1;window.__encaixe33=null;
+ if(scene.fog){scene.fog.near=11;scene.fog.far=26;}
+}
+
+// guia/fada/rastro/nome acompanham a sala encaixada (sombra nativa)
+const acompanham33=[];
+seguro(()=>{
+ let guia=null,fada=null;
+ scene.traverse(o=>{
+  if(!guia&&o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&
+     Math.abs(o.geometry.parameters.width-1.85)<.01&&
+     Math.abs(o.geometry.parameters.height-.54)<.01&&o.parent)guia=o.parent;
+  if(!fada&&o.isMesh&&o.renderOrder===60&&o.geometry&&
+     o.geometry.type==="PlaneGeometry"&&
+     Math.abs(o.geometry.parameters.width-1.42)<.01&&o.parent)fada=o.parent;
+ });
+ if(guia)acompanham33.push({obj:guia,guia:true,nativa:null,convertido:false});
+ if(fada&&fada!==guia)acompanham33.push({obj:fada,guia:true,nativa:null,convertido:false});
+ scene.children.forEach(o=>{
+  if(o.isPoints&&o.material&&Math.abs(o.material.size-.075)<.001)
+   acompanham33.push({obj:o,rastro:true,nativa:null,convertido:false});
+  if(o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&
+     Math.abs(o.geometry.parameters.width-7.5)<.01)
+   acompanham33.push({obj:o,nome:true,nativa:null,convertido:false});
+ });
+},"acompanham sala v33");
+function restaurarNativos33(){
+ acompanham33.forEach(a=>{
+  if(!a.convertido)return;
+  if(a.rastro){
+   const arr=a.obj.geometry.attributes.position.array;
+   if(a.nativa)arr.set(a.nativa);
+   a.obj.geometry.attributes.position.needsUpdate=true;
+  }else if(a.nativa){
+   a.obj.position.copy(a.nativa);
+   if(a.escalaNativa)a.obj.scale.copy(a.escalaNativa);
+  }
+  a.convertido=false;
+ });
+}
+function converterAcompanhantes33(){
+ if(!encaixada33||!renderer.xr.isPresenting||window.__modoMR||atravessando33)return;
+ if(!sala.visible&&!praia.visible)return;
+ acompanham33.forEach(a=>{
+  if(a.rastro){
+   const arr=a.obj.geometry.attributes.position.array;
+   a.nativa=Float32Array.from(arr);
+   for(let i=0;i<arr.length;i+=3){
+    tmpA33.set(arr[i],arr[i+1],arr[i+2]);
+    sala.localToWorld(tmpA33);
+    arr[i]=tmpA33.x;arr[i+1]=Math.max(tmpA33.y,.25);arr[i+2]=tmpA33.z;}
+   a.obj.geometry.attributes.position.needsUpdate=true;
+   a.convertido=true;return;
+  }
+  a.nativa=a.obj.position.clone();
+  a.escalaNativa=a.obj.scale.clone();
+  tmpA33.copy(a.nativa);sala.localToWorld(tmpA33);
+  if(a.guia){ // guia magica fica visivel na altura da pessoa
+   tmpA33.y=Math.max(1.25,Math.min(1.75,tmpA33.y+.9));
+   const s=Math.max(escala33,.42);
+   a.obj.scale.set(s,s,s);
+  }else if(a.nome){
+   tmpA33.y=Math.max(1.7,tmpA33.y);
+   a.obj.scale.copy(a.escalaNativa).multiplyScalar(Math.max(escala33,.5));
+  }
+  a.obj.position.copy(tmpA33);
+  a.convertido=true;
+ });
+}
+
+renderer.xr.addEventListener("sessionstart",()=>{
+ sessaoDesde33=performance.now();fitFeito33=false;avisouEncaixe33=false;
+ portaEstava33=false;atravessando33=null;
+});
+renderer.xr.addEventListener("sessionend",()=>{
+ restaurarNativos33();desfazerEncaixe33();atravessando33=null;
+ maosHolo33.forEach(h=>{h.grp.visible=false;h.ativa=false;});
+});
+
+const atualizarAntes33=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ restaurarNativos33(); // logica antiga pensa nas coordenadas nativas
+ if(atualizarAntes33)seguro(()=>atualizarAntes33(t,dt),"atualizar v32");
+ try{
+  const apresentando=renderer.xr.isPresenting;
+  // portal surgiu na frente: barulho de porta abrindo
+  const naPorta=!!(window.__modoMR&&portaMR.visible&&apresentando);
+  if(naPorta&&!portaEstava33)somPortal33(true);
+  portaEstava33=naPorta;
+  // encaixa depois da calibracao assentar (rig parado daqui pra frente)
+  if(apresentando&&!fitFeito33&&sessaoDesde33&&
+     performance.now()-sessaoDesde33>650&&!calibrarXR)
+   seguro(()=>encaixarSala33(),"encaixar sala v33");
+  // ninguem mexe no rig: a sala nao sai do mapeado
+  if(encaixada33&&apresentando&&rigBase33){
+   rig.position.set(rigBase33.x,rigBase33.y,rigBase33.z);
+   rig.rotation.y=rigBase33.yaw;
+  }
+  // transicao suave de atravessar: mundo real some, sala aparece
+  if(atravessando33){
+   const k=Math.min(1,(performance.now()-atravessando33.desde)/950);
+   const e=k*k*(3-2*k);
+   scene.background=null;
+   renderer.setClearColor(0x1a120e,e);
+   atravessando33.opacidades.forEach(par=>{
+    par[0].opacity=par[1]*(1-e);});
+   if(k>=1){
+    atravessando33.opacidades.forEach(par=>{par[0].opacity=par[1];});
+    atravessando33=null;portaMR.visible=false;
+    scene.background=new THREE.Color(0x1a120e);renderer.setClearAlpha(1);
+   }
+  }
+  converterAcompanhantes33();
+  atualizarHolograma33();
+ }catch(e){if(window.console)console.warn("[galeria] v33",e);}
+};
+})();
 
 window.__galeriaCompleto=true;
 </script>
