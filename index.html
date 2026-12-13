@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v34</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v35</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -206,7 +206,9 @@ window.__xrInfo={tipo:null,largura:0,profundidade:0,roomScale:false};
 let calibrarXR=false,limiteXR=null,quadrosXR=0;
 async function pedirSessaoXR(modo){
  const sessao=await navigator.xr.requestSession(modo,
-  {optionalFeatures:["bounded-floor","local-floor","local","hand-tracking"]});
+  {optionalFeatures:["hand-tracking","bounded-floor","local-floor","local"]});
+ window.__maoPedido35={modo:modo,
+  liberadas:sessao.enabledFeatures?Array.from(sessao.enabledFeatures):null};
  let tipo="local",bounds=null;
  try{const ref=await sessao.requestReferenceSpace("bounded-floor");
   if(ref&&ref.boundsGeometry&&ref.boundsGeometry.length>=3){tipo="bounded-floor";bounds=ref.boundsGeometry;}
@@ -8573,6 +8575,554 @@ window.__atualizarV5=(t,dt)=>{
   if(colocada34)portaMR.position.y=0; // porta no chao, sem flutuar
   rig.position.x+=offset34.x;rig.position.z+=offset34.z;
  }catch(e){if(window.console)console.warn("[galeria] v34",e);}
+};
+})();
+
+
+// ============ v35: mao de verdade + guia visivel sem voz + sem popup ============
+// Mao: ele confirmou rastreamento LIGADO no Quest (usa nos jogos), mas no
+// sistema a mao nao aparecia. Causa provavel: so existiam 2 lugares de
+// entrada (getHand(0/1) e getController(0/1)); com os 2 controles ligados,
+// eles ocupam os lugares e as maos (fontes 3 e 4) ficam de fora — nao
+// conectam, nao desenham, nao pincam. Correcoes, sem mexer no resto:
+// 1) lugares extras de mao/controle (2 e 3);
+// 2) leitura DIRETA do WebXR (session.inputSources + frame.getJointPose),
+//    independente dos lugares do three.js: holograma desenhado das 25
+//    articulacoes, pinca por distancia dedo-polegar E pelo select do
+//    sistema, raio pela direcao real da mao (targetRay), com trava pra
+//    nao clicar duas vezes;
+// 3) diagnostico na tela em portugues: mao liberada ou nao, quantas maos/
+//    controles/articulacoes o Quest entregou.
+// Guia: o sprite antigo voava nas coordenadas da sala GRANDE (fora do
+// espaco mapeado depois do encaixe da v33) — por isso so as borboletas
+// (dentro da sala encaixada) apareciam. Agora o guia selecionado tem
+// grupo proprio, voa dentro do mapeado (do lado da porta chamando, depois
+// album -> porta do cenario -> patrulha), com brilho, faiscas e rastro de
+// luz apontando pra onde ele chama. SEM voz (so o aviso de tempo falado,
+// se o interruptor estiver ligado) e SEM o pop-up de perguntas atras da
+// porta (painel/balao/alvo da fada assistente desligados de vez).
+(function(){
+
+// ---------- 0) fora pop-up de perguntas e voz do guia ----------
+let grupoGuiaAntigo35=null,grupoBalao35=null;
+seguro(()=>{scene.traverse(o=>{
+ if(!grupoGuiaAntigo35&&o.isMesh&&o.renderOrder===60&&o.geometry&&
+    o.geometry.type==="PlaneGeometry"&&
+    Math.abs(o.geometry.parameters.width-1.42)<.01)grupoGuiaAntigo35=o.parent;
+ if(!grupoBalao35&&o.isMesh&&o.geometry&&o.geometry.type==="PlaneGeometry"&&
+    Math.abs(o.geometry.parameters.width-1.85)<.01&&
+    Math.abs(o.geometry.parameters.height-.54)<.01)grupoBalao35=o.parent;
+});},"acha guia antigo v35");
+for(let i=interativos.length-1;i>=0;i--){
+ const a=interativos[i].userData.acao;
+ if(a&&(a==="fadaAssistente19"||a==="fadaMic19"||
+        a.indexOf("fadaPergunta19:")===0))interativos.splice(i,1);
+}
+window.__permitirVozTempo35=false;
+seguro(()=>{
+ const responderAntes35=window.__guiaResponder27;
+ if(responderAntes35)window.__guiaResponder27=(txt,tom)=>{
+  // aviso de tempo: fala SO aqui (e so se o interruptor estiver ligado,
+  // quem confere e o guiaAvisaTempo27); o resto do guia e mudo
+  window.__permitirVozTempo35=true;
+  try{responderAntes35(txt,tom);}
+  finally{window.__permitirVozTempo35=false;}
+ };
+ if("speechSynthesis" in window){
+  const falarAntes35=speechSynthesis.speak.bind(speechSynthesis);
+  speechSynthesis.speak=(u)=>{
+   if(window.__permitirVozTempo35)falarAntes35(u);
+   // qualquer outra fala do guia: silencio (pedido dele, voz chata)
+  };
+  try{speechSynthesis.cancel();}catch(e){}
+ }
+},"voz do guia v35");
+
+// ---------- 1) guia selecionado voando e chamando, sem falar ----------
+const GUIAS35={
+ fada:{img:"assets/fada.webp",emoji:"🧚",asp:.702,alt:1.45},
+ heroi:{img:"assets/guia-heroi.webp",emoji:"🦸",asp:.658,alt:1.48},
+ princesa:{img:"assets/guia-princesa.webp",emoji:"👑",asp:.666,alt:1.48},
+ astronauta:{img:"assets/guia-astronauta.webp",emoji:"🚀",asp:.569,alt:1.45},
+ sereia:{img:"assets/guia-sereia.webp",emoji:"🧜‍♀️",asp:.59,alt:1.48},
+ estrela:{img:"assets/estrela.webp",emoji:"⭐",asp:1,alt:.85},
+ borboleta:{img:"assets/borboleta.webp",emoji:"🦋",asp:1,alt:.75},
+ passarinho:{img:"assets/passarinho.webp",emoji:"🐦",asp:1,alt:.85},
+ futebol:{img:null,emoji:"⚽",asp:1,alt:.75}};
+const guia35=new THREE.Group();scene.add(guia35);
+guia35.position.set(1.35,1.75,1.55);
+const spriteGuia35=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+ new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,
+  side:THREE.DoubleSide,alphaTest:.015}));
+spriteGuia35.renderOrder=60;guia35.add(spriteGuia35);
+const brilhoGuia35=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+ new THREE.MeshBasicMaterial({map:texLuz,color:0xffe9a8,transparent:true,
+  opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false,
+  side:THREE.DoubleSide}));
+brilhoGuia35.position.z=-.06;brilhoGuia35.renderOrder=59;guia35.add(brilhoGuia35);
+const faiscasGuia35=(()=>{const N=42,pos=new Float32Array(N*3);
+ for(let i=0;i<N;i++){const a=i/N*Math.PI*2;
+  pos[i*3]=Math.cos(a)*.62;pos[i*3+1]=Math.sin(a)*.78;pos[i*3+2]=.08;}
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+ const p=new THREE.Points(geo,new THREE.PointsMaterial({color:0xffe9a8,
+  size:.055,map:texLuz,transparent:true,opacity:.95,
+  blending:THREE.AdditiveBlending,depthWrite:false}));
+ p.renderOrder=61;guia35.add(p);return p;})();
+const luzGuia35=new THREE.PointLight(0xffd98a,7,4.5,1.7);
+luzGuia35.position.set(0,.2,.5);guia35.add(luzGuia35);
+const alvoGuia35=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.3),
+ new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,
+  colorWrite:false,side:THREE.DoubleSide}));
+alvoGuia35.position.z=.12;alvoGuia35.userData.acao="guia35";
+guia35.add(alvoGuia35);interativos.push(alvoGuia35);
+// rastro de luz do guia ate onde ele esta chamando (porta/album)
+const rastroGuia35=[0,1,2].map(()=>{
+ const m=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),
+  new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.9,
+   blending:THREE.AdditiveBlending,depthWrite:false}));
+ m.renderOrder=61;scene.add(m);return m;});
+let guiaNome35="",festaGuia35=0,tempoSala35=0,eraMR35=null,snapGuia35=true;
+const texReserva35={};
+function reservaGuia35(nome,emoji){
+ if(texReserva35[nome])return texReserva35[nome];
+ const cv=document.createElement("canvas");cv.width=512;cv.height=512;
+ const g=cv.getContext("2d");
+ const gr=g.createRadialGradient(256,256,30,256,256,250);
+ gr.addColorStop(0,"rgba(255,233,168,.85)");gr.addColorStop(1,"rgba(255,233,168,0)");
+ g.fillStyle=gr;g.fillRect(0,0,512,512);
+ g.font="300px serif";g.textAlign="center";g.textBaseline="middle";
+ g.fillText(emoji,256,270);
+ const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+ texReserva35[nome]=tex;return tex;
+}
+function aplicarGuia35(nome){
+ if(nome===guiaNome35)return;guiaNome35=nome;
+ const g=GUIAS35[nome]||GUIAS35.fada;
+ spriteGuia35.material.map=reservaGuia35(nome,g.emoji);
+ spriteGuia35.material.needsUpdate=true;
+ if(g.img)new THREE.TextureLoader().load(g.img,t=>{
+  t.colorSpace=THREE.SRGBColorSpace;
+  t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  if(guiaNome35===nome){
+   spriteGuia35.material.map=t;spriteGuia35.material.needsUpdate=true;}
+ });
+}
+seguro(()=>{
+ const agirAntes35=window.__agirV9;
+ window.__agirV9=(a,obj,ponto)=>{
+  if(a==="guia35"){festaGuia35=performance.now();return;} // so visual
+  if(agirAntes35)agirAntes35(a,obj,ponto);
+ };
+},"toque no guia v35");
+const cam35=new THREE.Vector3(),alvoPos35=new THREE.Vector3(),
+      destino35=new THREE.Vector3(),tmp35=new THREE.Vector3();
+function atualizarGuia35(t,dt){
+ const sel=document.getElementById("inPersonagem");
+ const nome=sel?sel.value:"fada";
+ if(nome==="nenhum"){guia35.visible=false;
+  rastroGuia35.forEach(m=>m.visible=false);return;}
+ guia35.visible=true;aplicarGuia35(nome);
+ const g=GUIAS35[nome]||GUIAS35.fada;
+ const fator=renderer.xr.isPresenting
+  ?Math.max(.55,Math.min(1,(window.__escalaSala33||1)*1.7)):1;
+ const festa=performance.now()-festaGuia35<1200;
+ const pulso=(1+.03*Math.sin(t*2.4))*(festa?1.18:1);
+ const alt=g.alt*fator*pulso;
+ spriteGuia35.scale.set(alt*g.asp,alt,1);
+ spriteGuia35.rotation.z=Math.sin(t*(festa?7:1.6))*(festa?.14:.04);
+ brilhoGuia35.scale.set(alt*1.8,alt*1.8,1);
+ brilhoGuia35.material.opacity=.38+.18*Math.sin(t*3.2);
+ faiscasGuia35.rotation.z=t*(festa?3.2:.9);
+ faiscasGuia35.scale.setScalar(fator*(festa?1.35:1));
+ camera.getWorldPosition(cam35);
+ const noMR=!!(window.__modoMR&&portaMR.visible);
+ if(eraMR35!==noMR){eraMR35=noMR;snapGuia35=true;
+  if(!noMR)tempoSala35=0;}
+ if(noMR){
+  // do lado da porta, dentro do mapeado, voando em direcao a ela e
+  // voltando — chamando a pessoa pra entrar, sem falar nada
+  tmp35.set(cam35.x-portaMR.position.x,0,cam35.z-portaMR.position.z);
+  if(tmp35.lengthSq()<.001)tmp35.set(0,0,1);tmp35.normalize();
+  const direitaX=tmp35.z,direitaZ=-tmp35.x;
+  const vai=.5+.5*Math.sin(t*1.15);
+  const lateral=1.02-.42*vai;
+  alvoPos35.set(
+   portaMR.position.x+direitaX*lateral+tmp35.x*.45,
+   1.52+Math.sin(t*2.1)*.09,
+   portaMR.position.z+direitaZ*lateral+tmp35.z*.45);
+  destino35.set(portaMR.position.x,1.5,portaMR.position.z);
+  alvoGuia35.visible=false; // nao bloqueia o toque na porta
+ }else{
+  tempoSala35+=dt;
+  const grp=naPraia?praia:sala;
+  let local,destLocal;
+  if(naPraia){local=[1.55,2.0,2.15];destLocal=[2.8,1.5,3.2];}
+  else if(tempoSala35<13){local=[1.30,1.9,1.55];destLocal=[0,1.35,.4];}
+  else if(tempoSala35<26){local=[4.35,2.0,2.55];destLocal=[5.05,1.5,3.05];}
+  else{const ciclo=(t*.045)%1,vv=ciclo<.5?ciclo*2:(1-ciclo)*2;
+   local=[1.30+vv*3.05,1.95,1.55+vv*1.0];
+   destLocal=vv<.5?[0,1.35,.4]:[5.05,1.5,3.05];}
+  alvoPos35.set(local[0],local[1],local[2]);grp.localToWorld(alvoPos35);
+  alvoPos35.y=1.52+Math.sin(t*2.1)*.09; // altura da pessoa, nao da miniatura
+  destino35.set(destLocal[0],destLocal[1],destLocal[2]);
+  grp.localToWorld(destino35);
+  alvoGuia35.visible=true;
+ }
+ if(snapGuia35){guia35.position.copy(alvoPos35);snapGuia35=false;}
+ else guia35.position.lerp(alvoPos35,Math.min(1,dt*2.6));
+ guia35.lookAt(cam35.x,guia35.position.y,cam35.z);
+ // rastro de luz chamando: bolinhas do guia ate o destino
+ rastroGuia35.forEach((m,i)=>{
+  const k=((t*.55+i/3)%1);
+  m.visible=true;
+  m.position.lerpVectors(guia35.position,destino35,k);
+  m.position.y+=Math.sin(k*Math.PI)*.22;
+  const s=(0.6+0.7*Math.sin(k*Math.PI))*fator;
+  m.scale.set(s,s,s);
+  m.material.opacity=.25+.65*Math.sin(k*Math.PI);
+ });
+}
+
+// ---------- 2) mao de verdade: leitura direta do WebXR ----------
+const NOMES35=["wrist","thumb-metacarpal","thumb-phalanx-proximal",
+ "thumb-phalanx-distal","thumb-tip",
+ "index-finger-metacarpal","index-finger-phalanx-proximal",
+ "index-finger-phalanx-intermediate","index-finger-phalanx-distal","index-finger-tip",
+ "middle-finger-metacarpal","middle-finger-phalanx-proximal",
+ "middle-finger-phalanx-intermediate","middle-finger-phalanx-distal","middle-finger-tip",
+ "ring-finger-metacarpal","ring-finger-phalanx-proximal",
+ "ring-finger-phalanx-intermediate","ring-finger-phalanx-distal","ring-finger-tip",
+ "pinky-finger-metacarpal","pinky-finger-phalanx-proximal",
+ "pinky-finger-phalanx-intermediate","pinky-finger-phalanx-distal","pinky-finger-tip"];
+const OSSOS35=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[8,9],
+ [0,10],[10,11],[11,12],[12,13],[13,14],[0,15],[15,16],[16,17],[17,18],
+ [18,19],[0,20],[20,21],[21,22],[22,23],[23,24],[5,10],[10,15],[15,20]];
+const maosRaw35={left:null,right:null};
+const adaptadores35={};
+function adaptador35(lado){
+ if(adaptadores35[lado])return adaptadores35[lado];
+ const ad={handedness:lado,joints:{}};
+ ["index-finger-tip","wrist","thumb-tip"].forEach(nome=>{
+  ad.joints[nome]={visible:true,getWorldPosition:(v)=>{
+   const m=maosRaw35[lado],p=m&&m.pos[nome];
+   if(p)v.copy(p);return v;}};
+ });
+ adaptadores35[lado]=ad;return ad;
+}
+let ultimaPinca35={};
+function pincaGate35(lado){
+ const agora=Date.now(),k=lado||"?";
+ if(agora-(ultimaPinca35[k]||0)<450)return false;
+ ultimaPinca35[k]=agora;return true;
+}
+function pincaRaw35(lado){
+ const m=maosRaw35[lado];
+ if(!m||!m.pos["index-finger-tip"])return;
+ if(musicaUrl&&musicaEl.paused)musicaEl.play().catch(()=>{});
+ if(window.__tocarVideoImersivo)window.__tocarVideoImersivo();
+ ray.ray.origin.copy(m.pos["index-finger-tip"]);
+ ray.ray.direction.copy(m.dir);
+ const hits=ray.intersectObjects(interativos.filter(visivel),false);
+ if(!hits.length)return;
+ const a=hits[0].object.userData.acao;
+ if(a==="albumProx"||a==="albumAnt"){
+  if(comecarFolha(a==="albumProx"?1:-1)){
+   folha.arrastando=true;folha.ctrl=adaptador35(lado);
+   folha.ctrlJoint=adaptador35(lado).joints["index-finger-tip"];
+   folha.ctrlLado35=lado;}
+ }else if(a==="entrarMR"){
+  if(window.__portaSegurar29)
+   window.__portaSegurar29(adaptador35(lado),hits[0].point);
+ }else agir(hits[0].object,hits[0].point);
+}
+function soltarRaw35(lado){
+ if(window.__portaSoltar29)window.__portaSoltar29(adaptador35(lado));
+ if(folha&&folha.ctrlLado35===lado){
+  if(folha.angulo<.06){folha.alvo=Math.PI;folha.arrastando=false;
+   folha.ctrl=null;folha.ctrlJoint=null;}
+  else soltarFolha();
+ }
+}
+// pinca que vier pelos lugares do three.js cai no mesmo caminho (sem
+// clicar duas vezes e com o raio certo da mao, nao do controle)
+seguro(()=>{
+ const pincaAntes35=window.__pincaMao33;
+ window.__pincaMao33=(mao,i)=>{
+  const lado=mao&&mao.handedness;
+  if(!pincaGate35(lado))return;
+  const m=lado&&maosRaw35[lado];
+  if(m&&performance.now()-m.quando<600&&m.pos["index-finger-tip"])
+   pincaRaw35(lado);
+  else if(pincaAntes35)pincaAntes35(mao,i);
+ };
+ // lugares extras: com os 2 controles ligados, as maos sao as fontes
+ // 3 e 4 — sem lugar pra elas, o three.js nem conecta a mao
+ for(let i=2;i<4;i++){
+  const mao=renderer.xr.getHand(i);rig.add(mao);
+  const ctrl=renderer.xr.getController(i);rig.add(ctrl);
+  const pinca=()=>window.__pincaMao33(mao,i);
+  mao.addEventListener("pinchstart",pinca);
+  mao.addEventListener("selectstart",pinca);
+  const soltar=()=>{
+   if(window.__portaSoltar29)window.__portaSoltar29(mao);
+   if(folha&&folha.ctrl===mao){
+    if(folha.angulo<.06){folha.alvo=Math.PI;folha.arrastando=false;
+     folha.ctrl=null;folha.ctrlJoint=null;}
+    else soltarFolha();}
+  };
+  mao.addEventListener("pinchend",soltar);
+  mao.addEventListener("selectend",soltar);
+ }
+},"pinca e lugares extras v35");
+
+// holograma da mao desenhado da leitura direta (25 articulacoes)
+const holo35={};
+["left","right"].forEach(lado=>{
+ const grp=new THREE.Group();grp.visible=false;scene.add(grp);
+ const geoEsfera=new THREE.SphereGeometry(.013,10,8);
+ const matHolo=new THREE.MeshBasicMaterial({color:0x9fe8ff,transparent:true,
+  opacity:.85,depthTest:false,blending:THREE.AdditiveBlending});
+ const matPonta=new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,
+  opacity:.98,depthTest:false,blending:THREE.AdditiveBlending});
+ const esferas=NOMES35.map(nome=>{
+  const m=new THREE.Mesh(geoEsfera,
+   nome.indexOf("tip")>0?matPonta:matHolo);
+  m.renderOrder=92;m.frustumCulled=false;grp.add(m);return m;});
+ const posOssos=new Float32Array(OSSOS35.length*6);
+ const geoOssos=new THREE.BufferGeometry();
+ geoOssos.setAttribute("position",new THREE.BufferAttribute(posOssos,3));
+ const ossos=new THREE.LineSegments(geoOssos,new THREE.LineBasicMaterial({
+  color:0xf3d27a,transparent:true,opacity:.9,depthTest:false}));
+ ossos.frustumCulled=false;ossos.renderOrder=89;grp.add(ossos);
+ const posRaio=new Float32Array(6);
+ const geoRaio=new THREE.BufferGeometry();
+ geoRaio.setAttribute("position",new THREE.BufferAttribute(posRaio,3));
+ const raioMao=new THREE.Line(geoRaio,new THREE.LineBasicMaterial({
+  color:0xffe9a8,transparent:true,opacity:.9,depthTest:false}));
+ raioMao.frustumCulled=false;raioMao.renderOrder=90;grp.add(raioMao);
+ const alvo=new THREE.Mesh(new THREE.SphereGeometry(.02,12,10),
+  new THREE.MeshBasicMaterial({color:0x7affa8,transparent:true,opacity:.98,
+   depthTest:false}));
+ alvo.renderOrder=93;alvo.visible=false;grp.add(alvo);
+ holo35[lado]={grp:grp,esferas:esferas,ossos:ossos,posOssos:posOssos,
+  raio:raioMao,posRaio:posRaio,alvo:alvo};
+});
+function atualizarHolo35(){
+ ["left","right"].forEach(lado=>{
+  const h=holo35[lado],m=maosRaw35[lado];
+  const ativa=!!(m&&performance.now()-m.quando<500&&m.juntas>=8);
+  h.grp.visible=ativa;
+  if(!ativa)return;
+  NOMES35.forEach((nome,idx)=>{
+   const p=m.pos[nome];
+   h.esferas[idx].visible=!!p;
+   if(p){h.esferas[idx].position.copy(p);
+    const s=nome.indexOf("tip")>0?1.45:1;
+    h.esferas[idx].scale.set(s,s,s);}
+  });
+  OSSOS35.forEach((osso,idx)=>{
+   const a=m.pos[NOMES35[osso[0]]],b=m.pos[NOMES35[osso[1]]];
+   const base=idx*6;
+   if(a&&b){h.posOssos[base]=a.x;h.posOssos[base+1]=a.y;h.posOssos[base+2]=a.z;
+    h.posOssos[base+3]=b.x;h.posOssos[base+4]=b.y;h.posOssos[base+5]=b.z;}
+   else for(let k=0;k<6;k++)h.posOssos[base+k]=999;
+  });
+  h.ossos.geometry.attributes.position.needsUpdate=true;
+  const dedo=m.pos["index-finger-tip"];
+  if(dedo){
+   ray.ray.origin.copy(dedo);ray.ray.direction.copy(m.dir);
+   const hits=ray.intersectObjects(interativos.filter(visivel),false);
+   const fim=hits.length?hits[0].point
+    :tmp35.copy(dedo).addScaledVector(m.dir,3.2);
+   h.posRaio[0]=dedo.x;h.posRaio[1]=dedo.y;h.posRaio[2]=dedo.z;
+   h.posRaio[3]=fim.x;h.posRaio[4]=fim.y;h.posRaio[5]=fim.z;
+   h.raio.geometry.attributes.position.needsUpdate=true;
+   h.alvo.visible=!!hits.length;
+   if(hits.length)h.alvo.position.copy(hits[0].point);
+  }
+ });
+}
+
+// ---------- 3) diagnostico da mao na tela, em portugues ----------
+const diagCv35=document.createElement("canvas");
+diagCv35.width=1024;diagCv35.height=380;
+const diagTex35=new THREE.CanvasTexture(diagCv35);
+diagTex35.colorSpace=THREE.SRGBColorSpace;
+const placaDiag35=new THREE.Mesh(new THREE.PlaneGeometry(.92,.34),
+ new THREE.MeshBasicMaterial({map:diagTex35,transparent:true,depthTest:false}));
+placaDiag35.position.set(0,-.52,-1.55);placaDiag35.renderOrder=96;
+placaDiag35.visible=false;camera.add(placaDiag35);
+let sessao35=null,inicioSessao35=0,maoVista35=false,diagTexto35="",diagAte35=0;
+function desenharDiag35(titulo,linha2,linha3,ok){
+ const g=diagCv35.getContext("2d");g.clearRect(0,0,1024,380);
+ g.fillStyle="rgba(10,10,16,.90)";
+ g.beginPath();
+ if(g.roundRect)g.roundRect(6,6,1012,368,36);else g.rect(6,6,1012,368);
+ g.fill();
+ g.strokeStyle=ok?"rgba(122,255,168,.85)":"rgba(212,175,55,.85)";
+ g.lineWidth=4;g.stroke();
+ g.textAlign="center";
+ g.fillStyle=ok?"#7affa8":"#f3d27a";
+ g.font="bold 56px system-ui,sans-serif";g.fillText(titulo,512,96);
+ g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
+ g.fillText(linha2,512,190);g.fillText(linha3,512,268);
+ g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
+ g.fillText("Galeria Virtual MK · v35",512,338);
+ diagTex35.needsUpdate=true;
+}
+function atualizarDiag35(fontes,maos){
+ const liberadas=(window.__maoPedido35&&window.__maoPedido35.liberadas)||null;
+ const maoLiberada=liberadas?liberadas.indexOf("hand-tracking")>=0:null;
+ const controles=fontes.filter(f=>!f.hand).length;
+ let juntas=0;
+ maos.forEach(f=>{const m=maosRaw35[f.handedness||"right"];
+  if(m)juntas=Math.max(juntas,m.juntas);});
+ let titulo,linha2,linha3,ok=false;
+ if(maos.length){
+  ok=true;titulo="✋ Mão liberada ✓";
+  linha2=maos.length+" mão(s) · "+juntas+" articulações · pinça pra tocar";
+  linha3=controles?controles+" controle(s) também ligado(s)"
+                  :"Sem controles: tudo na mão ✨";
+ }else if(maoLiberada===false){
+  titulo="✋ Mão NÃO liberada pelo Quest";
+  linha2="O navegador não liberou o hand-tracking pra este site.";
+  linha3="Confira a permissão de mãos do site no navegador.";
+ }else{
+  titulo="✋ Mão pedida ao Quest…";
+  linha2="Largue os controles e levante as mãos na frente.";
+  linha3=controles+" controle(s) ligado(s) agora.";
+ }
+ const texto=titulo+"|"+linha2+"|"+linha3;
+ const agora=performance.now();
+ if(maoVista35&&!diagAte35)diagAte35=agora+4000;
+ placaDiag35.visible=agora-inicioSessao35<20000&&
+  (!maoVista35||agora<diagAte35);
+ if(texto!==diagTexto35){diagTexto35=texto;
+  desenharDiag35(titulo,linha2,linha3,ok);
+  status(titulo+" — "+linha2);}
+}
+
+// leitura direta: articulacoes da mao sem depender dos lugares do three.js
+function lerFonte35(frame,fonte){
+ if(!fonte||!fonte.hand)return null;
+ const ref=renderer.xr.getReferenceSpace();if(!ref)return null;
+ rig.updateWorldMatrix(true,false);
+ const pos={};let n=0;
+ for(const nome of NOMES35){
+  let pose=null;
+  try{const joint=fonte.hand.get(nome);
+   if(joint)pose=frame.getJointPose?frame.getJointPose(joint,ref)
+                                   :frame.getPose(joint,ref);
+  }catch(e){}
+  if(pose&&pose.transform){
+   tmp35.set(pose.transform.position.x,pose.transform.position.y,
+             pose.transform.position.z);
+   pos[nome]=rig.localToWorld(tmp35.clone());n++;
+  }
+ }
+ if(!n)return null;
+ let dir=null;
+ try{const pose=frame.getPose(fonte.targetRaySpace,ref);
+  if(pose&&pose.transform){
+   const q=pose.transform.orientation;
+   dir=new THREE.Vector3(0,0,-1).applyQuaternion(
+    new THREE.Quaternion(q.x,q.y,q.z,q.w));
+   dir.applyQuaternion(rig.getWorldQuaternion(new THREE.Quaternion()));
+  }
+ }catch(e){}
+ if(!dir||dir.lengthSq()<.001){
+  if(pos["wrist"]&&pos["index-finger-tip"])
+   dir=pos["index-finger-tip"].clone().sub(pos["wrist"]);
+ }
+ if(!dir||dir.lengthSq()<.001)dir=new THREE.Vector3(0,0,-1);
+ dir.normalize();
+ const lado=fonte.handedness||"right";
+ const anterior=maosRaw35[lado];
+ const m={pos:pos,dir:dir,quando:performance.now(),juntas:n,fonte:fonte,
+  pincando:anterior?anterior.pincando:false,
+  bloqueioAte:anterior?anterior.bloqueioAte||0:0};
+ maosRaw35[lado]=m;
+ // pinca pela distancia dedo-polegar (reserva se o select nao vier)
+ const dedo=pos["index-finger-tip"],polegar=pos["thumb-tip"];
+ if(dedo&&polegar){
+  const d=dedo.distanceTo(polegar),agora=Date.now();
+  if(!m.pincando&&d<.022&&agora>m.bloqueioAte){
+   m.pincando=true;
+   if(pincaGate35(lado))pincaRaw35(lado);
+  }else if(m.pincando&&d>.034){
+   m.pincando=false;m.bloqueioAte=agora+500;
+   soltarRaw35(lado);
+  }
+ }
+ return m;
+}
+function loop35(t,frame){
+ if(!sessao35)return;
+ sessao35.requestAnimationFrame(loop35);
+ try{
+  const fontes=Array.from(sessao35.inputSources||[]);
+  const maos=fontes.filter(f=>f.hand);
+  const vistos=new Set();
+  maos.forEach(f=>{
+   const m=lerFonte35(frame,f);
+   if(m){vistos.add(f.handedness||"right");
+    if(!maoVista35){maoVista35=true;
+     aviso("Mão reconhecida ✋ Aponte e faça pinça pra tocar nas coisas.");}}
+  });
+  ["left","right"].forEach(lado=>{
+   if(!vistos.has(lado)&&maosRaw35[lado]&&
+      performance.now()-maosRaw35[lado].quando>500){
+    if(maosRaw35[lado].pincando)soltarRaw35(lado);
+    maosRaw35[lado]=null;
+   }});
+  atualizarDiag35(fontes,maos);
+ }catch(e){if(window.console)console.warn("[galeria] mao v35",e);}
+}
+renderer.xr.addEventListener("sessionstart",()=>{
+ sessao35=renderer.xr.getSession();
+ inicioSessao35=performance.now();maoVista35=false;
+ diagTexto35="";diagAte35=0;snapGuia35=true;
+ maosRaw35.left=null;maosRaw35.right=null;
+ if(sessao35){
+  sessao35.addEventListener("selectstart",ev=>{
+   if(ev.inputSource&&ev.inputSource.hand){
+    if(ev.frame)lerFonte35(ev.frame,ev.inputSource);
+    const lado=ev.inputSource.handedness||"right";
+    if(pincaGate35(lado))pincaRaw35(lado);
+   }});
+  sessao35.addEventListener("selectend",ev=>{
+   if(ev.inputSource&&ev.inputSource.hand){
+    const lado=ev.inputSource.handedness||"right";
+    const m=maosRaw35[lado];
+    if(m)m.bloqueioAte=Date.now()+600;
+    soltarRaw35(lado);
+   }});
+  sessao35.requestAnimationFrame(loop35);
+ }
+});
+renderer.xr.addEventListener("sessionend",()=>{
+ sessao35=null;placaDiag35.visible=false;
+ maosRaw35.left=null;maosRaw35.right=null;
+});
+
+// ---------- loop v35: por cima de tudo, sem quebrar o resto ----------
+const atualizarAntes35=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes35)seguro(()=>atualizarAntes35(t,dt),"atualizar v34");
+ try{
+  // guia antigo, balao e pop-up de perguntas: nunca mais na tela
+  if(grupoGuiaAntigo35)grupoGuiaAntigo35.visible=false;
+  if(grupoBalao35)grupoBalao35.visible=false;
+  camera.children.forEach(c=>{
+   if(c.isMesh&&c.geometry&&c.geometry.type==="PlaneGeometry"&&
+      Math.abs(c.geometry.parameters.width-1.1)<.01&&
+      Math.abs(c.geometry.parameters.height-.46)<.01)
+    c.visible=false; // placa antiga "cade a mao" (o diagnostico cobre)
+  });
+  atualizarGuia35(t,dt);
+  atualizarHolo35();
+ }catch(e){if(window.console)console.warn("[galeria] v35",e);}
 };
 })();
 
