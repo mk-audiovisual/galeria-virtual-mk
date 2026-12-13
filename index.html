@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v48</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v49</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -8995,7 +8995,7 @@ function desenharDiag35(titulo,linha2,linha3,ok){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v48",512,338);
+ g.fillText("Galeria Virtual MK · v49",512,338);
  diagTex35.needsUpdate=true;
 }
 function atualizarDiag35(fontes,maos){
@@ -10303,7 +10303,7 @@ function atualizarDiag43(){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v48",512,338);
+ g.fillText("Galeria Virtual MK · v49",512,338);
  diagTex43.needsUpdate=true;
  status(titulo+" — "+linha2);
 }
@@ -11225,6 +11225,243 @@ window.__atualizarV5=(t,dt)=>{
 };
 })();
 
+
+
+// ============ v49: musica no administrador igual ao MK 360 + salvar tudo ============
+// Pedido dele: escolher a musica que toca, do mesmo jeito do 360 — aba do
+// administrador com as mais tocadas do TikTok/do momento, pesquisar musica
+// e colocar pra tocar la dentro; salva no projeto e sincroniza pro Quest.
+// Fonte igual a do 360 (sem login): busca iTunes (previa de 30s em loop) +
+// tops do momento do iTunes BR (RSS topsongs, com previa) + arquivo do
+// aparelho (musica inteira). A URL escolhida vai na coluna musica do
+// projeto (a mesma de sempre): o Quest pega na sincronia v46 e toca.
+// Nome/artista/capa vao em experiencias.musica49 (sem coluna nova).
+// Honestidade igual ao 360: busca/tops = previa de 30 segundos repetindo;
+// musica inteira so pelo arquivo do aparelho. YouTube/TikTok so abrem a
+// busca la fora pra ouvir/escolher (nao baixa audio de la).
+(function(){
+const modo49=new URLSearchParams(location.search).get("modo");
+let meta49=null,metaRemovida49=false,carregouTops49=false,buscando49=false;
+const $49=id=>document.getElementById(id);
+
+function rotulo49(){
+ const el=$49("musicaAtual49");if(!el)return;
+ if(meta49&&meta49.nome)
+  el.textContent="🎵 Tocando no projeto: "+meta49.nome+
+   (meta49.artista?" — "+meta49.artista:"")+
+   (meta49.fonte==="aparelho"?" (arquivo do aparelho, música inteira)":
+    " (prévia de 30s em loop)");
+ else if(musicaUrl)
+  el.textContent="🎵 Música do projeto escolhida (salva — toca no Quest também)";
+ else el.textContent="🎵 Nenhuma música escolhida ainda — toque numa abaixo ou mande o arquivo.";
+}
+async function salvarTudo49(motivo){
+ const cod=codigoAtual();
+ if(!cod){status("🎵 Música tocando aqui. Digite o código do evento e toque em 💾 SALVAR TUDO pra ficar no projeto e tocar no Quest.");return;}
+ status("💾 Salvando tudo no celular e no projeto ("+motivo+")…");
+ try{await salvarNuvem();}catch(e){}
+ rotulo49();
+}
+async function escolher49(faixa){
+ if(!faixa||!faixa.preview)return;
+ const cod49=codigoAtual();
+ if(cod49&&codigoAbertoNestaSessao!==cod49)await abrirCodigo(true);
+ pendMusica=null; // previa nao sobe arquivo: a URL vai direto no projeto
+ metaRemovida49=false;
+ meta49={nome:faixa.nome||"",artista:faixa.artista||"",capa:faixa.capa||"",
+  fonte:faixa.fonte||"momento"};
+ musicaUrl=faixa.preview;
+ aplicarMusica(faixa.preview,true);
+ rotulo49();
+ aviso("🎵 "+meta49.nome+" tocando e salvando no projeto…");
+ await salvarTudo49("música");
+ status("🎵 "+meta49.nome+(meta49.artista?" — "+meta49.artista:"")+
+  " salva no projeto ☁️ No Quest ela toca sozinha ao entrar (prévia de 30s em loop).");
+}
+function render49(faixas,titulo){
+ const box=$49("musicaResultados49");if(!box)return;
+ box.innerHTML="";
+ const st=$49("musicaStatus49");
+ if(!faixas.length){if(st)st.textContent="Não achei música com prévia. Tente outro nome/artista ou o arquivo do aparelho.";return;}
+ if(st)st.textContent=titulo+" Toque numa pra tocar na sala e salvar no projeto (prévia de 30s em loop).";
+ faixas.forEach(f=>{
+  const b=document.createElement("button");b.type="button";
+  b.style.cssText="display:flex;align-items:center;gap:9px;width:100%;text-align:left";
+  if(f.capa){const img=document.createElement("img");img.src=f.capa;img.alt="";
+   img.style.cssText="width:46px;height:46px;border-radius:8px;object-fit:cover;flex:none";
+   b.appendChild(img);}
+  const txt=document.createElement("span");
+  const forte=document.createElement("b");forte.textContent="▶ "+(f.nome||"Música");
+  const sub=document.createElement("span");
+  sub.style.cssText="display:block;font-size:12.5px;opacity:.85";
+  sub.textContent=f.artista||"";
+  txt.appendChild(forte);txt.appendChild(sub);b.appendChild(txt);
+  b.onclick=()=>escolher49(f);
+  box.appendChild(b);});
+}
+async function buscar49(termo){
+ if(buscando49)return;
+ const q=(termo!==undefined?termo:(($49("inBuscaMusica49")||{}).value||"")).trim();
+ const st=$49("musicaStatus49");
+ if(!q){if(st)st.textContent="Digite o nome da música ou do artista — ou toque em 🔥 Ver músicas em alta.";return;}
+ if(navigator.onLine===false){if(st)st.textContent="Sem internet — a busca de músicas precisa de internet. O arquivo do aparelho funciona sem.";return;}
+ buscando49=true;if(st)st.textContent="Buscando “"+q+"”…";
+ try{
+  const r=await fetch("https://itunes.apple.com/search?term="+
+   encodeURIComponent(q)+"&media=music&entity=song&limit=25&country=BR");
+  if(!r.ok)throw new Error(r.status);
+  const j=await r.json();
+  const faixas=((j&&j.results)||[]).map(it=>({
+   nome:it.trackName||"",artista:it.artistName||"",
+   capa:it.artworkUrl100||"",preview:it.previewUrl||"",fonte:"busca"}))
+   .filter(f=>f.preview);
+  render49(faixas,"🔎 Resultado da busca.");
+ }catch(e){if(st)st.textContent="Não consegui buscar agora. Confira a internet e tente de novo.";}
+ finally{buscando49=false;}
+}
+async function tops49(){
+ if(buscando49)return;
+ const st=$49("musicaStatus49");
+ if(navigator.onLine===false){if(st)st.textContent="Sem internet — as músicas em alta precisam de internet.";return;}
+ buscando49=true;if(st)st.textContent="Carregando as mais tocadas do momento… 🔥";
+ try{
+  const r=await fetch("https://itunes.apple.com/br/rss/topsongs/limit=25/json");
+  if(!r.ok)throw new Error(r.status);
+  const j=await r.json();
+  const entradas=(j&&j.feed&&j.feed.entry)||[];
+  const faixas=entradas.map(en=>{
+   const links=Array.isArray(en.link)?en.link:[en.link];
+   const prev=links.find(l=>l&&l.attributes&&
+    (l.attributes.rel==="enclosure"||l.attributes["im:assetType"]==="preview"));
+   const imgs=en["im:image"]||[];
+   return {nome:(en["im:name"]||{}).label||"",
+    artista:(en["im:artist"]||{}).label||"",
+    capa:imgs.length?imgs[imgs.length-1].label:"",
+    preview:prev?prev.attributes.href:"",fonte:"momento"};})
+   .filter(f=>f.preview);
+  if(!faixas.length)throw new Error("sem previa");
+  carregouTops49=true;
+  render49(faixas,"🔥 Mais tocadas do momento (as do TikTok aparecem aqui).");
+ }catch(e){
+  // reserva igual ao 360: busca de hits
+  buscando49=false;await buscar49("hits 2026");return;
+ }finally{buscando49=false;}
+}
+
+seguro(()=>{
+ const btnTrocar=$49("btnTrocarMusica");if(!btnTrocar||$49("musica49"))return;
+ const css=document.createElement("style");
+ css.textContent="#musica49{border:1px solid rgba(212,175,55,.45);border-radius:14px;"+
+  "padding:11px 12px;margin:10px 0;background:rgba(0,0,0,.28)}"+
+  "#musica49 h3{margin:0 0 4px;font-family:Georgia,serif;font-size:17px;color:#f3d27a}"+
+  "#musica49 p{font-size:12.5px;color:#e8e2d0;line-height:1.45;margin:4px 0}"+
+  "#musica49 input[type=text]{width:100%;padding:11px;border-radius:10px;"+
+  "border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px;margin:4px 0}"+
+  "#musicaResultados49{max-height:330px;overflow:auto;margin-top:6px}"+
+  "#musicaResultados49 button{margin:4px 0}";
+ document.head.appendChild(css);
+ const caixa=document.createElement("div");caixa.id="musica49";
+ caixa.innerHTML=
+  "<h3>🔥 Música da sala — tops do TikTok / do momento</h3>"+
+  "<p>Escolha a música que toca lá dentro, igual no MK 360: toque numa das "+
+  "mais tocadas ou pesquise. Ela toca aqui, <b>salva no projeto</b> e no "+
+  "Quest toca sozinha ao entrar.</p>"+
+  "<div id=\"musicaAtual49\" style=\"color:#ffe9a8;font-size:14px;margin:4px 0\"></div>"+
+  "<input id=\"inBuscaMusica49\" type=\"text\" placeholder=\"Pesquisar música ou artista…\" autocomplete=\"off\">"+
+  "<div class=\"botoes\">"+
+  "<button id=\"btnBuscarMusica49\" type=\"button\">🔎 Pesquisar música</button>"+
+  "<button id=\"btnTopsMusica49\" type=\"button\" class=\"destaque\">🔥 Ver músicas em alta</button>"+
+  "<button id=\"btnArquivoMusica49\" type=\"button\">📁 Música inteira do aparelho</button>"+
+  "<button id=\"btnPausarMusica49\" type=\"button\">⏯️ Tocar / pausar</button>"+
+  "<button id=\"btnTirarMusica49\" type=\"button\">🗑️ Tirar música</button>"+
+  "</div>"+
+  "<p id=\"musicaStatus49\"></p>"+
+  "<div id=\"musicaResultados49\"></div>"+
+  "<p>Prévia de 30 segundos repetindo (igual ao 360). Música inteira: "+
+  "📁 arquivo do aparelho. Ouvir no YouTube/TikTok abre a busca lá fora "+
+  "só pra escolher — de lá não baixa o áudio.</p>"+
+  "<div class=\"botoes\">"+
+  "<button id=\"btnYouTubeMusica49\" type=\"button\">▶️ Buscar no YouTube</button>"+
+  "<button id=\"btnTikTokMusica49\" type=\"button\">🎵 Buscar no TikTok</button>"+
+  "</div>";
+ btnTrocar.after(caixa);
+ if(modo49==="quest")caixa.style.display="none"; // no Quest e so experiencia
+ rotulo49();
+ $49("btnBuscarMusica49").onclick=()=>buscar49();
+ $49("inBuscaMusica49").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){e.preventDefault();buscar49();}});
+ $49("btnTopsMusica49").onclick=()=>tops49();
+ $49("btnArquivoMusica49").onclick=()=>inMusica.click();
+ $49("btnPausarMusica49").onclick=()=>{
+  if(musicaUrl&&!musicaEl.paused){musicaEl.pause();window.__musicaPausada=true;aviso("Música pausada 🎵");}
+  else if(musicaUrl){window.__musicaPausada=false;musicaEl.play().catch(()=>{});aviso("Tocando 🎵");}
+  else aviso("Escolha uma música primeiro 🎵");};
+ $49("btnTirarMusica49").onclick=async()=>{
+  const cod=codigoAtual();
+  if(cod&&codigoAbertoNestaSessao!==cod)await abrirCodigo(true);
+  pendMusica=null;meta49=null;metaRemovida49=true;aplicarMusica("",false);rotulo49();
+  aviso("Música tirada 🎵");
+  await salvarTudo49("sem música");};
+ const termoExterno49=()=>(($49("inBuscaMusica49")||{}).value||"").trim()||"musicas em alta";
+ $49("btnYouTubeMusica49").onclick=()=>
+  window.open("https://www.youtube.com/results?search_query="+
+   encodeURIComponent(termoExterno49()),"_blank");
+ $49("btnTikTokMusica49").onclick=()=>
+  window.open("https://www.tiktok.com/search?q="+
+   encodeURIComponent(termoExterno49()),"_blank");
+ // arquivo do aparelho: rotulo com o nome (o salvar ja e o da v46)
+ const antesArquivo49=inMusica.onchange;
+ inMusica.onchange=()=>{
+  const f=inMusica.files&&inMusica.files[0];
+  if(f){metaRemovida49=false;meta49={nome:f.name.replace(/\.[^.]+$/,""),artista:"",capa:"",fonte:"aparelho"};}
+  if(antesArquivo49)antesArquivo49();
+  rotulo49();};
+ // abre ja nas mais tocadas, igual a aba do 360 (so no celular/controle)
+ if(modo49!=="quest")setTimeout(()=>{if(!carregouTops49)tops49();},900);
+},"musica administrador v49");
+
+// nome/artista da musica salva no projeto (experiencias.musica49)
+seguro(()=>{
+ const dadosAntes49=window.__v9Dados;
+ if(dadosAntes49)window.__v9Dados=()=>{
+  const d=dadosAntes49()||{};
+  d.experiencias=Object.assign({},d.experiencias||{},
+   meta49?{musica49:meta49}:{});
+  if(!meta49&&metaRemovida49&&d.experiencias)delete d.experiencias.musica49;
+  return d;};
+ const extrasAntes49=window.__aplicarExtras;
+ window.__aplicarExtras=ev=>{
+  if(extrasAntes49)extrasAntes49(ev);
+  const m=ev&&ev.experiencias&&ev.experiencias.musica49;
+  if(m&&m.nome){meta49=m;metaRemovida49=false;}
+  else if(ev&&!ev.musica)meta49=null;
+  rotulo49();};
+},"meta musica v49");
+
+// ---------- SALVAR claro: no celular E no projeto, tudo junto ----------
+seguro(()=>{
+ const btn=$49("btnSalvar");if(!btn||$49("salvarTudo49"))return;
+ btn.textContent="💾 SALVAR TUDO no celular e no projeto";
+ const nota=document.createElement("div");nota.id="salvarTudo49";
+ nota.style.cssText="color:#ffe9a8;font-size:14px;line-height:1.5;margin:6px 2px";
+ nota.textContent="💾 Ao salvar, fica tudo no projeto: imagens, vídeos, "+
+  "música e configuração — guardado neste celular e na nuvem. Abrindo no "+
+  "Quest, já tá tudo funcionando do jeito que você deixou aqui. "+
+  "Mexeu em alguma coisa? Ele salva sozinho também.";
+ btn.after(nota);
+ // qualquer mexida no painel (texto, selecao, interruptor) salva sozinha
+ const painel=$49("painel");let timer49=null;
+ if(painel)painel.addEventListener("input",e=>{
+  if(modo49==="quest")return;
+  if(e.target&&e.target.type==="file")return;
+  const id=e.target&&e.target.id;
+  if(!id||id==="inCodigo"||id==="inBuscaMusica49"||
+     id==="inTempo26"||id==="inGuiaFalaTempo27")return;
+  clearTimeout(timer49);
+  timer49=setTimeout(()=>{const c=codigoAtual();
+   if(c&&codigoAbertoNestaSessao===c)salvarTudo49("configuração");},1800);});
+},"salvar tudo v49");
+})();
 
 window.__galeriaCompleto=true;
 </script>
