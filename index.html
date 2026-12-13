@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v46</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v47</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -3248,8 +3248,9 @@ seguro(()=>{
   if(el){el.style.display="none";
    if(el.previousElementSibling&&el.previousElementSibling.tagName==="LABEL")
     el.previousElementSibling.style.display="none";}});
- document.querySelectorAll("details").forEach(d=>{
-  if(d.textContent.indexOf("Avatar com foto")>=0)d.style.display="none";});
+ if(!document.body.dataset.v47avatar){document.body.dataset.v47avatar="1";
+  document.querySelectorAll("details").forEach(d=>{
+   if(d.textContent.indexOf("Avatar com foto")>=0)d.style.display="none";});}
 },"remover avatar v17");
 // --- audio: voz da guia sem engolir a fala + musica destrava no primeiro toque ---
 seguro(()=>{
@@ -8994,7 +8995,7 @@ function desenharDiag35(titulo,linha2,linha3,ok){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v46",512,338);
+ g.fillText("Galeria Virtual MK · v47",512,338);
  diagTex35.needsUpdate=true;
 }
 function atualizarDiag35(fontes,maos){
@@ -10302,7 +10303,7 @@ function atualizarDiag43(){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v46",512,338);
+ g.fillText("Galeria Virtual MK · v47",512,338);
  diagTex43.needsUpdate=true;
  status(titulo+" — "+linha2);
 }
@@ -10948,6 +10949,90 @@ window.__atualizarV5=(t,dt)=>{
  try{
   if((quadros46++%30)===0)portaSemBranco46(); // branco nao volta
  }catch(e){if(window.console)console.warn("[galeria] v46",e);}
+};
+})();
+
+
+// ============ v47: limpeza visual (avatar fora, porta some, poeira fina) ============
+// Relatos dele foto v46: avatar feio duro parecendo estatua que nao mexe;
+// porta que ele entra tem que SUMIR depois de entrar (nao ficar no canto);
+// bolinhas de luz gigantes no ar demais; plaquinhas de cenario na parede
+// demais. Cores sem estourar igual a referencia. Sem mexer em sincronia,
+// mao, fada nem layout: bloco por cima, vigia discreto.
+(function(){
+function limpar47(){
+ // 1) avatar estatua fora da sala e do espelho (espelho fica, sem boneco)
+ if(window.__avatar)window.__avatar.visible=false;
+ if(window.__avatarEspelho)window.__avatarEspelho.visible=false;
+ if(window.__avatarRealista)window.__avatarRealista.visible=false;
+ sala.traverse(o=>{
+  if(o.isGroup&&o.getObjectByName&&
+     (o.getObjectByName("rostoRealista")||o.getObjectByName("corpoRealista")))
+   o.visible=false; // avatar realista + reflexo no espelho
+  // rotulo "Seu avatar" ao lado do espelho
+  if(Math.abs(o.position.x+4.95)<.05&&o.position.y>1.9&&o.position.y<2.6&&
+     Math.abs(o.position.z-1.8)<.05)o.visible=false;
+ });
+ // painel: sem opcao de avatar (nao promete o que nao esta na sala)
+ ["btnRosto","inAvatarTipo"].forEach(id=>{
+  const el=document.getElementById(id);if(!el)return;
+  el.style.display="none";
+  if(el.previousElementSibling&&el.previousElementSibling.tagName==="LABEL")
+   el.previousElementSibling.style.display="none";});
+ document.querySelectorAll("details").forEach(d=>{
+  if(d.textContent.indexOf("Avatar com foto")>=0)d.style.display="none";});
+
+ // 2) porta some depois de entrar: dentro da sala ela nao fica no canto.
+ // Na fase da porta (realidade mista) ela continua aparecendo normal.
+ if(!window.__modoMR&&sala.visible&&portaMR.visible)portaMR.visible=false;
+
+ // 3) bolinhas gigantes fora: poeira fina e discreta.
+ // Mao (renderOrder>=88) e fada/guia (renderOrder 59-61) nao sao tocadas.
+ scene.traverse(o=>{
+  if(!o.isPoints||!o.material||o.renderOrder>=59)return;
+  const m=o.material;
+  if(m.isPointsMaterial){
+   if(m.size>.02)m.size=.02;
+   if(m.opacity>.32)m.opacity=.32;
+  }else if(m.isShaderMaterial&&m.fragmentShader&&
+           m.fragmentShader.indexOf("vBrilho")>=0){
+   o.visible=false; // poeira GPU: era a bolinha grande perto da camera
+  }
+ });
+
+ // 4) plaquinhas de cenario escondidas dentro da sala.
+ // As da porta em realidade mista (filhas da portaMR) continuam.
+ interativos.forEach(o=>{
+  const a=o.userData&&o.userData.acao;
+  if(!a||(a.indexOf("cenario:")!==0&&a.indexOf("cenarioVisual25:")!==0))return;
+  let pai=o,naPorta=false;
+  while(pai){if(pai===portaMR){naPorta=true;break;}pai=pai.parent;}
+  if(naPorta)return;
+  o.visible=false;
+  if(o.parent&&o.parent!==sala)o.parent.visible=false; // grupo da plaquinha
+ });
+ sala.traverse(o=>{ // texto/fundo das plaquinhas antigas na parede
+  if(Math.abs(Math.abs(o.position.x)-6.3)<.08&&o.position.y>.8&&
+     o.position.y<3.4&&Math.abs(o.position.z-2.82)<.08)o.visible=false;
+  if(o.isGroup&&Math.abs(o.position.z-5.44)<.08&&o.position.y>3.4)
+   o.visible=false;
+ });
+
+ // 5) cores sem estourar, igual a referencia
+ if(renderer.toneMappingExposure>1.0)renderer.toneMappingExposure=1.0;
+}
+seguro(limpar47,"limpeza visual v47");
+renderer.xr.addEventListener("sessionstart",()=>{
+ setTimeout(()=>seguro(limpar47,"limpeza v47 sessao"),600);});
+let quadros47=0;
+const atualizarAntes47=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes47)seguro(()=>atualizarAntes47(t,dt),"atualizar v46");
+ try{
+  // porta some na hora ao entrar; o resto confere de tempos em tempos
+  if(!window.__modoMR&&sala.visible&&portaMR.visible)portaMR.visible=false;
+  if((quadros47++%45)===0)limpar47();
+ }catch(e){if(window.console)console.warn("[galeria] v47",e);}
 };
 })();
 
