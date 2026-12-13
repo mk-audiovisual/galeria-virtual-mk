@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v55</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v56</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -671,7 +671,7 @@ function aplicarFotoCasal(url){
  const t=new THREE.TextureLoader().load(url);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  quadroCasal.userData.img.material.map=t;quadroCasal.userData.img.material.needsUpdate=true;
 }
-const musicaEl=new Audio();musicaEl.crossOrigin="anonymous";musicaEl.loop=true;musicaEl.volume=.32;musicaEl.preload="auto";
+const musicaEl=new Audio();musicaEl.crossOrigin="anonymous";musicaEl.loop=false // v56: sem loop de trecho; regra no bloco v56;musicaEl.volume=.32;musicaEl.preload="auto";
 function aplicarMusica(url,tocar){
  if(!url){musicaUrl="";try{musicaEl.pause();musicaEl.removeAttribute("src");musicaEl.load();}catch(e){}return;}musicaUrl=url;
  if(musicaEl.src!==url)musicaEl.src=url;
@@ -1731,7 +1731,7 @@ window.__atualizarV5=(t,dt)=>{
   soltarFogos.pts.material.opacity=Math.max(0,1-fogosT/1.6);
   if(fogosT>=1.6)soltarFogos.pts.visible=false;}
  // andar suave ate o alvo do teleporte
- if(alvoAndar&&!(window.__salaEncaixada33&&renderer.xr.isPresenting)){const d=new THREE.Vector3().subVectors(alvoAndar,rig.position);d.y=0;
+ if(alvoAndar&&!renderer.xr.isPresenting){ // v56: no Quest nada desliza sozinhoconst d=new THREE.Vector3().subVectors(alvoAndar,rig.position);d.y=0;
   if(d.length()<.06){alvoAndar=null;marcador.material.opacity=0;}
   else rig.position.addScaledVector(d.normalize(),Math.min(d.length(),dt*.55));}
  // analogico do controle (Quest)
@@ -1740,8 +1740,8 @@ window.__atualizarV5=(t,dt)=>{
    if(fonte.hand)continue; // mao/olhar nunca andam sozinhos
    const gp=fonte.gamepad;if(!gp||gp.axes.length<4)continue;
    let ax=gp.axes[2],ay=gp.axes[3];const mag=Math.hypot(ax,ay);
-   if(mag>.42){
-    const forca=Math.min(1,(mag-.42)/.58);const curva=forca*forca*.5;
+   if(mag>.58){ // v56: zona morta grande, deriva nao anda
+    const forca=Math.min(1,(mag-.58)/.42);const curva=forca*forca*.38;
     ax=ax/mag*curva;ay=ay/mag*curva;
     const dir=new THREE.Vector3();camera.getWorldDirection(dir);dir.y=0;dir.normalize();
     const lado=new THREE.Vector3(-dir.z,0,dir.x);
@@ -8709,7 +8709,7 @@ window.__atualizarV5=(t,dt)=>{
    }
   }
   // apontar-e-ir: desliza o rig por cima da trava da v33
-  if(alvoOffset34){
+  if(alvoOffset34&&window.__segurando56){ // v56: apontar-e-ir so segurando
    const dx=alvoOffset34.x-offset34.x,dz=alvoOffset34.z-offset34.z;
    const d=Math.hypot(dx,dz),passo=dt*.5;
    if(d<.05){offset34={x:alvoOffset34.x,z:alvoOffset34.z};
@@ -8723,8 +8723,8 @@ window.__atualizarV5=(t,dt)=>{
     if(fonte.hand)continue; // mao/olhar nunca andam sozinhos
     const gp=fonte.gamepad;if(!gp||gp.axes.length<4)continue;
     let ax=gp.axes[2],ay=gp.axes[3];const mag34=Math.hypot(ax,ay);
-    if(mag34>.42){
-     const forca34=Math.min(1,(mag34-.42)/.58),curva34=forca34*forca34*.5;
+    if(mag34>.58){ // v56: zona morta grande, deriva nao anda
+     const forca34=Math.min(1,(mag34-.58)/.42),curva34=forca34*forca34*.38;
      ax=ax/mag34*curva34;ay=ay/mag34*curva34;
      camera.getWorldDirection(dir34);dir34.y=0;dir34.normalize();
      const ladoX=-dir34.z,ladoZ=dir34.x;
@@ -9141,7 +9141,7 @@ function desenharDiag35(titulo,linha2,linha3,ok){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v55",512,338);
+ g.fillText("Galeria Virtual MK · v56",512,338);
  diagTex35.needsUpdate=true;
 }
 function atualizarDiag35(fontes,maos){
@@ -10449,7 +10449,7 @@ function atualizarDiag43(){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v55",512,338);
+ g.fillText("Galeria Virtual MK · v56",512,338);
  diagTex43.needsUpdate=true;
  status(titulo+" — "+linha2);
 }
@@ -11404,12 +11404,12 @@ window.__atualizarV5=(t,dt)=>{
 // Pedido dele: escolher a musica que toca, do mesmo jeito do 360 — aba do
 // administrador com as mais tocadas do TikTok/do momento, pesquisar musica
 // e colocar pra tocar la dentro; salva no projeto e sincroniza pro Quest.
-// Fonte igual a do 360 (sem login): busca iTunes (previa de 30s em loop) +
+// Fonte igual a do 360 (sem login): busca iTunes (previa de 30s, uma vez so, sem loop v56) +
 // tops do momento do iTunes BR (RSS topsongs, com previa) + arquivo do
 // aparelho (musica inteira). A URL escolhida vai na coluna musica do
 // projeto (a mesma de sempre): o Quest pega na sincronia v46 e toca.
 // Nome/artista/capa vao em experiencias.musica49 (sem coluna nova).
-// Honestidade igual ao 360: busca/tops = previa de 30 segundos repetindo;
+// Honestidade igual ao 360: busca/tops = previa de 30 segundos, uma vez so (v56);
 // musica inteira so pelo arquivo do aparelho. YouTube/TikTok so abrem a
 // busca la fora pra ouvir/escolher (nao baixa audio de la).
 (function(){
@@ -11423,7 +11423,7 @@ function rotulo49(){
   el.textContent="🎵 Tocando no projeto: "+meta49.nome+
    (meta49.artista?" — "+meta49.artista:"")+
    (meta49.fonte==="aparelho"?" (arquivo do aparelho, música inteira)":
-    " (prévia de 30s em loop)");
+    " (prévia de 30s, toca uma vez — sem loop)");
  else if(musicaUrl)
   el.textContent="🎵 Música do projeto escolhida (salva — toca no Quest também)";
  else el.textContent="🎵 Nenhuma música escolhida ainda — toque numa abaixo ou mande o arquivo.";
@@ -11449,14 +11449,14 @@ async function escolher49(faixa){
  aviso("🎵 "+meta49.nome+" tocando e salvando no projeto…");
  await salvarTudo49("música");
  status("🎵 "+meta49.nome+(meta49.artista?" — "+meta49.artista:"")+
-  " salva no projeto ☁️ No Quest ela toca sozinha ao entrar (prévia de 30s em loop).");
+  " salva no projeto ☁️ No Quest ela toca sozinha ao entrar (prévia de 30s, toca uma vez — sem loop).");
 }
 function render49(faixas,titulo){
  const box=$49("musicaResultados49");if(!box)return;
  box.innerHTML="";
  const st=$49("musicaStatus49");
  if(!faixas.length){if(st)st.textContent="Não achei música com prévia. Tente outro nome/artista ou o arquivo do aparelho.";return;}
- if(st)st.textContent=titulo+" Toque numa pra tocar na sala e salvar no projeto (prévia de 30s em loop).";
+ if(st)st.textContent=titulo+" Toque numa pra tocar na sala e salvar no projeto (prévia de 30s, toca uma vez — sem loop).";
  faixas.forEach(f=>{
   const b=document.createElement("button");b.type="button";
   b.style.cssText="display:flex;align-items:center;gap:9px;width:100%;text-align:left";
@@ -11550,7 +11550,7 @@ seguro(()=>{
   "</div>"+
   "<p id=\"musicaStatus49\"></p>"+
   "<div id=\"musicaResultados49\"></div>"+
-  "<p>Prévia de 30 segundos repetindo (igual ao 360). Música inteira: "+
+  "<p>Prévia de 30 segundos, toca uma vez e para — sem repetir o trecho em loop (limite da fonte, igual ao 360). Música inteira: "+
   "📁 arquivo do aparelho. Ouvir no YouTube/TikTok abre a busca lá fora "+
   "só pra escolher — de lá não baixa o áudio.</p>"+
   "<div class=\"botoes\">"+
@@ -14499,7 +14499,7 @@ function lerMao55(frame,fonte){
   const d=dedo.distanceTo(polegar),agora=Date.now();
   if(!m.pincando&&d<.026&&agora>m.bloqueioAte){
    m.pincando=true;segurando55.add("mao-"+lado);
-   tentarPegarQuadro55(lado);
+   /* v56: quem pega o quadro e o bloco v56 (pinca folgada) */
   }else if(m.pincando&&d>.042){
    m.pincando=false;m.bloqueioAte=agora+450;
    segurando55.delete("mao-"+lado);soltarQuadro55(lado);}
@@ -14634,6 +14634,761 @@ window.__galeria55={fase:()=>fase55,entrar:entrar55,
  portaNoMeio:()=>colocarPortaMeio55(true),
  quadro:()=>quadroEstado55?quadroEstado55.fase:null,
  sensibilidade:()=>sensibilidade55};
+})();
+
+
+// ============ v56: nada anda sozinho + quadro pegavel + holograma caprichado ============
+// Relatos dele na v55: ainda anda sozinho ao olhar pros lugares; tocar nas
+// coisas nao consegue puxar o quadro; perto do livro ele se afasta sozinho.
+// Acrescentado: holograma ainda nao estava legal, brilhozinhos demais no ar,
+// porta MR reconhecer passar sobre/por ela como apertar enter, e musica dos
+// tops/TikTok repetindo trecho em loop (quer inteira, sem loop).
+// Auditoria dos blocos que mexem em rig/camera/album (todos neutralizados
+// pela trava final abaixo, que roda DEPOIS de toda a cadeia antiga):
+//  v5  alvoAndar (desliza sozinho ate o alvo) + analogico zona morta .42
+//  v6  colisao do pedestal empurrando o rig (so fora do Quest, mas fora)
+//  v31 recentralizar espaco grande (desligado) / v32 vigia da porta
+//  v33 trava do rig na base + encaixe (reseta o rig todo quadro)
+//  v34 alvoOffset34 (apontar-e-ir deslizando SEM segurar) + analogico .42
+//      somando offset34 inteiro todo quadro por cima da trava v33
+//  v42 enquadramento mexendo na sala / v50+v54 reancorar cabeca fora
+//  v55 pullOffset55 somado inteiro quando encaixada + alvoPuxar segurando
+// Trava v56: no Quest, o rig/sala/album/livro SO mudam com acao intencional
+// (andar de verdade = cabeca se mexe, rig nao; analogico bem empurrado e
+// sustentado; apontar pro chao e PUXAR segurando pinca/gatilho). Olhar,
+// hover, mao passando e deriva de analogico nao movem nada. Perto do livro
+// nada empurra a pessoa pra tras: no maximo o movimento virtual desliza
+// ao redor do pedestal, sem afastar.
+(function(){
+const $56=id=>document.getElementById(id);
+const agora56=()=>performance.now();
+
+// ---------- estado intencional: segurar + analogico sustentado ----------
+const segurando56=new Set();
+window.__segurando56=false;
+let sessao56=null,sessaoDesde56=0,entrouEm56=0;
+let alvoPuxarArmado56=0; // quando apontou pro chao (vale puxar segurando)
+const analogicoDesde56={};
+function analogicoIntencional56(){
+ const ses=renderer.xr.getSession();if(!ses)return false;
+ let intencional=false;const vistos=new Set();
+ for(const fonte of ses.inputSources||[]){
+  if(fonte.hand)continue; // mao nunca anda
+  if(fonte.targetRayMode&&fonte.targetRayMode!=="tracked-pointer")continue; // olhar nunca anda
+  const gp=fonte.gamepad;if(!gp||!gp.axes||gp.axes.length<4)continue;
+  const chave=fonte.handedness||"?";vistos.add(chave);
+  const mag=Math.hypot(gp.axes[2]||0,gp.axes[3]||0);
+  if(mag>.58){ // bem empurrado: deriva/folga de analogico nao passa
+   if(!analogicoDesde56[chave])analogicoDesde56[chave]=agora56();
+   if(agora56()-analogicoDesde56[chave]>=110)intencional=true; // sustentado
+  }else delete analogicoDesde56[chave];
+ }
+ Object.keys(analogicoDesde56).forEach(k=>{if(!vistos.has(k))delete analogicoDesde56[k];});
+ return intencional;
+}
+function puxandoIntencional56(){
+ return segurando56.size>0&&alvoPuxarArmado56>0&&
+  agora56()-alvoPuxarArmado56<12000&&!quadro56&&
+  !(typeof folha!=="undefined"&&folha&&folha.arrastando);
+}
+// apontar pro chao arma o puxar; so anda enquanto SEGURAR (v55 ja fazia,
+// v34 deslizava sozinho: a trava abaixo segura o rig sem o segurar)
+seguro(()=>{
+ const andarAntes56=window.__andarPara;
+ window.__andarPara=ponto=>{
+  if(renderer.xr.isPresenting)alvoPuxarArmado56=agora56();
+  if(andarAntes56)andarAntes56(ponto);
+ };
+},"armar puxar v56");
+
+// ---------- quadro pegavel de verdade (mao e controle) ----------
+const quadros56=[...quadrosFoto,...quadrosVideo,quadroCasal];
+const casaQuadro56=new Map();
+quadros56.forEach(q=>{
+ casaQuadro56.set(q,{pos:q.position.clone(),quat:q.quaternion.clone(),
+  scale:q.scale.clone()});
+ if(!q.userData.__contorno55){
+  const img=q.userData.img,par=img&&img.geometry?img.geometry.parameters:{};
+  const contorno=new THREE.LineSegments(
+   new THREE.EdgesGeometry(new THREE.PlaneGeometry(
+    (par.width||1.25)+.22,(par.height||1.56)+.22)),
+   new THREE.LineBasicMaterial({color:0x7affa8,transparent:true,opacity:.95}));
+  contorno.position.z=.09;contorno.visible=false;q.add(contorno);
+  q.userData.__contorno55=contorno;
+ }
+});
+let quadro56=null; // {q,lado,fase,desde,inicio,casa}
+const maos56={left:null,right:null}; // {dedo,palma,dir,quando,pincando}
+const candidato56={left:null,right:null};
+const tmp56=new THREE.Vector3(),tmp56b=new THREE.Vector3(),cam56=new THREE.Vector3();
+function dentroDaSala56(){
+ return renderer.xr.isPresenting&&window.__dentro55&&!naPraia;
+}
+function candidatoQuadro56(origem,dir,palma){
+ if(!dentroDaSala56())return null;
+ let melhor=null,melhorNota=1e9;
+ quadros56.forEach(q=>{
+  if(!q.visible)return;
+  q.getWorldPosition(tmp56);
+  const distCentro=origem.distanceTo(tmp56);
+  // 1) raio acerta a foto/moldura (alvo grande, nao so o miolo da foto)
+  ray.ray.origin.copy(origem);ray.ray.direction.copy(dir);
+  const hits=ray.intersectObject(q,true);
+  if(hits.length&&hits[0].distance<5.5){
+   const nota=hits[0].distance*.1;
+   if(nota<melhorNota){melhorNota=nota;melhor=q;}
+   return;
+  }
+  // 2) cone folgado: apontou pra perto do quadro (ate ~13 graus)
+  tmp56b.copy(tmp56).sub(origem);
+  const along=tmp56b.dot(dir);
+  if(along>.3&&along<5.5){
+   const perp=tmp56b.addScaledVector(dir,-along).length();
+   const nota=perp/Math.max(along,.001);
+   if(nota<.23&&nota<melhorNota){melhorNota=nota;melhor=q;}
+  }
+  // 3) mao encostada/perto do quadro: pega de perto, sem precisar mirar
+  const dPerto=Math.min(distCentro,palma?palma.distanceTo(tmp56):1e9);
+  if(dPerto<.95&&dPerto*.2<melhorNota){melhorNota=dPerto*.2;melhor=q;}
+ });
+ return melhor;
+}
+function pegarQuadro56(q,lado){
+ if(!q||quadro56)return false;
+ quadro56={q:q,lado:lado,fase:"segurando",desde:agora56(),
+  casa:{pos:q.position.clone(),quat:q.quaternion.clone(),
+   scale:q.scale.clone()}}; // volta pro lugar exato de onde saiu
+ q.userData.__quadro55=true; // congela flutuacao/destaque antigos
+ if(q.userData.__contorno55)q.userData.__contorno55.visible=false;
+ aviso("🖼️ Quadro na sua mão: olhe a foto de perto. Soltou, ele volta pro lugar.");
+ return true;
+}
+function soltarQuadro56(lado){
+ if(!quadro56||quadro56.fase!=="segurando")return;
+ if(lado&&quadro56.lado!==lado)return;
+ quadro56.fase="voltando";quadro56.desde=agora56();
+ quadro56.inicio={pos:quadro56.q.position.clone(),
+  quat:quadro56.q.quaternion.clone(),scale:quadro56.q.scale.clone()};
+}
+function restaurarQuadro56(){
+ if(!quadro56)return;
+ const q=quadro56.q,c=quadro56.casa;
+ q.position.copy(c.pos);q.quaternion.copy(c.quat);q.scale.copy(c.scale);
+ q.userData.__quadro55=false;quadro56=null;
+}
+function atualizarQuadro56(dt){
+ ["left","right"].forEach(lado=>{
+  const m=maos56[lado];
+  candidato56[lado]=(!quadro56&&m&&agora56()-m.quando<600&&!m.pincando)
+   ?candidatoQuadro56(m.dedo,m.dir,m.palma):null;
+ });
+ quadros56.forEach(q=>{
+  if(q.userData.__contorno55)
+   q.userData.__contorno55.visible=!quadro56&&
+    (candidato56.left===q||candidato56.right===q);
+ });
+ if(!quadro56)return;
+ const est=quadro56,q=est.q;
+ if(est.fase==="voltando"){
+  const k=Math.min(1,(agora56()-est.desde)/850);
+  const e=k*k*(3-2*k);
+  q.position.lerpVectors(est.inicio.pos,est.casa.pos,e);
+  q.quaternion.copy(est.inicio.quat).slerp(est.casa.quat,e);
+  q.scale.lerpVectors(est.inicio.scale,est.casa.scale,e);
+  if(k>=1){restaurarQuadro56();aviso("🖼️ Quadro de volta no lugar dele ✨");}
+  return;
+ }
+ // segurando: vem pra frente da mao/controle, de frente pra pessoa
+ let ancora=null;
+ const m=maos56[est.lado];
+ if(m&&agora56()-m.quando<800)ancora=m.palma||m.dedo;
+ else if(est.ctrl&&est.ctrl.visible){
+  ancora=new THREE.Vector3();
+  est.ctrl.getWorldPosition(ancora);
+  tmp56.set(0,0,-1).applyQuaternion(
+   est.ctrl.getWorldQuaternion(new THREE.Quaternion()));
+  ancora.addScaledVector(tmp56,.55);
+ }
+ if(!ancora){soltarQuadro56(est.lado);return;}
+ camera.getWorldPosition(cam56);
+ tmp56.copy(ancora).sub(cam56);
+ const dist=tmp56.length();
+ if(dist>.9)tmp56.multiplyScalar(.9/dist);
+ if(dist<.35&&dist>.001)tmp56.multiplyScalar(.35/dist);
+ const desejadaMundo=cam56.clone().add(tmp56);
+ desejadaMundo.y=Math.max(.75,Math.min(2.05,desejadaMundo.y+.04));
+ const desejada=q.parent?q.parent.worldToLocal(desejadaMundo.clone()):desejadaMundo;
+ const k=1-Math.exp(-Math.min(dt,.033)*8); // responde rapido, sem tranco
+ q.position.lerp(desejada,k);
+ const olhando=new THREE.Object3D();
+ q.getWorldPosition(tmp56b);olhando.position.copy(tmp56b);
+ olhando.lookAt(cam56);olhando.rotateX(-.05);
+ // orientacao do mundo -> local do pai (sala)
+ if(q.parent){
+  const paiQ=q.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+  olhando.quaternion.premultiply(paiQ);
+ }
+ q.quaternion.slerp(olhando.quaternion,k);
+ const par=(q.userData.img&&q.userData.img.geometry.parameters)||{};
+ const fator=.66/(par.width||1.25);
+ q.scale.lerp(new THREE.Vector3(fator,fator,1),k);
+}
+// clique antigo nao rouba a pinca do quadro (beijo so sem candidato)
+seguro(()=>{
+ const agirAntes56=agir;
+ agir=(obj,ponto)=>{
+  const a=obj&&obj.userData?obj.userData.acao:"";
+  if(a==="beijo"&&(quadro56||candidato56.left||candidato56.right))return;
+  if(a==="holograma"&&window.__hologramaSom56){
+   window.__hologramaSom56();return;
+  }
+  return agirAntes56(obj,ponto);
+ };
+},"cliques v56");
+
+// ---------- leitura da mao + porta MR que reconhece passar ----------
+const NOMES56=["wrist","thumb-tip","index-finger-tip","middle-finger-metacarpal"];
+let portaCooldown56=0;
+const pontosPorta56={}; // chave -> {x,y,z} local da porta no quadro anterior
+const brilhoPorta56=(()=>{
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(1.7,2.7),
+  new THREE.MeshBasicMaterial({map:texLuz,color:0xffd98a,transparent:true,
+   opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,
+   side:THREE.DoubleSide}));
+ m.position.set(0,1.45,-.12);m.renderOrder=5;portaMR.add(m);return m;
+})();
+function entrarPelaPorta56(motivo){
+ if(agora56()<portaCooldown56)return;
+ if(!renderer.xr.isPresenting||window.__dentro55||!portaMR.visible)return;
+ portaCooldown56=agora56()+2500;
+ aviso("🚪✨ Passou pela porta: entrando na galeria…");
+ if(window.__entrarPelaPortaMR)seguro(()=>window.__entrarPelaPortaMR(),"entrar porta v56 "+motivo);
+}
+function vigiarPontoPorta56(chave,pontoMundo){
+ // passar POR ela (atravessar o plano) ou SOBRE ela (varrer a frente
+ // da porta de um lado pro outro) = apertar enter e entrar dentro.
+ if(!portaMR.visible||window.__dentro55||!renderer.xr.isPresenting)return;
+ const local=portaMR.worldToLocal(pontoMundo.clone());
+ const antes=pontosPorta56[chave];
+ pontosPorta56[chave]={x:local.x,y:local.y,z:local.z};
+ if(!antes)return;
+ const naAltura=local.y>-.1&&local.y<2.9&&antes.y>-.1&&antes.y<2.9;
+ if(!naAltura)return;
+ const atravessou=Math.sign(local.z)!==Math.sign(antes.z)&&
+  Math.abs(local.z)<.8&&Math.abs(antes.z)<.8&&
+  Math.abs(local.x)<1.05&&Math.abs(antes.x)<1.05;
+ const varreu=Math.sign(local.x)!==Math.sign(antes.x)&&
+  Math.abs(local.x)<1.15&&Math.abs(antes.x)<1.15&&
+  Math.abs(local.z)<.45&&Math.abs(antes.z)<.45;
+ if(atravessou||varreu)entrarPelaPorta56(chave);
+}
+function loopFontes56(t,frame){
+ if(!sessao56)return;
+ sessao56.requestAnimationFrame(loopFontes56);
+ try{
+  const ref=renderer.xr.getReferenceSpace();
+  const fontes=Array.from(sessao56.inputSources||[]);
+  const vistos=new Set();
+  fontes.forEach(fonte=>{
+   const lado=fonte.handedness==="left"?"left":"right";
+   if(fonte.hand&&ref){
+    const pos={};
+    for(const nome of NOMES56){
+     try{
+      const junta=fonte.hand.get(nome);
+      const pose=junta&&(frame.getJointPose?frame.getJointPose(junta,ref)
+                                            :frame.getPose(junta,ref));
+      if(pose&&pose.transform){
+       tmp56.set(pose.transform.position.x,pose.transform.position.y,
+                 pose.transform.position.z);
+       pos[nome]=rig.localToWorld(tmp56.clone());
+      }
+     }catch(e){}
+    }
+    if(pos["index-finger-tip"]){
+     vistos.add(lado);
+     let dir=null;
+     try{
+      const pose=frame.getPose(fonte.targetRaySpace,ref);
+      if(pose&&pose.transform){
+       const q=pose.transform.orientation;
+       dir=new THREE.Vector3(0,0,-1).applyQuaternion(
+        new THREE.Quaternion(q.x,q.y,q.z,q.w));
+       dir.applyQuaternion(rig.getWorldQuaternion(new THREE.Quaternion()));
+      }
+     }catch(e){}
+     if(!dir||dir.lengthSq()<.001){
+      dir=pos["middle-finger-metacarpal"]&&pos["wrist"]
+       ?pos["middle-finger-metacarpal"].clone().sub(pos["wrist"])
+       :new THREE.Vector3(0,0,-1);
+     }
+     dir.normalize();
+     const palma=pos["wrist"]&&pos["middle-finger-metacarpal"]
+      ?pos["wrist"].clone().lerp(pos["middle-finger-metacarpal"],.55)
+      :pos["index-finger-tip"];
+     const anterior=maos56[lado];
+     const m={dedo:pos["index-finger-tip"],palma:palma,dir:dir,
+      quando:agora56(),pincando:anterior?anterior.pincando:false,
+      bloqueioAte:anterior?anterior.bloqueioAte||0:0};
+     maos56[lado]=m;
+     // pinca folgada de verdade (sem suavizacao atrasando): fecha a
+     // 3,4 cm, so solta a 5 cm — pegar quadro nao pode ser loteria
+     if(pos["thumb-tip"]){
+      const d=pos["index-finger-tip"].distanceTo(pos["thumb-tip"]);
+      const agora=Date.now();
+      if(!m.pincando&&d<.034&&agora>m.bloqueioAte){
+       m.pincando=true;segurando56.add("mao-"+lado);
+       window.__segurando56=true;
+       const q=candidatoQuadro56(m.dedo,m.dir,m.palma);
+       if(q)pegarQuadro56(q,lado);
+      }else if(m.pincando&&d>.05){
+       m.pincando=false;m.bloqueioAte=agora+350;
+       segurando56.delete("mao-"+lado);
+       window.__segurando56=segurando56.size>0;
+       soltarQuadro56(lado);
+      }
+     }
+     vigiarPontoPorta56("mao-"+lado,pos["index-finger-tip"]);
+     vigiarPontoPorta56("palma-"+lado,palma);
+    }
+   }else if(fonte.targetRayMode==="tracked-pointer"){
+    // controle: ponta do raio a 35 cm = "mao" do controle pra porta/quadro
+    try{
+     const pose=ref&&frame.getPose(fonte.targetRaySpace,ref);
+     if(pose&&pose.transform){
+      const p=pose.transform.position,q=pose.transform.orientation;
+      tmp56.set(p.x,p.y,p.z);
+      const origem=rig.localToWorld(tmp56.clone());
+      const dir=new THREE.Vector3(0,0,-1).applyQuaternion(
+       new THREE.Quaternion(q.x,q.y,q.z,q.w));
+      dir.applyQuaternion(rig.getWorldQuaternion(new THREE.Quaternion()));
+      dir.normalize();
+      vigiarPontoPorta56("ctrl-"+lado,origem.clone().addScaledVector(dir,.35));
+     }
+    }catch(e){}
+   }
+  });
+  ["left","right"].forEach(lado=>{
+   if(!vistos.has(lado)&&maos56[lado]&&agora56()-maos56[lado].quando>700){
+    if(maos56[lado].pincando)soltarQuadro56(lado);
+    segurando56.delete("mao-"+lado);
+    window.__segurando56=segurando56.size>0;
+    maos56[lado]=null;
+   }
+  });
+  // cabeca passando pela porta = enter (alem da travessia da v55)
+  camera.getWorldPosition(cam56);
+  vigiarPontoPorta56("cabeca",cam56);
+  // brilho da porta acende quando a pessoa chega perto (convite visual)
+  if(portaMR.visible&&!window.__dentro55){
+   portaMR.getWorldPosition(tmp56);
+   const d=Math.hypot(cam56.x-tmp56.x,cam56.z-tmp56.z);
+   const alvo=d<1.6?.34*(1-d/1.6)+.06:0;
+   brilhoPorta56.material.opacity+=
+    (alvo-brilhoPorta56.material.opacity)*.12;
+  }else brilhoPorta56.material.opacity=0;
+ }catch(e){if(window.console)console.warn("[galeria] fontes v56",e);}
+}
+// controle pegando quadro: gatilho/aperto mirando ou encostando
+seguro(()=>{
+ for(let i=0;i<4;i++){
+  const ctrl=renderer.xr.getController(i);
+  const lado=i%2===0?"left":"right";
+  const pegar=()=>{
+   if(quadro56||!dentroDaSala56())return;
+   ctrl.getWorldPosition(tmp56);
+   const dir=new THREE.Vector3(0,0,-1).applyQuaternion(
+    ctrl.getWorldQuaternion(new THREE.Quaternion()));
+   const q=candidatoQuadro56(tmp56.clone(),dir.normalize(),tmp56.clone());
+   if(q&&pegarQuadro56(q,"ctrl"+i))quadro56.ctrl=ctrl;
+  };
+  const soltar=()=>{if(quadro56&&quadro56.lado==="ctrl"+i)soltarQuadro56("ctrl"+i);};
+  ctrl.addEventListener("selectstart",pegar);
+  ctrl.addEventListener("squeezestart",pegar);
+  ctrl.addEventListener("selectend",soltar);
+  ctrl.addEventListener("squeezeend",soltar);
+ }
+},"controle quadro v56");
+
+// ---------- menos brilhozinhos no ar ----------
+seguro(()=>{
+ // poeira/estrelas: menos pontos, menores e bem mais discretos
+ [[poeira,.32,.02,.16],[estrelas,.55,.018,.30]].forEach(cfg=>{
+  const pts=cfg[0];if(!pts)return;
+  const total=pts.geometry.attributes.position.count;
+  pts.geometry.setDrawRange(0,Math.floor(total*cfg[1]));
+  pts.material.size=cfg[2];pts.material.opacity=cfg[3];
+  pts.userData.__tetoBrilho56=cfg[3];pts.userData.__tamBrilho56=cfg[2];
+ });
+ // borboletas: metade some, resto menor e discreta
+ borboletas.forEach((b,i)=>{
+  if(i%2===1)b.visible=false;
+  b.scale.setScalar(.62);
+  b.traverse(o=>{if(o.isMesh&&o.material)o.material.opacity=.55;});
+ });
+},"menos brilho v56");
+let quadroBrilho56=0;
+function conterBrilho56(){
+ if((quadroBrilho56++%20)!==0)return; // teto de brilho sem custo por quadro
+ // blocos antigos reforcam brilho todo quadro: teto final aqui
+ [poeira,estrelas].forEach(pts=>{
+  if(!pts||!pts.userData.__tetoBrilho56)return;
+  if(pts.material.opacity>pts.userData.__tetoBrilho56)
+   pts.material.opacity=pts.userData.__tetoBrilho56;
+  if(pts.material.size>pts.userData.__tamBrilho56)
+   pts.material.size=pts.userData.__tamBrilho56;
+ });
+ scene.traverse(o=>{
+  if(o.renderOrder>=59)return; // mao/fada/guia nao mexe
+  if(o.isPoints&&o.material&&o.material.isShaderMaterial){
+   o.visible=false; // poeira GPU de 900 pontos: era o grosso do brilho
+   return;
+  }
+  if(o.isPoints&&o.material&&o.material.isPointsMaterial&&
+     o!==poeira&&o!==estrelas){
+   // petalas/chuva/faiscas: poucos, pequenos, discretos (fogos passam)
+   const total=o.geometry.attributes.position.count;
+   if(total>=60&&!o.userData.__reduzido56){
+    o.userData.__reduzido56=true;
+    o.geometry.setDrawRange(0,Math.floor(total*.4));
+   }
+   if(o.material.size>.035)o.material.size=.035;
+   if(o.material.opacity>.38)o.material.opacity=.38;
+  }
+ });
+}
+
+// ---------- holograma caprichado ----------
+let holo56=null;
+seguro(()=>{
+ const tela=interativos.find(o=>o.userData&&o.userData.acao==="holograma");
+ if(!tela)return;
+ const grp=tela.parent;
+ const video=tela.material.map&&tela.material.map.image&&
+  tela.material.map.image.tagName==="VIDEO"?tela.material.map.image:null;
+ // pessoa de verdade, nao fantasma lavado: cor natural, quase opaca,
+ // sem blending aditivo (que apagava a pessoa contra a sala clara)
+ tela.material.blending=THREE.NormalBlending;
+ tela.material.opacity=.97;tela.material.alphaTest=.03;
+ tela.material.depthWrite=false;tela.renderOrder=20;
+ tela.material.color.set(0xf4fbff);
+ // brilho de contorno atras + anel no chao + sombra de contato
+ const contorno=new THREE.Mesh(new THREE.PlaneGeometry(1.45,2.05),
+  new THREE.MeshBasicMaterial({map:texLuz,color:0x6fe3ff,transparent:true,
+   opacity:.30,blending:THREE.AdditiveBlending,depthWrite:false,
+   side:THREE.DoubleSide}));
+ contorno.position.set(0,1.0,-.09);contorno.renderOrder=19;grp.add(contorno);
+ const anel=new THREE.Mesh(new THREE.RingGeometry(.42,.55,40),
+  new THREE.MeshBasicMaterial({color:0x6fe3ff,transparent:true,opacity:.55,
+   blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+ anel.rotation.x=-Math.PI/2;anel.position.y=.025;grp.add(anel);
+ const sombra=new THREE.Mesh(new THREE.CircleGeometry(.42,32),
+  new THREE.MeshBasicMaterial({map:texLuz,color:0x000000,transparent:true,
+   opacity:.42,depthWrite:false}));
+ sombra.rotation.x=-Math.PI/2;sombra.position.y=.018;sombra.scale.set(1,.62,1);
+ grp.add(sombra);
+ // folha da porta do holograma tinha 1,68 m numa abertura de 1,02 m
+ grp.traverse(o=>{
+  if(o.isMesh&&o.geometry&&o.geometry.type==="BoxGeometry"){
+   const p=o.geometry.parameters||{};
+   if(Math.abs(p.width-1.68)<.02&&Math.abs(p.height-2.28)<.02)o.scale.x=.60;
+  }
+ });
+ // de frente pra quem entra na sala (album/entrada), nao de lado
+ grp.rotation.y=Math.atan2(0-grp.position.x,2.2-grp.position.z);
+ // recorte proprio em alta resolucao (o antigo era 288x426 a 14 fps,
+ // borrado e tremendo): ate 540 de largura, 24 fps, borda suave e
+ // limpeza da cor do fundo na pele/roupa (despill)
+ const cv=document.createElement("canvas");
+ const ctx=cv.getContext("2d",{willReadFrequently:true});
+ const amostra=document.createElement("canvas");
+ amostra.width=72;amostra.height=106;
+ const amostraCtx=amostra.getContext("2d",{willReadFrequently:true});
+ const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+ tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ holo56={tela:tela,grp:grp,video:video,cv:cv,ctx:ctx,tex:tex,
+  amostra:amostra,amostraCtx:amostraCtx,corFundo:null,
+  ultimaAnalise:0,ultimoQuadro:0,recortado:false,contorno:contorno,anel:anel};
+ window.__hologramaSom56=()=>{
+  if(!video)return;
+  if(video.paused||video.muted){
+   video.muted=false;video.volume=.92;video.play().catch(()=>{});
+   aviso("💙 Holograma falando: toque nela pra pausar.");
+  }else{video.pause();aviso("💙 Holograma pausado: toque nela pra continuar.");}
+ };
+},"holograma caprichado v56");
+function analisarFundo56(){
+ const h=holo56;if(!h||!h.video||h.video.readyState<2)return false;
+ try{
+  h.amostraCtx.drawImage(h.video,0,0,72,106);
+  const d=h.amostraCtx.getImageData(0,0,72,106).data;
+  const bordas=[];
+  for(let x=0;x<72;x+=2){bordas.push(x);bordas.push(105*72+x);}
+  for(let y=0;y<106;y+=2){bordas.push(y*72);bordas.push(y*72+71);}
+  // mediana por canal: pessoa encostando na borda nao suja a cor do fundo
+  const canais=[[],[],[]];
+  bordas.forEach(i=>{canais[0].push(d[i*4]);canais[1].push(d[i*4+1]);
+   canais[2].push(d[i*4+2]);});
+  const mediana=a=>{a.sort((x,y)=>x-y);return a[Math.floor(a.length/2)];};
+  const cor=[mediana(canais[0]),mediana(canais[1]),mediana(canais[2])];
+  let perto=0;
+  bordas.forEach(i=>{
+   const dr=d[i*4]-cor[0],dg=d[i*4+1]-cor[1],db=d[i*4+2]-cor[2];
+   if(Math.sqrt(dr*dr+dg*dg+db*db)<54)perto++;
+  });
+  if(perto/bordas.length>=.52){h.corFundo=cor;return true;}
+  h.corFundo=null;return false;
+ }catch(e){h.corFundo=null;return false;}
+}
+function atualizarHolograma56(t){
+ const h=holo56;if(!h||!h.grp.visible)return;
+ const tela=h.tela;
+ // sem balanco/fantasma: pes no chao, opacidade firme, olha pra pessoa
+ tela.rotation.z=0;
+ tela.material.opacity=.97;
+ tela.material.blending=THREE.NormalBlending;
+ if(h.contorno){
+  h.contorno.scale.copy(tela.scale);
+  h.contorno.position.y=tela.position.y;
+  h.contorno.rotation.y=tela.rotation.y;
+  h.contorno.material.opacity=.24+.07*Math.sin(t*2.1);
+ }
+ if(h.anel)h.anel.material.opacity=.42+.16*Math.sin(t*2.4);
+ const querRecortar=!$56("inHoloRecortar")||$56("inHoloRecortar").checked;
+ if(!h.video||!querRecortar||h.video.readyState<2||!h.video.videoWidth){
+  if(h.recortado){h.recortado=false;
+   if(h.video){const vt=new THREE.VideoTexture(h.video);
+    vt.colorSpace=THREE.SRGBColorSpace;tela.material.map=vt;
+    tela.material.needsUpdate=true;}}
+  return;
+ }
+ if(t-h.ultimaAnalise>1.6){h.ultimaAnalise=t;analisarFundo56();}
+ if(!h.corFundo){ // fundo baguncado: video inteiro, sem recorte feio
+  if(h.recortado){h.recortado=false;
+   const vt=new THREE.VideoTexture(h.video);
+   vt.colorSpace=THREE.SRGBColorSpace;tela.material.map=vt;
+   tela.material.needsUpdate=true;}
+  return;
+ }
+ if(t-h.ultimoQuadro<1/24)return;
+ h.ultimoQuadro=t;
+ try{
+  const vw=h.video.videoWidth,vh=h.video.videoHeight;
+  const escala=Math.min(1,540/vw);
+  const w=Math.max(2,Math.round(vw*escala)),hh=Math.max(2,Math.round(vh*escala));
+  if(h.cv.width!==w||h.cv.height!==hh){h.cv.width=w;h.cv.height=hh;}
+  h.ctx.drawImage(h.video,0,0,w,hh);
+  const img=h.ctx.getImageData(0,0,w,hh),d=img.data;
+  const tol=Number(($56("inHoloTol")||{}).value||45);
+  const dentro=tol*.5,fora=tol*1.5;
+  const kr=h.corFundo[0],kg=h.corFundo[1],kb=h.corFundo[2];
+  for(let i=0;i<d.length;i+=4){
+   const dr=d[i]-kr,dg=d[i+1]-kg,db=d[i+2]-kb;
+   const dist=Math.sqrt(dr*dr+dg*dg+db*db);
+   let a=(dist-dentro)/(fora-dentro);a=a<0?0:a>1?1:a;
+   a=a*a*(3-2*a);
+   d[i+3]=Math.round(255*a);
+   if(a>0&&a<1){ // despill: tira o vazamento da cor do fundo da borda
+    d[i]=Math.max(0,Math.min(255,d[i]-(1-a)*kr*.35));
+    d[i+1]=Math.max(0,Math.min(255,d[i+1]-(1-a)*kg*.35));
+    d[i+2]=Math.max(0,Math.min(255,d[i+2]-(1-a)*kb*.35));
+   }
+  }
+  h.ctx.putImageData(img,0,0);
+  if(!h.recortado||tela.material.map!==h.tex){
+   h.recortado=true;tela.material.map=h.tex;tela.material.needsUpdate=true;
+  }
+  h.tex.needsUpdate=true;
+ }catch(e){/* mantem o quadro anterior */}
+}
+
+// ---------- musica: previa de 30s toca UMA vez, sem loop de trecho ----------
+let previaAcabou56=false,tocarExplicito56=0,repetirInteira56=false;
+try{repetirInteira56=localStorage.getItem("mk-repetir-musica56")==="1";}catch(e){}
+function ehPrevia56(url){
+ const u=String(url||musicaUrl||"");
+ if(/itunes|apple|preview|audio-ssl|mzstatic/i.test(u))return true;
+ if(u.indexOf("blob:")===0||u.indexOf("supabase")>=0)return false;
+ return isFinite(musicaEl.duration)&&musicaEl.duration>0&&musicaEl.duration<=35;
+}
+function aplicarRegraMusica56(){
+ const previa=ehPrevia56();
+ musicaEl.loop=!previa&&repetirInteira56;
+ return previa;
+}
+seguro(()=>{
+ const playAntes56=musicaEl.play.bind(musicaEl);
+ musicaEl.play=()=>{
+  // depois que a previa acabou, clique em qualquer coisa nao reinicia
+  // o trecho: so o botao de tocar/escolher musica de novo
+  if(previaAcabou56&&agora56()-tocarExplicito56>1500)
+   return Promise.resolve();
+  previaAcabou56=false;
+  aplicarRegraMusica56();
+  return playAntes56();
+ };
+ musicaEl.addEventListener("loadedmetadata",aplicarRegraMusica56);
+ musicaEl.addEventListener("ended",()=>{
+  const previa=ehPrevia56();
+  if(previa){
+   previaAcabou56=true;musicaEl.loop=false;
+   aviso("🎵 A prévia de 30s acabou (não repete o trecho). Música inteira: 📁 arquivo do aparelho.");
+   status("🎵 Prévia de 30 segundos terminou e NÃO fica repetindo. Pra música inteira sem loop, use 📁 Música inteira do aparelho na aba de música.");
+   const st=$56("musicaStatus49");
+   if(st)st.textContent="🎵 Prévia de 30s acabou — sem loop do trecho. Quer a música inteira? Toque em 📁 Música inteira do aparelho.";
+  }else if(!repetirInteira56){
+   aviso("🎵 Música inteira terminou (sem loop). Toque em ⏯️ pra ouvir de novo.");
+  }
+ });
+ // botoes de musica = toque explicito (pode tocar de novo)
+ document.addEventListener("click",e=>{
+  const b=e.target&&e.target.closest?e.target.closest("button"):null;
+  if(!b)return;
+  const id=b.id||"";
+  if(id==="btnPausarMusica49"||id==="btnMusica"||
+     b.closest("#musicaResultados49"))
+   tocarExplicito56=agora56();
+ },true);
+ // aviso claro + interruptor de repetir a inteira, na aba de musica
+ const caixa=$56("musica49");
+ if(caixa&&!$56("musicaRegra56")){
+  const regra=document.createElement("div");
+  regra.id="musicaRegra56";
+  regra.style.cssText="border:1px solid rgba(212,175,55,.5);border-radius:10px;"+
+   "padding:8px 10px;margin:8px 0;color:#ffe9a8;font-size:13px;line-height:1.5";
+  regra.innerHTML="<b>🎵 Como a música toca:</b> tops do TikTok/do momento e "+
+   "pesquisa são <b>prévia de 30 segundos</b> (limite da fonte, igual ao 360) — "+
+   "toca <b>uma vez e para, sem repetir o trecho em loop</b>. "+
+   "<b>Música inteira</b> só pelo 📁 arquivo do aparelho, tocando do começo ao fim."+
+   "<label style='display:block;margin-top:6px;color:#e8e2d0'>"+
+   "<input type='checkbox' id='inRepetirMusica56'> 🔁 Repetir a música "+
+   "inteira quando acabar (a prévia de 30s nunca repete)</label>";
+  caixa.appendChild(regra);
+  const chk=$56("inRepetirMusica56");
+  if(chk){chk.checked=repetirInteira56;
+   chk.addEventListener("change",()=>{
+    repetirInteira56=chk.checked;
+    try{localStorage.setItem("mk-repetir-musica56",chk.checked?"1":"0");}catch(e){}
+    aplicarRegraMusica56();
+    aviso(chk.checked?"🔁 Música inteira vai repetir no fim (prévia de 30s nunca)."
+                     :"🎵 Sem loop: música toca uma vez e para.");
+   });}
+ }
+ aplicarRegraMusica56();
+},"musica sem loop v56");
+
+// ---------- sessao: segurar de verdade + estado limpo ----------
+renderer.xr.addEventListener("sessionstart",()=>{
+ sessao56=renderer.xr.getSession();sessaoDesde56=agora56();
+ entrouEm56=window.__dentro55?agora56():0;
+ segurando56.clear();window.__segurando56=false;
+ alvoPuxarArmado56=0;restaurarQuadro56();
+ Object.keys(pontosPorta56).forEach(k=>delete pontosPorta56[k]);
+ if(sessao56){
+  const chave=ev=>"fonte-"+(ev.inputSource?
+   (ev.inputSource.handedness||"")+"-"+(ev.inputSource.targetRayMode||""):"?");
+  sessao56.addEventListener("selectstart",ev=>{
+   segurando56.add(chave(ev));window.__segurando56=true;});
+  sessao56.addEventListener("selectend",ev=>{
+   segurando56.delete(chave(ev));
+   window.__segurando56=segurando56.size>0;});
+  sessao56.addEventListener("squeezestart",ev=>{
+   segurando56.add(chave(ev));window.__segurando56=true;});
+  sessao56.addEventListener("squeezeend",ev=>{
+   segurando56.delete(chave(ev));
+   window.__segurando56=segurando56.size>0;});
+  sessao56.requestAnimationFrame(loopFontes56);
+ }
+});
+renderer.xr.addEventListener("sessionend",()=>{
+ sessao56=null;segurando56.clear();window.__segurando56=false;
+ alvoPuxarArmado56=0;restaurarQuadro56();
+ maos56.left=null;maos56.right=null;
+ Object.keys(pontosPorta56).forEach(k=>delete pontosPorta56[k]);
+});
+
+// ---------- TRAVA FINAL de movimento (depois de toda a cadeia antiga) ----------
+const atualizarAntes56=window.__atualizarV5;
+let estadoAnterior56="";
+window.__atualizarV5=(t,dt)=>{
+ const apresentando=renderer.xr.isPresenting;
+ const antes={x:rig.position.x,y:rig.position.y,z:rig.position.z,
+  yaw:rig.rotation.y,
+  salaPos:sala.position.clone(),salaRot:sala.rotation.y,
+  salaEsc:sala.scale.clone(),albumPos:albumGrp.position.clone(),
+  livroPos:livro.position.clone(),
+  quadros:quadros56.map(q=>({q:q,pos:q.position.clone(),
+   quat:q.quaternion.clone(),scale:q.scale.clone()}))};
+ const estado56=[window.__dentro55?"dentro":"fora",
+  window.__modoMR?"mr":"vr",naPraia?"praia":"sala",
+  sala.visible?"s":"-",praia.visible?"p":"-"].join("|");
+ if(atualizarAntes56)seguro(()=>atualizarAntes56(t,dt),"atualizar v55");
+ try{
+  if(apresentando){
+   const mudouEstado=estado56!==estadoAnterior56;
+   if(window.__dentro55&&!entrouEm56)entrouEm56=agora56();
+   if(!window.__dentro55)entrouEm56=0;
+   // transicoes legitimas: calibracao inicial, entrada pela porta,
+   // troca de cena — ai o rig pode ser reancorado uma vez
+   const transicao=calibrarXR||mudouEstado||
+    agora56()-sessaoDesde56<2500||
+    (entrouEm56&&agora56()-entrouEm56<1400);
+   const intencional=analogicoIntencional56()||puxandoIntencional56();
+   if(!transicao&&!intencional){
+    // NADA anda sozinho: olhar, hover, mao passando, deriva, alvo
+    // antigo deslizando, offset acumulado — tudo volta pro lugar.
+    // Andar de verdade continua livre (quem mexe e a cabeca, nao o rig).
+    rig.position.set(antes.x,antes.y,antes.z);
+    rig.rotation.y=antes.yaw;
+   }else if(!transicao&&intencional){
+    // movimento intencional com teto de velocidade confortavel e
+    // sem empurrar pra longe do livro (desliza ao redor, nao afasta)
+    let dx=rig.position.x-antes.x,dz=rig.position.z-antes.z;
+    const d=Math.hypot(dx,dz),maximo=.34*Math.min(Math.max(dt,.001),.05);
+    if(d>maximo&&d>0){dx*=maximo/d;dz*=maximo/d;}
+    camera.getWorldPosition(cam56);
+    const cabecaX=cam56.x+(antes.x+dx-rig.position.x);
+    const cabecaZ=cam56.z+(antes.z+dz-rig.position.z);
+    if(!naPraia){
+     const raio=Math.hypot(cabecaX,cabecaZ-.4);
+     if(raio<.58&&raio>.001){
+      // tira so a parte que entra no pedestal; o resto desliza
+      const nx=cabecaX/raio,nz=(cabecaZ-.4)/raio;
+      const radial=dx*nx+dz*nz;
+      if(radial<0){dx-=radial*nx;dz-=radial*nz;}
+     }
+    }
+    rig.position.x=antes.x+dx;rig.position.z=antes.z+dz;
+    rig.position.y=antes.y;rig.rotation.y=antes.yaw;
+    const limX=naPraia?11:5.9;
+    rig.position.x=Math.max(-limX,Math.min(limX,rig.position.x));
+    rig.position.z=Math.max(naPraia?-11:-4.5,
+     Math.min(naPraia?11:5.0,rig.position.z));
+   }
+   if(!transicao){
+    // sala/album/livro consistentes: nada se afasta sozinho
+    sala.position.copy(antes.salaPos);sala.rotation.y=antes.salaRot;
+    sala.scale.copy(antes.salaEsc);
+    albumGrp.position.copy(antes.albumPos);
+    livro.position.copy(antes.livroPos);
+    // quadros parados no lugar (sem flutuar/destaque ao olhar),
+    // menos o que estiver na mao ou voltando
+    antes.quadros.forEach(c=>{
+     if(quadro56&&quadro56.q===c.q)return;
+     c.q.position.copy(c.pos);c.q.quaternion.copy(c.quat);
+     c.q.scale.copy(c.scale);
+    });
+   }
+  }
+  estadoAnterior56=estado56;
+  atualizarQuadro56(dt);
+  atualizarHolograma56(t);
+  conterBrilho56();
+ }catch(e){if(window.console)console.warn("[galeria] v56",e);}
+};
+window.__galeria56={quadro:()=>quadro56?quadro56.fase:null,
+ intencional:()=>analogicoIntencional56()||puxandoIntencional56(),
+ previaAcabou:()=>previaAcabou56};
 })();
 
 window.__galeriaCompleto=true;
