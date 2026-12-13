@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v38</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v39</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -1621,6 +1621,7 @@ const matSofa=new THREE.MeshStandardMaterial({color:0x6a1f3a,roughness:.92});
 const matAlmofada=new THREE.MeshStandardMaterial({color:0xd4af37,roughness:.9});
 const matMovel=new THREE.MeshStandardMaterial({color:0x4a3220,roughness:.55});
 const matCortina=new THREE.MeshStandardMaterial({color:0x7a2444,roughness:1,side:THREE.DoubleSide});
+window.matSofa=matSofa;window.matCortina=matCortina; // v39: veludo sheen v16 usa fora do IIFE
 const matPlanta=new THREE.MeshStandardMaterial({color:0x2e7a3c,roughness:1});
 const matVaso=new THREE.MeshStandardMaterial({color:0x9a6a4a,roughness:.8});
 (function(){function tecido(base,risco){const cv=document.createElement("canvas");cv.width=cv.height=256;
