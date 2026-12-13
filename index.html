@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v30</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v31</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -7320,6 +7320,397 @@ window.__atualizarV5=(t,dt)=>{
  }catch(e){if(window.console)console.warn("[galeria] porta alcancavel v30",e);}
 };
 })();
+
+
+// ============ v31: entrar na porta + mao visivel + espaco grande ============
+// Teste dele no Quest (foto): porta dourada pertinho na frente, mas tocar
+// nao entrava, um anel branco gigante em volta da tela e "toque na porta"
+// cortado embaixo; e a mao pedida nao aparecia. Causas achadas:
+// 1) ENTRAR: a v29 so entrava ao SOLTAR rapido (<450 ms e sem mover);
+//    segurar o gatilho/pinca um pouco mais (o normal) virava "arrastar a
+//    porta" e nunca entrava. O alvo tambem era so o miolo da porta.
+//    Agora: gatilho/pinca na porta ENTRA na hora (segurando ou nao),
+//    alvo invisivel na porta inteira, plaquinha grande "✨ Entrar" na
+//    frente, entrar andando com folga (1,05 m) e encostando a mao/
+//    controle na porta. Arrastar pra reposicionar continua no APERTO
+//    (grip) segurado — ele nao rouba mais o toque de entrar.
+// 2) ANEL BRANCO: era o torus de luz da porta MR (1,05 m x 1,52 m) bem
+//    na frente da camera. Fora ele e o anel de particulas; fica so o
+//    brilho suave. Textos de baixo ("toque na porta", um deles abaixo
+//    do chao, cortado) saem; o letreiro de cima desce pra dentro da
+//    vista e a plaquinha "✨ Entrar" fica legivel na frente da porta.
+// 3) MAO: a v29 so desenhava uma linhazinha no grupo da mao — mas no
+//    three.js esse grupo fica na origem do rig; quem se mexe sao as
+//    ARTICULACOES (mao.joints), que ninguem desenhava. E o raio da
+//    pinca saia da origem do rig, nao da mao. Agora desenha o esqueleto
+//    de verdade (25 pontos + ossos dourados), raio dourado saindo da
+//    ponta do dedo indicador na direcao que a mao aponta, bolinha na
+//    pinca, e pinca na porta entra pelo raio certo. Se o Quest nao
+//    liberar a mao em ~5 s, aparece na tela, em portugues, como ligar
+//    o rastreamento de maos nas configuracoes do oculos.
+// 4) ESPACO GRANDE ESCANEADO: com espaco mapeado grande (guardiao
+//    roomscale), a experiencia centraliza a area mapeada no meio da
+//    sala (sem encolher nada): a pessoa anda livre pela sala inteira
+//    com o espaco real dela, contorno dourado do limite no chao e
+//    aviso com o tamanho reconhecido. Espaco pequeno continua igual,
+//    com a porta pertinho na frente.
+(function(){
+const cam31=new THREE.Vector3(),tmp31=new THREE.Vector3(),tmp31b=new THREE.Vector3();
+let entrou31=false,portaVisivel31=false,pendente31=null,arrastandoGrip31=false;
+let inicioSessao31=0,maoVista31=false,avisoMao31=false,centrado31=false,eraMR31=false;
+
+function entrar31(){
+ if(entrou31||!window.__modoMR||!portaMR.visible)return;
+ entrou31=true;
+ if(pendente31){clearTimeout(pendente31.timer);pendente31=null;}
+ if(window.__entrarPelaPortaMR)window.__entrarPelaPortaMR();
+}
+window.__entrar31=entrar31;
+
+// ---------- 2) fora o anel branco gigante e os textos cortados ----------
+seguro(()=>{
+ portaMR.traverse(o=>{
+  if(o.isMesh&&o.geometry&&o.geometry.type==="TorusGeometry")o.visible=false;
+ });
+ if(portaMR.userData.anel)portaMR.userData.anel.visible=false;
+ if(portaMR.userData.giro)portaMR.userData.giro.visible=false;
+ portaMR.children.slice().forEach(o=>{
+  if(!o.isMesh||!o.geometry)return;
+  const p=o.geometry.parameters||{};
+  if(o.geometry.type==="CircleGeometry"&&o.scale.x>2&&o.material)
+   o.material.opacity=Math.min(o.material.opacity,.16); // brilho suave, sem halo
+  if(o.geometry.type==="PlaneGeometry"&&p.width&&
+     Math.abs(p.height/p.width-192/1024)<.01){ // letreiros de texto
+   if(o.position.y<.6)o.visible=false;        // "toque na porta" cortado: fora
+   else if(o.position.y>3.8)o.position.y=3.34; // letreiro principal na vista
+   else if(o.position.y>3.4)o.visible=false;   // texto duplicado de cima: fora
+  }
+ });
+},"anel e textos porta v31");
+
+// ---------- 1) alvo na porta inteira + plaquinha grande "✨ Entrar" ----------
+seguro(()=>{
+ const alvo=new THREE.Mesh(new THREE.PlaneGeometry(2.5,3.15),
+  new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,
+   colorWrite:false,side:THREE.DoubleSide}));
+ alvo.position.set(0,1.55,.30);alvo.userData.acao="entrarMR";
+ portaMR.add(alvo);interativos.push(alvo);
+ const placa=new THREE.Group();placa.position.set(0,1.02,.42);portaMR.add(placa);
+ const fundo=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.46),
+  new THREE.MeshBasicMaterial({color:0xd4af37,transparent:true,opacity:.95,
+   side:THREE.DoubleSide}));
+ fundo.userData.acao="entrarMR";placa.add(fundo);interativos.push(fundo);
+ const txt=textoSprite("✨ Entrar","#1a1200",1.22);txt.position.z=.02;placa.add(txt);
+ const borda=new THREE.Mesh(new THREE.PlaneGeometry(1.38,.54),
+  new THREE.MeshBasicMaterial({color:0xfff3cf,transparent:true,opacity:.35,
+   blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+ borda.position.z=-.01;placa.add(borda);
+ portaMR.userData.placaEntrar31=placa;
+},"alvo e placa entrar v31");
+
+// gatilho/pinca na porta entra NA HORA; so o aperto (grip) arrasta.
+// O segurar antigo e chamado com um respiro de 160 ms: se nesse meio
+// tempo vier o aperto, cancela a entrada e arrasta (reposicionar).
+seguro(()=>{
+ const segurarAntes31=window.__portaSegurar29;
+ const soltarAntes31=window.__portaSoltar29;
+ window.__portaSegurar29=(fonte,ponto)=>{
+  if(!portaMR.visible||!window.__modoMR)return;
+  if(pendente31)clearTimeout(pendente31.timer);
+  pendente31={fonte:fonte,timer:setTimeout(()=>{pendente31=null;entrar31();},160)};
+ };
+ window.__portaSoltar29=(fonte)=>{
+  if(pendente31&&pendente31.fonte===fonte){ // soltou: entra ja
+   clearTimeout(pendente31.timer);pendente31=null;entrar31();return;}
+  if(soltarAntes31)soltarAntes31(fonte); // fim do arrasto pelo grip: fixa
+ };
+ for(let i=0;i<2;i++){
+  const ctrl=renderer.xr.getController(i);
+  ctrl.addEventListener("squeezestart",()=>{
+   if(!portaMR.visible||!window.__modoMR)return;
+   const m=new THREE.Matrix4().identity().extractRotation(ctrl.matrixWorld);
+   ray.ray.origin.setFromMatrixPosition(ctrl.matrixWorld);
+   ray.ray.direction.set(0,0,-1).applyMatrix4(m);
+   const hits=ray.intersectObjects(interativos.filter(visivel),false);
+   if(hits.length&&hits[0].object.userData.acao==="entrarMR"){
+    if(pendente31){clearTimeout(pendente31.timer);pendente31=null;}
+    arrastandoGrip31=true;
+    if(segurarAntes31)segurarAntes31(ctrl,hits[0].point);
+   }
+  });
+  ctrl.addEventListener("squeezeend",()=>{arrastandoGrip31=false;});
+ }
+},"entrar na hora v31");
+
+// ---------- 3) mao visivel de verdade: esqueleto + raio + pinca ----------
+const NOMES31=["wrist","thumb-metacarpal","thumb-phalanx-proximal",
+ "thumb-phalanx-distal","thumb-tip",
+ "index-finger-metacarpal","index-finger-phalanx-proximal",
+ "index-finger-phalanx-intermediate","index-finger-phalanx-distal","index-finger-tip",
+ "middle-finger-metacarpal","middle-finger-phalanx-proximal",
+ "middle-finger-phalanx-intermediate","middle-finger-phalanx-distal","middle-finger-tip",
+ "ring-finger-metacarpal","ring-finger-phalanx-proximal",
+ "ring-finger-phalanx-intermediate","ring-finger-phalanx-distal","ring-finger-tip",
+ "pinky-finger-metacarpal","pinky-finger-phalanx-proximal",
+ "pinky-finger-phalanx-intermediate","pinky-finger-phalanx-distal","pinky-finger-tip"];
+const OSSOS31=[["wrist","thumb-metacarpal"],["thumb-metacarpal","thumb-phalanx-proximal"],
+ ["thumb-phalanx-proximal","thumb-phalanx-distal"],["thumb-phalanx-distal","thumb-tip"],
+ ["wrist","index-finger-metacarpal"],["index-finger-metacarpal","index-finger-phalanx-proximal"],
+ ["index-finger-phalanx-proximal","index-finger-phalanx-intermediate"],
+ ["index-finger-phalanx-intermediate","index-finger-phalanx-distal"],
+ ["index-finger-phalanx-distal","index-finger-tip"],
+ ["wrist","middle-finger-metacarpal"],["middle-finger-metacarpal","middle-finger-phalanx-proximal"],
+ ["middle-finger-phalanx-proximal","middle-finger-phalanx-intermediate"],
+ ["middle-finger-phalanx-intermediate","middle-finger-phalanx-distal"],
+ ["middle-finger-phalanx-distal","middle-finger-tip"],
+ ["wrist","ring-finger-metacarpal"],["ring-finger-metacarpal","ring-finger-phalanx-proximal"],
+ ["ring-finger-phalanx-proximal","ring-finger-phalanx-intermediate"],
+ ["ring-finger-phalanx-intermediate","ring-finger-phalanx-distal"],
+ ["ring-finger-phalanx-distal","ring-finger-tip"],
+ ["wrist","pinky-finger-metacarpal"],["pinky-finger-metacarpal","pinky-finger-phalanx-proximal"],
+ ["pinky-finger-phalanx-proximal","pinky-finger-phalanx-intermediate"],
+ ["pinky-finger-phalanx-intermediate","pinky-finger-phalanx-distal"],
+ ["pinky-finger-phalanx-distal","pinky-finger-tip"],
+ ["index-finger-metacarpal","middle-finger-metacarpal"],
+ ["middle-finger-metacarpal","ring-finger-metacarpal"],
+ ["ring-finger-metacarpal","pinky-finger-metacarpal"]];
+const maos31=[];
+seguro(()=>{
+ for(let i=0;i<2;i++){
+  const posPontos=new Float32Array(NOMES31.length*3);
+  const geoPontos=new THREE.BufferGeometry();
+  geoPontos.setAttribute("position",new THREE.BufferAttribute(posPontos,3));
+  const pontos=new THREE.Points(geoPontos,new THREE.PointsMaterial({
+   color:0xffe9a8,size:.021,map:texLuz,transparent:true,opacity:.95,
+   depthTest:false,sizeAttenuation:true}));
+  pontos.frustumCulled=false;pontos.renderOrder=90;pontos.visible=false;scene.add(pontos);
+  const posOssos=new Float32Array(OSSOS31.length*6);
+  const geoOssos=new THREE.BufferGeometry();
+  geoOssos.setAttribute("position",new THREE.BufferAttribute(posOssos,3));
+  const ossos=new THREE.LineSegments(geoOssos,new THREE.LineBasicMaterial({
+   color:0xf3d27a,transparent:true,opacity:.9,depthTest:false}));
+  ossos.frustumCulled=false;ossos.renderOrder=89;ossos.visible=false;scene.add(ossos);
+  const posRaio=new Float32Array(6);
+  const geoRaio=new THREE.BufferGeometry();
+  geoRaio.setAttribute("position",new THREE.BufferAttribute(posRaio,3));
+  const raioMao=new THREE.Line(geoRaio,new THREE.LineBasicMaterial({
+   color:0xffe9a8,transparent:true,opacity:.85,depthTest:false}));
+  raioMao.frustumCulled=false;raioMao.renderOrder=88;raioMao.visible=false;scene.add(raioMao);
+  const bolinha=new THREE.Mesh(new THREE.SphereGeometry(.02,14,10),
+   new THREE.MeshBasicMaterial({color:0xffe9a8,transparent:true,opacity:.95,
+    depthTest:false}));
+  bolinha.renderOrder=91;bolinha.visible=false;scene.add(bolinha);
+  const mao=renderer.xr.getHand(i);
+  mao.addEventListener("connected",e=>{
+   if(e.data&&e.data.hand&&!maoVista31){maoVista31=true;
+    aviso("Mão reconhecida ✋ Aponte e faça pinça pra tocar nas coisas.");}
+  });
+  // pinca com o raio CERTO (ponta do indicador + direcao da mao):
+  // na porta/plaquinha entra na hora, sem depender do raio antigo.
+  let ultimaPinca31=0;
+  mao.addEventListener("pinchstart",()=>{
+   const agora=Date.now();if(agora-ultimaPinca31<350)return;ultimaPinca31=agora;
+   if(!portaMR.visible||!window.__modoMR)return;
+   const dedo=mao.joints&&mao.joints["index-finger-tip"];
+   const pulso=mao.joints&&mao.joints["wrist"];
+   if(!dedo||!dedo.visible)return;
+   dedo.getWorldPosition(tmp31);
+   const ctrl=renderer.xr.getController(i);
+   if(ctrl&&ctrl.visible){
+    const m=new THREE.Matrix4().identity().extractRotation(ctrl.matrixWorld);
+    tmp31b.set(0,0,-1).applyMatrix4(m);
+   }else if(pulso&&pulso.visible){
+    pulso.getWorldPosition(tmp31b);tmp31b.subVectors(tmp31,tmp31b);
+    if(tmp31b.lengthSq()<.0001)camera.getWorldDirection(tmp31b);
+   }else camera.getWorldDirection(tmp31b);
+   tmp31b.normalize();
+   ray.ray.origin.copy(tmp31);ray.ray.direction.copy(tmp31b);
+   const hits=ray.intersectObjects(interativos.filter(visivel),false);
+   if(hits.length&&hits[0].object.userData.acao==="entrarMR")entrar31();
+  });
+  maos31.push({mao:mao,pontos:pontos,ossos:ossos,raio:raioMao,bolinha:bolinha,
+   posPontos:posPontos,posOssos:posOssos,posRaio:posRaio,ativa:false});
+ }
+},"esqueleto mao v31");
+
+// aviso na tela se o Quest nao liberar a mao (em portugues, como ligar)
+let placaMao31=null;
+seguro(()=>{
+ const cv=document.createElement("canvas");cv.width=1024;cv.height=430;
+ const g=cv.getContext("2d");
+ g.fillStyle="rgba(10,10,16,.88)";
+ g.beginPath();if(g.roundRect)g.roundRect(6,6,1012,418,36);else g.rect(6,6,1012,418);g.fill();
+ g.strokeStyle="rgba(212,175,55,.8)";g.lineWidth=4;g.stroke();
+ g.textAlign="center";g.fillStyle="#f3d27a";
+ g.font="bold 52px system-ui,sans-serif";
+ g.fillText("✋ Cadê a mão?",512,84);
+ g.fillStyle="#f0ead8";g.font="40px system-ui,sans-serif";
+ g.fillText("Levante as mãos na frente do óculos.",512,152);
+ g.fillText("Se não aparecer, ligue no Quest:",512,212);
+ g.fillStyle="#ffe9a8";g.font="bold 40px system-ui,sans-serif";
+ g.fillText("Configurações → Movimento →",512,276);
+ g.fillText("Rastreamento de mãos e corpo → Mãos",512,332);
+ g.fillStyle="#f0ead8";g.font="36px system-ui,sans-serif";
+ g.fillText("Depois largue os controles. O controle também funciona 🎮",512,392);
+ const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+ placaMao31=new THREE.Mesh(new THREE.PlaneGeometry(1.35,.57),
+  new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false}));
+ placaMao31.position.set(0,-.5,-1.7);placaMao31.renderOrder=95;
+ placaMao31.visible=false;camera.add(placaMao31);
+},"placa aviso mao v31");
+
+// ---------- 4) espaco grande escaneado: anda livre pela sala ----------
+function espacoGrande31(){
+ const info=window.__xrInfo||{};
+ const lados=[info.largura||0,info.profundidade||0];
+ return Math.max(lados[0],lados[1])>=4&&Math.min(lados[0],lados[1])>=2.5;
+}
+function centrarEspacoGrande31(){
+ if(!espacoGrande31())return false;
+ const bounds=(window.__xrInfo||{}).bounds;
+ if(!bounds||bounds.length<3)return false;
+ // centro da area mapeada, ja no mundo da sala (mesma conta do contorno)
+ const centro=new THREE.Vector3();
+ bounds.forEach(p=>{
+  tmp31.set(p.x,0,p.z).applyAxisAngle(new THREE.Vector3(0,1,0),rig.rotation.y);
+  centro.x+=tmp31.x+rig.position.x;centro.z+=tmp31.z+rig.position.z;});
+ centro.x/=bounds.length;centro.z/=bounds.length;
+ const dx=0-centro.x,dz=1.1-centro.z; // meio da sala, entre album e entrada
+ if(Math.hypot(dx,dz)<.15)return true; // ja esta centrado
+ camera.getWorldPosition(cam31);
+ // so desloca o que mantiver a pessoa dentro da sala e fora do album
+ const fatores=[1,.75,.5,.25];
+ for(const f of fatores){
+  const hx=cam31.x+dx*f,hz=cam31.z+dz*f;
+  if(Math.abs(hx)<=5.6&&hz>=-4.4&&hz<=5.0&&Math.hypot(hx,hz-.4)>=1.25){
+   rig.position.x+=dx*f;rig.position.z+=dz*f;return true;}
+ }
+ return false;
+}
+
+renderer.xr.addEventListener("sessionstart",()=>{
+ inicioSessao31=performance.now();maoVista31=false;avisoMao31=false;
+ centrado31=false;entrou31=false;portaVisivel31=false;eraMR31=false;
+});
+renderer.xr.addEventListener("sessionend",()=>{
+ if(placaMao31)placaMao31.visible=false;
+ maos31.forEach(m=>{m.pontos.visible=false;m.ossos.visible=false;
+  m.raio.visible=false;m.bolinha.visible=false;m.ativa=false;});
+});
+
+const atualizarAntes31=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes31)seguro(()=>atualizarAntes31(t,dt),"atualizar v30");
+ try{
+  const apresentando=renderer.xr.isPresenting;
+  const naPorta=!!(portaMR.visible&&window.__modoMR);
+  if(naPorta&&!portaVisivel31)entrou31=false; // porta nova: pode entrar
+  portaVisivel31=naPorta;
+  camera.getWorldPosition(cam31);
+
+  // entrar andando com folga ou encostando mao/controle na porta
+  if(naPorta&&apresentando&&!arrastandoGrip31){
+   const dist=Math.hypot(cam31.x-portaMR.position.x,cam31.z-portaMR.position.z);
+   if(dist<1.05)entrar31();
+   else{
+    const fontes=[];
+    for(let i=0;i<2;i++){
+     const ctrl=renderer.xr.getController(i);
+     if(ctrl&&ctrl.visible)fontes.push(ctrl);
+     const mao=renderer.xr.getHand(i);
+     const dedo=mao&&mao.joints&&mao.joints["index-finger-tip"];
+     if(dedo&&dedo.visible)fontes.push(dedo);
+    }
+    for(const fonte of fontes){
+     fonte.getWorldPosition(tmp31);
+     const local=portaMR.worldToLocal(tmp31.clone());
+     if(Math.abs(local.x)<1.2&&local.y>-.1&&local.y<3.2&&Math.abs(local.z)<.3){
+      entrar31();break;}
+    }
+   }
+  }
+  // plaquinha Entrar pulsa de leve, sempre legivel na frente da porta
+  const placa=portaMR.userData.placaEntrar31;
+  if(placa&&naPorta){const s=1+.04*Math.sin(t*3);placa.scale.set(s,s,1);}
+
+  // desenha as maos (esqueleto, ossos, raio e bolinha da pinca)
+  let algumaMao=false;
+  maos31.forEach((m,i)=>{
+   const juntas=m.mao.joints||{};
+   const posicoes={};let visiveis=0;
+   NOMES31.forEach((nome,idx)=>{
+    const j=juntas[nome];
+    if(apresentando&&j&&j.visible){
+     j.getWorldPosition(tmp31);posicoes[nome]=tmp31.clone();visiveis++;
+     m.posPontos[idx*3]=tmp31.x;m.posPontos[idx*3+1]=tmp31.y;m.posPontos[idx*3+2]=tmp31.z;
+    }else{m.posPontos[idx*3]=999;m.posPontos[idx*3+1]=999;m.posPontos[idx*3+2]=999;}
+   });
+   m.ativa=visiveis>=10;
+   if(m.ativa){algumaMao=true;maoVista31=true;}
+   m.pontos.visible=m.ativa;m.ossos.visible=m.ativa;
+   m.raio.visible=m.ativa;m.bolinha.visible=m.ativa;
+   if(!m.ativa)return;
+   m.pontos.geometry.attributes.position.needsUpdate=true;
+   OSSOS31.forEach((osso,idx)=>{
+    const a=posicoes[osso[0]],b=posicoes[osso[1]];
+    const base=idx*6;
+    if(a&&b){m.posOssos[base]=a.x;m.posOssos[base+1]=a.y;m.posOssos[base+2]=a.z;
+     m.posOssos[base+3]=b.x;m.posOssos[base+4]=b.y;m.posOssos[base+5]=b.z;}
+    else for(let k=0;k<6;k++)m.posOssos[base+k]=999;
+   });
+   m.ossos.geometry.attributes.position.needsUpdate=true;
+   const dedo=posicoes["index-finger-tip"],polegar=posicoes["thumb-tip"],
+         pulso=posicoes["wrist"];
+   if(dedo){
+    const ctrl=renderer.xr.getController(i);
+    if(ctrl&&ctrl.visible){
+     const mm=new THREE.Matrix4().identity().extractRotation(ctrl.matrixWorld);
+     tmp31b.set(0,0,-1).applyMatrix4(mm);
+    }else if(pulso){tmp31b.subVectors(dedo,pulso);
+     if(tmp31b.lengthSq()<.0001)camera.getWorldDirection(tmp31b);}
+    else camera.getWorldDirection(tmp31b);
+    tmp31b.normalize();
+    m.posRaio[0]=dedo.x;m.posRaio[1]=dedo.y;m.posRaio[2]=dedo.z;
+    m.posRaio[3]=dedo.x+tmp31b.x*4;m.posRaio[4]=dedo.y+tmp31b.y*4;
+    m.posRaio[5]=dedo.z+tmp31b.z*4;
+    m.raio.geometry.attributes.position.needsUpdate=true;
+   }
+   if(dedo&&polegar){
+    m.bolinha.position.copy(dedo).add(polegar).multiplyScalar(.5);
+    const pinca=dedo.distanceTo(polegar)<.032;
+    const s=pinca?1.7:1;m.bolinha.scale.set(s,s,s);
+    m.bolinha.material.color.set(pinca?0x7affa8:0xffe9a8);
+   }
+  });
+  // sem mao liberada: aviso claro na tela, em portugues, como ligar
+  if(placaMao31){
+   const agora=performance.now();
+   const mostrar=apresentando&&!maoVista31&&inicioSessao31&&
+    agora-inicioSessao31>5000&&agora-inicioSessao31<20000;
+   placaMao31.visible=!!mostrar;
+   if(mostrar&&!avisoMao31){avisoMao31=true;
+    aviso("✋ Mão não liberada ainda: Configurações → Movimento → Rastreamento de mãos e corpo → Mãos. O controle funciona igual 🎮");
+    status("✋ Pra mão virar controle no Quest: Configurações → Movimento → Rastreamento de mãos e corpo → ligue Mãos, depois largue os controles e levante as mãos na frente do óculos.");
+   }
+  }
+  // espaco grande: centraliza a area mapeada na sala (uma vez por
+  // sessao e de novo ao entrar pela porta, que recoloca o rig)
+  if(apresentando&&inicioSessao31&&performance.now()-inicioSessao31>800){
+   if(eraMR31&&!window.__modoMR)centrado31=false; // entrou: recentra
+   if(!centrado31&&espacoGrande31()){
+    if(centrarEspacoGrande31()){
+     centrado31=true;
+     const info=window.__xrInfo||{};
+     aviso("🚶 Espaço grande reconhecido ("+(info.largura||0).toFixed(1)+" × "+
+      (info.profundidade||0).toFixed(1)+" m): ande livre pela sala ✨");
+    }
+   }
+  }
+  eraMR31=!!window.__modoMR;
+ }catch(e){if(window.console)console.warn("[galeria] v31",e);}
+};
+})();
+
 
 window.__galeriaCompleto=true;
 </script>
