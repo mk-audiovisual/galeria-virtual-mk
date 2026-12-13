@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v29</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v30</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -7115,6 +7115,210 @@ if(modo29==="controle"){
  });
  status("📱 Modo controle: mude aqui que vai direto pro Quest (salva sozinho).");
 }
+})();
+
+// ============ v30: porta sempre alcancavel ============
+// Problema do teste dele: mapeou a casa, o espaco mapeado ficou pequeno e
+// a porta sempre ficava distante, sem conseguir chegar perto nem deixar
+// ela na frente. Causas: a porta nascia a 2,3 m (fora de espaco pequeno)
+// e so era posicionada uma vez — a calibracao do espaco rastreado move o
+// rig logo depois e a porta (fixa na cena) ficava pra tras. Agora:
+// 1) a porta nasce SEMPRE na frente da pessoa, a 1,45–1,8 m pelo olhar
+//    (mais perto ainda se o espaco mapeado for pequeno), e continua se
+//    ancorando na frente no primeiro ~1 s, ate a calibracao assentar;
+// 2) se a pessoa andar pra longe dela (>2,6 m), a porta desliza suave de
+//    volta pra frente dela — sem brigar com quem anda em direcao a ela
+//    (entrar andando a <0,72 m ou tocando continua igual);
+// 3) plaquinha 🚪 dentro do Quest e botao no controle do celular:
+//    "Trazer a porta pra mim" (o do celular manda pelo codigo do evento,
+//    via Supabase, e o Quest obedece em segundos);
+// 4) arrastar segurando (v29) continua: porta fixada na mao fica onde a
+//    pessoa deixou enquanto ela estiver por perto.
+(function(){
+const $30=id=>document.getElementById(id);
+const cam30=new THREE.Vector3(),dir30=new THREE.Vector3();
+let estavaVisivel30=false,nasceuEm30=0,arrastando30=false;
+let alvo30=null; // {x,z} destino do deslize suave
+const ancoraCam30=new THREE.Vector3(); // onde a pessoa estava quando a porta parou
+let ultimoComando30=null; // {id,pedidoEm} ultimo "trazer a porta" visto/enviado
+
+function distanciaPorta30(){
+ // espaco mapeado pequeno = porta mais perto ainda
+ const info=window.__xrInfo||{};
+ const lados=[info.largura,info.profundidade].filter(v=>v>0);
+ const menor=lados.length?Math.min.apply(null,lados):0;
+ if(menor&&menor<2.2)return 1.45;
+ if(menor&&menor<3)return 1.6;
+ return 1.8;
+}
+function pontoNaFrente30(){
+ camera.getWorldPosition(cam30);
+ camera.getWorldDirection(dir30);dir30.y=0;
+ if(dir30.lengthSq()<.001){ // olhando pra cima/baixo: usa a frente do rig
+  dir30.set(0,0,-1).applyQuaternion(rig.quaternion);dir30.y=0;}
+ if(dir30.lengthSq()<.001)dir30.set(0,0,-1);
+ dir30.normalize();
+ const d=distanciaPorta30();
+ return{x:cam30.x+dir30.x*d,z:cam30.z+dir30.z*d};
+}
+function encararPessoa30(){
+ camera.getWorldPosition(cam30);
+ portaMR.rotation.y=Math.atan2(cam30.x-portaMR.position.x,
+                               cam30.z-portaMR.position.z);
+}
+function trazerPorta30(suave){
+ if(!portaMR.visible||!window.__modoMR)return false;
+ const p=pontoNaFrente30();
+ camera.getWorldPosition(ancoraCam30);
+ if(suave){alvo30=p;}
+ else{alvo30=null;portaMR.position.x=p.x;portaMR.position.z=p.z;encararPessoa30();}
+ return true;
+}
+window.__trazerPorta30=trazerPorta30;
+
+// arrastar segurando continua (v29): enquanto arrasta, nada puxa a porta;
+// ao soltar, o ponto onde a pessoa esta vira a ancora nova
+seguro(()=>{
+ const segurarAntes30=window.__portaSegurar29,soltarAntes30=window.__portaSoltar29;
+ if(segurarAntes30)window.__portaSegurar29=(fonte,ponto)=>{
+  arrastando30=true;alvo30=null;segurarAntes30(fonte,ponto);};
+ if(soltarAntes30)window.__portaSoltar29=(fonte)=>{
+  arrastando30=false;camera.getWorldPosition(ancoraCam30);
+  soltarAntes30(fonte);};
+},"arrastar porta v30");
+
+// plaquinha 🚪 dentro do Quest (canto de baixo, oposto ao presente 🎁):
+// aparece so na fase da porta em realidade mista
+const plaquinha30=new THREE.Group();
+seguro(()=>{
+ const fundo=new THREE.Mesh(new THREE.CircleGeometry(.13,28),
+  new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.42}));
+ const txt=textoSprite("🚪","#ffffff",.2);txt.position.z=.012;
+ plaquinha30.add(fundo,txt);
+ plaquinha30.position.set(.72,-.62,-1.6);
+ plaquinha30.visible=false;
+ camera.add(plaquinha30);
+ fundo.userData.acao="trazerPorta30";interativos.push(fundo);
+ const agirAntes30=window.__agirV9;
+ window.__agirV9=(a,obj,ponto)=>{
+  if(a==="trazerPorta30"){
+   if(trazerPorta30(true))aviso("🚪 Porta vindo pra sua frente ✨");
+   return;}
+  if(agirAntes30)agirAntes30(a,obj,ponto);
+ };
+},"plaquinha porta v30");
+
+// botao no controle do celular: manda o pedido pelo codigo do evento
+// (experiencias.porta30, sem coluna nova) e o Quest obedece em segundos
+async function pedirPortaCelular30(){
+ if(portaMR.visible&&window.__modoMR)trazerPorta30(true); // mesmo aparelho
+ const cod=codigoAtual();
+ if(!cod){aviso("🚪 Abra o código do evento pra mandar o pedido pro Quest.");return;}
+ const comando={id:"p"+Date.now()+"-"+Math.random().toString(36).slice(2,7),
+  pedidoEm:Date.now()};
+ ultimoComando30=comando;
+ try{
+  const r=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+   encodeURIComponent(cod)+"&select=experiencias",{headers:SB_H});
+  if(!r.ok)throw new Error("ler "+r.status);
+  const rows=await r.json();
+  if(!rows.length){aviso("🚪 Salve o evento na nuvem primeiro ☁️ Aí o Quest recebe o pedido.");return;}
+  const exp=Object.assign({},rows[0].experiencias||{},{porta30:comando});
+  const r2=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+   encodeURIComponent(cod),{method:"PATCH",
+   headers:{...SB_H,"Content-Type":"application/json","Prefer":"return=minimal"},
+   body:JSON.stringify({experiencias:exp})});
+  if(!r2.ok)throw new Error("gravar "+r2.status);
+  aviso("🚪 Pedido enviado: a porta vai pra frente da pessoa no Quest ✨");
+ }catch(e){aviso("🚪 Não consegui enviar agora. Confira a internet e tente de novo.");}
+}
+seguro(()=>{
+ const painel=$30("painel");if(!painel)return;
+ const btn=document.createElement("button");
+ btn.id="btnTrazerPorta30";btn.className="destaque";
+ btn.textContent="🚪 Trazer a porta pra mim";
+ btn.style.cssText="width:100%;margin:4px 0 8px";
+ btn.onclick=pedirPortaCelular30;
+ const explica=$30("explicaPorta23");
+ if(explica)explica.after(btn);else painel.prepend(btn);
+},"botao porta celular v30");
+
+// salvar o evento nao apaga o ultimo pedido da porta
+seguro(()=>{
+ const dadosAntes30=window.__v9Dados;
+ if(dadosAntes30)window.__v9Dados=()=>{
+  const d=dadosAntes30();
+  if(ultimoComando30)
+   d.experiencias=Object.assign({},d.experiencias,{porta30:ultimoComando30});
+  return d;};
+},"preservar pedido porta v30");
+
+// Quest confere o pedido do celular (so age apresentando, na fase da porta)
+setInterval(async()=>{
+ const cod=codigoAtual();if(!cod)return;
+ try{
+  const r=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+   encodeURIComponent(cod)+"&select=experiencias",{headers:SB_H});
+  if(!r.ok)return;
+  const rows=await r.json();if(!rows.length)return;
+  const comando=rows[0].experiencias&&rows[0].experiencias.porta30;
+  if(!comando||!comando.id)return;
+  if(ultimoComando30&&ultimoComando30.id===comando.id)return;
+  ultimoComando30=comando;
+  const idade=Date.now()-(comando.pedidoEm||0);
+  if(idade>120000||idade<-300000)return; // pedido velho nao mexe na porta
+  if(renderer.xr.isPresenting&&trazerPorta30(true))
+   aviso("🚪 Porta trazida pra sua frente pelo controle ✨");
+ }catch(e){}
+},2500);
+
+// nascimento na frente + acompanhamento, por cima da v29
+renderer.xr.addEventListener("sessionstart",()=>{
+ estavaVisivel30=false;alvo30=null; // reancora com a pose real da cabeca
+});
+renderer.xr.addEventListener("sessionend",()=>{
+ estavaVisivel30=false;alvo30=null;plaquinha30.visible=false;
+});
+const atualizarAntes30=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes30)seguro(()=>atualizarAntes30(t,dt),"atualizar v29");
+ try{
+  const naPorta=!!(portaMR.visible&&window.__modoMR);
+  plaquinha30.visible=naPorta&&renderer.xr.isPresenting;
+  if(!naPorta){estavaVisivel30=false;alvo30=null;return;}
+  if(!estavaVisivel30){
+   // nasceu: direto na frente, perto e alcancavel (nada de 2,3 m)
+   estavaVisivel30=true;nasceuEm30=performance.now();
+   trazerPorta30(false);
+   return;
+  }
+  if(renderer.xr.isPresenting&&performance.now()-nasceuEm30<1100){
+   // primeiro ~1 s: continua na frente ate a calibracao do espaco
+   // mapeado assentar (era aqui que a porta ficava pra tras/distante)
+   if(!arrastando30)trazerPorta30(false);
+   return;
+  }
+  if(arrastando30)return; // na mao da pessoa: quem manda e ela
+  camera.getWorldPosition(cam30);
+  if(alvo30){
+   const k=Math.min(1,dt*2.4);
+   portaMR.position.x+=(alvo30.x-portaMR.position.x)*k;
+   portaMR.position.z+=(alvo30.z-portaMR.position.z)*k;
+   encararPessoa30();
+   if(Math.hypot(alvo30.x-portaMR.position.x,
+                 alvo30.z-portaMR.position.z)<.05){
+    alvo30=null;ancoraCam30.copy(cam30);}
+   return;
+  }
+  const dist=Math.hypot(cam30.x-portaMR.position.x,
+                        cam30.z-portaMR.position.z);
+  const andou=Math.hypot(cam30.x-ancoraCam30.x,cam30.z-ancoraCam30.z);
+  // andou pra longe: a porta acompanha, deslizando suave pra frente.
+  // (andar EM DIRECAO a ela so diminui a distancia: entrar andando a
+  // <0,72 m ou tocando continua igual, sem a porta fugir)
+  if(dist>2.6&&andou>.9)trazerPorta30(true);
+ }catch(e){if(window.console)console.warn("[galeria] porta alcancavel v30",e);}
+};
 })();
 
 window.__galeriaCompleto=true;
