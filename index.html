@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v49</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v50</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -8995,7 +8995,7 @@ function desenharDiag35(titulo,linha2,linha3,ok){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v49",512,338);
+ g.fillText("Galeria Virtual MK · v50",512,338);
  diagTex35.needsUpdate=true;
 }
 function atualizarDiag35(fontes,maos){
@@ -10303,7 +10303,7 @@ function atualizarDiag43(){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v49",512,338);
+ g.fillText("Galeria Virtual MK · v50",512,338);
  diagTex43.needsUpdate=true;
  status(titulo+" — "+linha2);
 }
@@ -11461,6 +11461,139 @@ seguro(()=>{
   timer49=setTimeout(()=>{const c=codigoAtual();
    if(c&&codigoAbertoNestaSessao===c)salvarTudo49("configuração");},1800);});
 },"salvar tudo v49");
+})();
+
+
+// ============ v50: tela azul ao entrar + porta sem nome ============
+// Erro grave dele na v49: entra na porta (realidade mista) e so tela
+// azul sem nada, fadinha voando dentro e mais nada. Causa: nada garantia
+// a sala depois da travessia — quem atravessa virado pra porta cai de
+// frente pra parede azul lisa da entrada (album/quadros atras), e se a
+// sala ficasse escondida/fora do alcance sobrava so o fundo azul da v48
+// com a guia (que vive fora do grupo da sala) voando. Correcao:
+// 1) ao entrar (clique, pinca ou atravessando andando), a sala inteira
+//    aparece na hora e continua visivel (vigia todo quadro);
+// 2) a cabeca e reancorada DENTRO da sala, de frente pro album, igual a
+//    calibracao inicial — nunca de frente pra parede azul lisa;
+// 3) nome/letreiro e placa "Entrar" da porta: fora (so a porta dourada).
+(function(){
+const cam50=new THREE.Vector3(),dir50=new THREE.Vector3(),rel50=new THREE.Vector3();
+let estavaFora50=false,entrouEm50=0,ancorou50=false;
+
+function portaSemNome50(){
+ if(!portaMR)return;
+ portaMR.traverse(o=>{
+  // placa "Entrar"/"Sair" (v31/v34): grupo colado na frente da porta
+  if(o.isGroup&&o!==portaMR&&Math.abs(o.position.y-1.02)<.08&&
+     o.position.z>.3){o.visible=false;return;}
+  // letreiros de texto da porta (nome em cima, textos de baixo)
+  if(o.isMesh&&o.parent===portaMR&&o.geometry&&
+     o.geometry.type==="PlaneGeometry"){
+   const par=o.geometry.parameters||{};
+   if(par.width&&Math.abs((par.height||0)/par.width-192/1024)<.01)
+    o.visible=false; // letreiro direto da porta; plaquinha de cenario fica
+  }
+ });
+ if(portaMR.userData.placaEntrar31)portaMR.userData.placaEntrar31.visible=false;
+}
+
+function salaInteira50(){
+ // sala sempre em tamanho real, na posicao nativa, visivel
+ sala.scale.set(1,1,1);sala.rotation.y=0;sala.position.set(0,0,0);
+ if(!naPraia){sala.visible=true;praia.visible=false;}
+ // nucleo da sala nunca escondido: chao, teto, paredes, album, quadros
+ sala.children.forEach(o=>{
+  if(o===albumGrp||o===lustre||o===tapete||o===tituloSala||
+     o===quadroCasal||quadrosFoto.indexOf(o)>=0||
+     quadrosVideo.indexOf(o)>=0){o.visible=true;return;}
+  if(o.isMesh&&o.geometry){
+   const par=o.geometry.parameters||{};
+   if((par.width>=12&&par.height>=10)|| // chao/teto
+      (par.width>=12&&par.depth<=.3)||  // parede fundo/frente
+      (par.depth>=10&&par.width<=.3))   // parede lateral
+    o.visible=true;
+  }
+ });
+ albumGrp.visible=true;livro.visible=true;tapete.visible=true;
+ tituloSala.visible=true;
+ if(!window.__modoMR){
+  scene.background=new THREE.Color(0x0a1538);
+  renderer.setClearColor(0x0a1538,1);
+  if(scene.fog){scene.fog.color.set(0x12204e);
+   scene.fog.near=11;scene.fog.far=26;}
+ }
+ portaMR.visible=false; // dentro, a porta some (v47/v48)
+}
+
+function ancorarDentro50(){
+ // cabeca dentro da sala, de frente pro album (mesma conta da
+ // calibracao inicial): gira o rig pelo delta e poe a cabeca no
+ // ponto de entrada (0, 3,6), altura real dos olhos, chao no chao
+ camera.getWorldPosition(cam50);
+ camera.getWorldDirection(dir50);dir50.y=0;
+ if(dir50.lengthSq()<.001)dir50.set(0,0,-1);dir50.normalize();
+ const yawCabeca=Math.atan2(-dir50.x,-dir50.z); // 0 = olhando pro album
+ const delta=-yawCabeca;
+ rel50.copy(cam50).sub(rig.position);rel50.y=0;
+ rel50.applyAxisAngle(new THREE.Vector3(0,1,0),delta);
+ rig.rotation.y+=delta;
+ rig.position.x=0-rel50.x;rig.position.z=3.6-rel50.z;
+ rig.position.y=(window.__xrInfo&&window.__xrInfo.tipo==="local")?1.6:0;
+ rig.updateMatrixWorld(true);
+}
+
+function entrou50(){
+ salaInteira50();
+ ancorarDentro50();
+ ancorou50=true;entrouEm50=performance.now();
+ // transicao antiga pode ter deixado fundo/clear no meio do caminho
+ setTimeout(()=>{if(renderer.xr.isPresenting&&!window.__modoMR)
+  salaInteira50();},950);
+}
+
+// clique/pinca na porta: entra e ja cai dentro, de frente pro album
+seguro(()=>{
+ const entrarAntes50=window.__entrarPelaPortaMR;
+ window.__entrarPelaPortaMR=()=>{
+  const estavaFora=!!window.__modoMR;
+  if(entrarAntes50)entrarAntes50();
+  if(estavaFora&&renderer.xr.isPresenting)entrou50();
+ };
+},"entrar sala inteira v50");
+
+seguro(portaSemNome50,"porta sem nome v50");
+renderer.xr.addEventListener("sessionstart",()=>{
+ estavaFora50=!!window.__modoMR;ancorou50=false;entrouEm50=0;
+ portaSemNome50();
+});
+renderer.xr.addEventListener("sessionend",()=>{
+ estavaFora50=false;ancorou50=false;
+});
+
+const atualizarAntes50=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes50)seguro(()=>atualizarAntes50(t,dt),"atualizar v49");
+ try{
+  portaSemNome50(); // nome/"Entrar" nao voltam
+  if(!renderer.xr.isPresenting)return;
+  const estado=window.__fluxo34Geo?window.__fluxo34Geo.estado():"sala";
+  const fora=!!window.__modoMR||estado==="mr";
+  if(fora){estavaFora50=true;ancorou50=false;return;}
+  // atravessou andando (estado mr -> entrando/sala) ou o modo virou:
+  // sala inteira na frente, cabeca reancorada pro album, uma vez
+  if(estavaFora50&&!ancorou50){estavaFora50=false;entrou50();return;}
+  // vigia: dentro da sala ela nunca some nem vira tela azul vazia
+  if(!naPraia&&!sala.visible)salaInteira50();
+  // cabeca fora da sala (rig deslocado): traz de volta pra dentro
+  if(ancorou50&&performance.now()-entrouEm50>1200){
+   camera.getWorldPosition(cam50);
+   if(Math.abs(cam50.x)>6.2||cam50.z<-4.9||cam50.z>5.5||
+      cam50.y<.3||cam50.y>3.2){
+    salaInteira50();ancorarDentro50();entrouEm50=performance.now();
+   }
+  }
+ }catch(e){if(window.console)console.warn("[galeria] v50",e);}
+};
 })();
 
 window.__galeriaCompleto=true;
