@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v57</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v58</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -15692,6 +15692,483 @@ window.__atualizarV5=(t,dt)=>{
 };
 window.__galeria57={rig:()=>rig57?{x:rig57.x,y:rig57.y,z:rig57.z,yaw:rig57.yaw}:null,
  colisao:deslocamentoColisao57,seguindo:()=>agora57()<seguindo57Ate};
+})();
+
+
+// ============ v58: projetos separados + holograma na porta ============
+// Pedido dele: a configuracao atual (fotos da familia) salva no projeto
+// "Minha Familia"; a da Biblica da Fe salva no projeto dela (o que ja
+// tinha antes, codigo biblica-church-fim-de-ano) — sem misturar. Na
+// porta do holograma aparecia so um videozinho: tem que aparecer o
+// HOLOGRAMA (pessoa em tamanho real, recortada, na porta). Acrescentado:
+// buscar um video dele ja no sistema (quadros/imersivo/convite/holograma
+// de qualquer projeto salvo) e usar como holograma na porta; e um video
+// de exemplo gerado na hora, com previa/teste no administrador, pra ele
+// ver como funciona mesmo sem video pronto.
+(function(){
+const $58=id=>document.getElementById(id);
+const modo58=new URLSearchParams(location.search).get("modo");
+const PROJETOS58=[
+ {nome:"Minha Família",codigo:"minha-familia",icone:"👨‍👩‍👧"},
+ {nome:"Bíblica da Fé",codigo:"biblica-church-fim-de-ano",icone:"⛪"}];
+let sujo58=false,trocando58=false,projetosNuvem58=null;
+function nomeProjeto58(cod){
+ const p=PROJETOS58.find(x=>x.codigo===cod);
+ if(p)return p.icone+" "+p.nome;
+ const n=projetosNuvem58&&projetosNuvem58.find(x=>x.codigo===cod);
+ return n?("📁 "+(n.titulo||cod)):(cod?("📁 "+cod):"nenhum projeto aberto");
+}
+function slug58(nome){
+ return String(nome||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+  .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
+}
+// alteracao na tela marca "sujo": trocar de projeto nunca salva por
+// cima do outro sem ele escolher (era assim que misturava)
+seguro(()=>{
+ const painel=$58("painel");if(!painel)return;
+ painel.addEventListener("input",e=>{
+  if(e.target.closest&&e.target.closest("#projetos58,#holoSistema58"))return;
+  if(e.target.id==="inCodigo")return;
+  sujo58=true;},true);
+ painel.addEventListener("change",e=>{
+  if(e.target.closest&&e.target.closest("#projetos58,#holoSistema58"))return;
+  if(e.target.id==="inCodigo")return;
+  sujo58=true;},true);
+},"sujo v58");
+
+async function buscarProjetos58(){
+ try{
+  const r=await fetch(SB_URL+"/rest/v1/galeria_eventos?select=codigo,titulo,atualizado_em,videos,video_imersivo,holograma,experiencias&order=atualizado_em.desc&limit=40",
+   {headers:SB_H});
+  if(!r.ok)throw new Error(r.status);
+  projetosNuvem58=await r.json();
+ }catch(e){projetosNuvem58=projetosNuvem58||[];}
+ return projetosNuvem58;
+}
+function atualizarAtual58(){
+ const el=$58("projetoAtual58");if(!el)return;
+ const cod=codigoAtual();
+ el.textContent="📌 Projeto aberto agora: "+nomeProjeto58(cod)+
+  (cod?("  (código: "+cod+")"):"")+
+  (sujo58?" — tem alteração ainda não salva neste projeto.":"");
+ document.querySelectorAll("#projetos58 [data-abrir58]").forEach(b=>{
+  const ativo=b.dataset.abrir58===cod;
+  b.disabled=ativo||trocando58;
+  b.textContent=ativo?"✅ Aberto agora":b.dataset.rotulo58;});
+}
+async function abrirProjeto58(cod,nome){
+ if(trocando58||!cod)return;
+ if(codigoAtual()===cod&&codigoAbertoNestaSessao===cod){
+  status("📌 Você já está no projeto "+nomeProjeto58(cod)+".");return;}
+ // alteracao nao salva: ELE escolhe — nunca salva por cima do outro
+ if(sujo58&&codigoAtual()&&codigoAtual()!==cod){
+  const caixa=$58("trocaProjeto58");
+  if(caixa){
+   caixa.style.display="block";
+   caixa.innerHTML="";
+   const txt=document.createElement("div");
+   txt.style.cssText="color:#ffe9a8;font-size:14px;line-height:1.5";
+   txt.textContent="⚠️ Tem alteração não salva no projeto "+
+    nomeProjeto58(codigoAtual())+". Antes de abrir "+
+    nomeProjeto58(cod)+", o que fazer com ela?";
+   caixa.appendChild(txt);
+   const mk=(rotulo,acao)=>{
+    const b=document.createElement("button");b.type="button";
+    b.textContent=rotulo;b.style.cssText="width:100%;margin:4px 0;padding:12px";
+    b.onclick=async()=>{caixa.style.display="none";await acao();};
+    caixa.appendChild(b);};
+   mk("💾 Salvar no projeto atual e abrir o outro",async()=>{
+    const ok=await salvarNuvem();sujo58=!ok;
+    if(ok)await abrirProjeto58(cod,nome);
+    else status("⚠️ Não salvou — não troquei de projeto pra não misturar.");});
+   mk("📂 Abrir o outro SEM salvar (descarta a alteração da tela)",
+    async()=>{sujo58=false;await abrirProjeto58(cod,nome);});
+   mk("↩️ Cancelar, ficar neste projeto",async()=>{});
+   caixa.scrollIntoView({behavior:"smooth",block:"center"});
+   return;
+  }
+ }
+ trocando58=true;atualizarAtual58();
+ try{
+  status("📂 Abrindo o projeto "+nomeProjeto58(cod)+"…");
+  $58("inCodigo").value=cod;
+  await abrirCodigo(false);
+  sujo58=false;
+  try{history.replaceState(null,"",location.pathname+
+   "?evento="+encodeURIComponent(cod)+
+   (modo58?("&modo="+encodeURIComponent(modo58)):""));}catch(e){}
+  status("📂 Projeto aberto: "+nomeProjeto58(cod)+
+   ". Tudo que salvar agora vai só pra ele, sem misturar com o outro. ✨");
+  aviso("📂 "+nomeProjeto58(cod)+" aberto");
+  renderVideosSistema58();
+ }finally{trocando58=false;atualizarAtual58();}
+}
+// salva a TELA ATUAL num projeto nomeado, exato (sem mesclar com o que
+// ja tinha la e sem tocar no projeto de onde a tela veio)
+async function salvarTelaComo58(cod,nome){
+ if(trocando58)return;
+ trocando58=true;atualizarAtual58();
+ try{
+  status("💾 Salvando a configuração da tela no projeto "+
+   nomeProjeto58(cod)+"… não feche.");
+  const tituloEl=$58("inTitulo"),festaEl=$58("inNomeFesta");
+  // nome da igreja nao vai junto pra familia (e vice-versa)
+  if(cod==="minha-familia"){
+   if(tituloEl&&/bíblica|biblica/i.test(tituloEl.value))tituloEl.value="Minha Família";
+   if(festaEl&&/bíblica|biblica/i.test(festaEl.value))festaEl.value="Minha Família";
+   const tipo=$58("inTipoEvento");
+   if(tipo&&tipo.value==="igreja")tipo.value="adulto";
+   const expI=$58("exp_igreja");if(expI)expI.checked=false;
+  }
+  if(cod==="biblica-church-fim-de-ano"){
+   if(tituloEl&&!/bíblica|biblica/i.test(tituloEl.value)&&
+      /família|familia/i.test(tituloEl.value))tituloEl.value="Bíblica Church";
+  }
+  if(tituloEl&&!tituloEl.value.trim())tituloEl.value=nome;
+  window.__exato55={codigo:cod,fotos:true,videos:true,fotoCasal:true,
+   musica:true,holograma:true,saudade:true};
+  $58("inCodigo").value=cod;
+  const ok=await salvarNuvem();
+  if(ok){
+   sujo58=false;
+   try{history.replaceState(null,"",location.pathname+
+    "?evento="+encodeURIComponent(cod)+
+    (modo58?("&modo="+encodeURIComponent(modo58)):""));}catch(e){}
+   status("✅ Configuração salva no projeto "+nomeProjeto58(cod)+
+    " (código: "+cod+"). O outro projeto ficou intacto, sem misturar. ✨");
+   aviso("✅ Salvo em "+nome);
+   await buscarProjetos58();renderProjetos58();renderVideosSistema58();
+  }else{
+   status("⚠️ Não consegui salvar em "+nomeProjeto58(cod)+
+    " agora. Confira a internet e toque de novo — nada foi misturado.");
+  }
+ }finally{trocando58=false;atualizarAtual58();}
+}
+function renderProjetos58(){
+ const lista=$58("listaProjetos58");if(!lista)return;
+ lista.innerHTML="";
+ const codigos=new Set(PROJETOS58.map(p=>p.codigo));
+ const todos=PROJETOS58.concat((projetosNuvem58||[])
+  .filter(p=>p.codigo&&!codigos.has(p.codigo))
+  .map(p=>({nome:p.titulo||p.codigo,codigo:p.codigo,icone:"📁"})));
+ todos.forEach(p=>{
+  const naNuvem=(projetosNuvem58||[]).some(x=>x.codigo===p.codigo);
+  const d=document.createElement("div");
+  d.style.cssText="border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:9px 10px;margin:7px 0;background:rgba(255,255,255,.04)";
+  const t=document.createElement("div");
+  t.style.cssText="font-size:15.5px;color:#ffe9a8;font-weight:700";
+  t.textContent=p.icone+" "+p.nome;
+  const s=document.createElement("div");
+  s.style.cssText="font-size:12.5px;color:#e8e2d0;margin:2px 0 6px";
+  s.textContent="código: "+p.codigo+(naNuvem?" · salvo na nuvem ☁️"
+   :" · ainda não salvo na nuvem");
+  const b=document.createElement("button");b.type="button";
+  b.dataset.abrir58=p.codigo;
+  b.dataset.rotulo58="📂 Abrir "+p.nome;
+  b.textContent=b.dataset.rotulo58;
+  b.style.cssText="width:100%;padding:12px;font-size:15px";
+  b.onclick=()=>abrirProjeto58(p.codigo,p.nome);
+  d.appendChild(t);d.appendChild(s);d.appendChild(b);
+  lista.appendChild(d);
+ });
+ atualizarAtual58();
+}
+seguro(()=>{
+ if(modo58==="quest")return;
+ const painel=$58("painel");if(!painel||$58("projetos58"))return;
+ const secEvento=[...painel.querySelectorAll(":scope > .sec19")]
+  .find(sec=>{const h=sec.querySelector("h3");
+   return h&&h.textContent.indexOf("1 ·")===0;});
+ const caixa=document.createElement("div");caixa.id="projetos58";
+ caixa.style.cssText="border:1px solid rgba(212,175,55,.55);border-radius:14px;padding:11px 12px;margin:10px 0;background:rgba(0,0,0,.30)";
+ caixa.innerHTML=
+  "<h3 style='margin:0 0 4px;font-family:Georgia,serif;font-size:17px;color:#f3d27a'>📁 Projetos salvos (separados, sem misturar)</h3>"+
+  "<p style='font-size:12.5px;color:#e8e2d0;line-height:1.5;margin:5px 0'>Cada projeto guarda as fotos, vídeos e configurações dele. Abrir um não apaga nem mistura o outro: <b>Minha Família</b> é um, <b>Bíblica da Fé</b> é outro.</p>"+
+  "<div id='projetoAtual58' style='color:#ffe9a8;font-size:14px;line-height:1.5;margin:6px 0'></div>"+
+  "<button id='btnSalvarFamilia58' type='button' class='destaque' style='width:100%;padding:13px;font-size:15.5px;margin:4px 0'>👨‍👩‍👧 Salvar a configuração da tela em Minha Família</button>"+
+  "<div id='trocaProjeto58' style='display:none;border:1px solid #d4af37;border-radius:12px;padding:10px;margin:8px 0;background:rgba(60,40,0,.35)'></div>"+
+  "<div id='listaProjetos58'></div>"+
+  "<label style='display:block;font-size:12px;color:#e8e2d0;margin:10px 0 3px'>Novo projeto com a configuração da tela (nome dele)</label>"+
+  "<input id='inNovoProjeto58' type='text' placeholder='ex.: Aniversário da Maria' autocomplete='off' style='width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px'>"+
+  "<button id='btnNovoProjeto58' type='button' style='width:100%;padding:12px;font-size:15px;margin:6px 0'>➕ Criar projeto novo com a tela atual</button>";
+ if(secEvento){
+  const explica=secEvento.querySelector(".explica");
+  if(explica&&explica.nextSibling)secEvento.insertBefore(caixa,explica.nextSibling);
+  else secEvento.appendChild(caixa);
+ }else painel.prepend(caixa);
+ $58("btnSalvarFamilia58").onclick=()=>
+  salvarTelaComo58("minha-familia","Minha Família");
+ $58("btnNovoProjeto58").onclick=()=>{
+  const nome=($58("inNovoProjeto58").value||"").trim();
+  const cod=slug58(nome);
+  if(!cod){aviso("Escreva o nome do projeto novo 📁");return;}
+  if((projetosNuvem58||[]).some(p=>p.codigo===cod)&&
+     !confirm("Já existe um projeto com esse nome. Salvar a tela atual por cima dele?"))
+   return;
+  salvarTelaComo58(cod,nome);};
+ renderProjetos58();
+ buscarProjetos58().then(()=>{renderProjetos58();renderVideosSistema58();});
+ setInterval(atualizarAtual58,1500);
+},"projetos v58");
+
+// ---------- holograma na porta: pessoa inteira, nao videozinho ----------
+// O video pode ser deitado (16:9) ou com a pessoa longe/pequena dentro
+// do quadro: a v58 acha a pessoa no quadro (fundo de cor fixa) e recorta
+// o enquadramento nela, em tamanho real na porta. Fundo baguncado:
+// recorta a faixa central vertical — nunca um retangulozinho de video.
+let caixaPessoa58=null,ultimaCaixa58=0,videoCaixa58="";
+const cvCaixa58=document.createElement("canvas");
+cvCaixa58.width=90;cvCaixa58.height=90;
+function analisarPessoa58(){
+ try{
+  if(!holoEl||holoEl.readyState<2||!holoEl.videoWidth)return;
+  const vw=holoEl.videoWidth,vh=holoEl.videoHeight;
+  const ctx=cvCaixa58.getContext("2d",{willReadFrequently:true});
+  ctx.drawImage(holoEl,0,0,90,90);
+  const d=ctx.getImageData(0,0,90,90).data;
+  const cantos=[[2,2],[87,2],[2,87],[87,87],[45,2]];
+  let kr=0,kg=0,kb=0;
+  cantos.forEach(c=>{const i=(c[1]*90+c[0])*4;
+   kr+=d[i];kg+=d[i+1];kb+=d[i+2];});
+  kr/=cantos.length;kg/=cantos.length;kb/=cantos.length;
+  let minX=90,minY=90,maxX=-1,maxY=-1,conta=0;
+  for(let y=0;y<90;y++)for(let x=0;x<90;x++){
+   const i=(y*90+x)*4;
+   const dist=Math.hypot(d[i]-kr,d[i+1]-kg,d[i+2]-kb);
+   if(dist>62){conta++;
+    if(x<minX)minX=x;if(x>maxX)maxX=x;
+    if(y<minY)minY=y;if(y>maxY)maxY=y;}
+  }
+  const fracao=conta/(90*90);
+  if(maxX<0||fracao>.72||fracao<.015){
+   // fundo baguncado ou pessoa ocupando tudo: faixa central vertical
+   const larg=Math.min(1,(vh*.5625)/vw);
+   caixaPessoa58={x:(1-larg)/2,y:0,w:larg,h:1,inteiro:false};
+   return;
+  }
+  const margem=.045;
+  let x=Math.max(0,minX/90-margem),y=Math.max(0,minY/90-margem);
+  let w=Math.min(1-x,(maxX-minX+1)/90+margem*2);
+  let h=Math.min(1-y,(maxY-minY+1)/90+margem*2);
+  // pessoa de verdade: altura manda, largura acompanha sem deformar
+  caixaPessoa58={x:x,y:y,w:w,h:h,inteiro:true};
+ }catch(e){}
+}
+function enquadrarHolograma58(){
+ try{
+  if(!holoGrp.visible||!dados.holograma)return;
+  const modo=modoEfetivoHolograma();
+  if(modo==="classico")return;
+  const alt=alturaHolograma();
+  const altTela=modo==="mesa"?alt*.74:alt;
+  if(!caixaPessoa58)analisarPessoa58();
+  const cx=caixaPessoa58||{x:0,y:0,w:1,h:1};
+  const vw=holoEl.videoWidth||720,vh=holoEl.videoHeight||1280;
+  const aspectoPessoa=(cx.w*vw)/Math.max(1,cx.h*vh);
+  const largura=Math.max(.34,Math.min(altTela*aspectoPessoa,
+   modo==="porta"?1.30:1.45));
+  // geometria base 1,25 x 1,85: escala pra pessoa em tamanho real
+  holoTela.scale.set(largura/1.25,altTela/1.85,1);
+  holoTela.position.y=altTela/2; // pes no chao
+  if(modo==="porta"&&holoTela.position.z<-.05)
+   holoTela.position.z=-.05; // na porta, nao escondida la atras
+  const map=holoTela.material&&holoTela.material.map;
+  if(map){
+   map.repeat.set(cx.w,cx.h);
+   map.offset.set(cx.x,1-(cx.y+cx.h)); // textura com flipY
+   map.needsUpdate=true;
+  }
+ }catch(e){}
+}
+seguro(()=>{
+ const antes58=window.__atualizarV5;
+ window.__atualizarV5=(t,dt)=>{
+  if(antes58)seguro(()=>antes58(t,dt),"atualizar v57");
+  try{
+   const src=holoEl&&holoEl.currentSrc||"";
+   if(src!==videoCaixa58){videoCaixa58=src;caixaPessoa58=null;}
+   if(holoGrp.visible&&dados.holograma&&t-ultimaCaixa58>1.4){
+    ultimaCaixa58=t;analisarPessoa58();}
+   enquadrarHolograma58();
+  }catch(e){}
+ };
+},"enquadrar holograma v58");
+
+function usarComoHolograma58(url,rotulo){
+ if(!url)return;
+ const exp=$58("exp_holograma");if(exp)exp.checked=true;
+ const modoEl=$58("inHoloModo");if(modoEl)modoEl.value="porta";
+ const portaSegura=$58("inHoloPortaSegura");
+ if(portaSegura)portaSegura.checked=true;
+ const recortar=$58("inHoloRecortar");if(recortar)recortar.checked=true;
+ caixaPessoa58=null;videoCaixa58="";
+ if(window.__aplicarHolograma52)
+  seguro(()=>window.__aplicarHolograma52(url),"holograma sistema v58");
+ holoGrp.visible=true;
+ seguro(()=>aplicarModoHolograma(),"modo holograma v58");
+ // abre a porta pra ele VER o holograma, nao um videozinho fechado
+ if(!holoPortaAberta)seguro(()=>abrirPortaHolograma(),"abrir porta v58");
+ const rot=$58("hologramaAtual52");
+ if(rot)rot.textContent="💙 Holograma na porta: "+rotulo+
+  " — pessoa em tamanho real. Salvando no projeto…";
+ const previa=$58("previaHolo58");
+ if(previa){previa.src=url;previa.style.display="block";
+  previa.muted=true;previa.play().catch(()=>{});}
+ aviso("💙 Holograma na porta: "+rotulo);
+ status("💙 Vídeo do sistema virou holograma na porta ("+rotulo+
+  "). Salvando no projeto "+nomeProjeto58(codigoAtual())+"…");
+ sujo58=true;
+ setTimeout(()=>{salvarNuvem().then(ok=>{if(ok)sujo58=false;});},400);
+}
+// ---------- buscar video dele ja no sistema ----------
+function videosDoSistema58(){
+ const achados=[],vistos=new Set();
+ const add=(url,rotulo)=>{
+  if(!url||typeof url!=="string"||url.indexOf("blob:")===0)return;
+  if(vistos.has(url))return;vistos.add(url);
+  achados.push({url:url,rotulo:rotulo});};
+ const atual=codigoAtual();
+ const ordenados=(projetosNuvem58||[]).slice().sort((a,b)=>
+  (b.codigo===atual)-(a.codigo===atual));
+ ordenados.forEach(p=>{
+  const nome=(p.titulo||p.codigo);
+  (Array.isArray(p.videos)?p.videos:[]).forEach((u,i)=>
+   add(u,"vídeo "+(i+1)+" dos quadros · "+nome));
+  add(p.video_imersivo,"vídeo imersivo · "+nome);
+  const conv=p.experiencias&&p.experiencias.convite53;
+  if(conv)add(conv.url,"vídeo do convite · "+nome);
+  add(p.holograma,"holograma já salvo · "+nome);
+ });
+ (videosUrls||[]).forEach((u,i)=>
+  add(u,"vídeo "+(i+1)+" dos quadros · projeto aberto"));
+ add(window.__videoImersivoUrl,"vídeo imersivo · projeto aberto");
+ add(window.__hologramaUrl52,"holograma atual");
+ return achados;
+}
+let assinaturaVideos58="";
+function renderVideosSistema58(){
+ const grade=$58("gradeVideosSistema58");if(!grade)return;
+ const lista=videosDoSistema58();
+ const ass=lista.map(i=>i.url).join("|");
+ if(ass===assinaturaVideos58&&grade.children.length)return;
+ assinaturaVideos58=ass;
+ grade.innerHTML="";
+ if(!lista.length){
+  const v=document.createElement("div");
+  v.style.cssText="color:#e8e2d0;font-size:13px;line-height:1.5";
+  v.textContent="Nenhum vídeo salvo no sistema ainda. Use o vídeo de exemplo aqui embaixo pra testar, ou adicione um vídeo nos quadros (2.4) e ele aparece aqui.";
+  grade.appendChild(v);return;
+ }
+ lista.slice(0,18).forEach(item=>{
+  const d=document.createElement("div");
+  d.style.cssText="width:104px";
+  const v=document.createElement("video");
+  v.src=item.url;v.muted=true;v.playsInline=true;v.preload="metadata";
+  v.controls=true;
+  v.style.cssText="width:104px;height:104px;object-fit:cover;border-radius:10px;border:1px solid #d4af37;display:block;background:#000";
+  const r=document.createElement("div");
+  r.style.cssText="font-size:11px;color:#e8e2d0;line-height:1.35;margin:3px 0";
+  r.textContent=item.rotulo;
+  const b=document.createElement("button");b.type="button";
+  b.textContent="💙 Usar na porta";
+  b.style.cssText="width:104px;padding:8px 2px;font-size:12.5px";
+  b.onclick=()=>usarComoHolograma58(item.url,item.rotulo);
+  d.appendChild(v);d.appendChild(r);d.appendChild(b);
+  grade.appendChild(d);
+ });
+}
+// ---------- video de exemplo gerado na hora (previa/teste) ----------
+async function gerarExemploHolograma58(){
+ const btn=$58("btnExemploHolo58");
+ if(btn){btn.disabled=true;btn.textContent="🎥 Gerando o vídeo de exemplo…";}
+ try{
+  if(!window.MediaRecorder)throw new Error("sem gravador neste aparelho");
+  const cv=document.createElement("canvas");cv.width=540;cv.height=960;
+  const g=cv.getContext("2d");
+  const fluxo=cv.captureStream(30);
+  let tipo="video/webm";
+  if(MediaRecorder.isTypeSupported("video/mp4"))tipo="video/mp4";
+  const gravador=new MediaRecorder(fluxo,{mimeType:tipo});
+  const pedacos=[];
+  gravador.ondataavailable=e=>{if(e.data&&e.data.size)pedacos.push(e.data);};
+  const pronto=new Promise(res=>{gravador.onstop=res;});
+  const inicio=performance.now();
+  const desenhar=()=>{
+   const t=(performance.now()-inicio)/1000;
+   g.fillStyle="#0e5a6d";g.fillRect(0,0,540,960); // fundo liso: recorta
+   g.fillStyle="#f3d27a";
+   g.font="bold 34px Georgia";g.textAlign="center";
+   g.fillText("Holograma de teste",270,80);
+   const balanco=Math.sin(t*2.2)*10;
+   // pernas
+   g.strokeStyle="#26355e";g.lineWidth=44;g.lineCap="round";
+   g.beginPath();g.moveTo(270,600);g.lineTo(215,880);g.stroke();
+   g.beginPath();g.moveTo(270,600);g.lineTo(325,880);g.stroke();
+   // tronco
+   g.strokeStyle="#b98a1e";g.lineWidth=96;
+   g.beginPath();g.moveTo(270,600);g.lineTo(270+balanco,400);g.stroke();
+   // braco acenando
+   const ang=-2.2+Math.sin(t*6)*.45;
+   g.strokeStyle="#e8b08a";g.lineWidth=34;
+   g.beginPath();g.moveTo(270+balanco,430);
+   g.lineTo(270+balanco+Math.cos(ang)*190,430+Math.sin(ang)*190);g.stroke();
+   g.beginPath();g.moveTo(270+balanco,430);
+   g.lineTo(150,600);g.stroke();
+   // cabeca
+   g.fillStyle="#e8b08a";
+   g.beginPath();g.arc(270+balanco,300,72,0,Math.PI*2);g.fill();
+   g.fillStyle="#3a2415";
+   g.beginPath();g.arc(270+balanco,262,74,Math.PI,Math.PI*2);g.fill();
+   g.fillStyle="#241a05";
+   g.beginPath();g.arc(245+balanco,300,8,0,Math.PI*2);g.fill();
+   g.beginPath();g.arc(295+balanco,300,8,0,Math.PI*2);g.fill();
+   g.strokeStyle="#241a05";g.lineWidth=6;
+   g.beginPath();g.arc(270+balanco,322,30,.15*Math.PI,.85*Math.PI);g.stroke();
+   if(t<4)requestAnimationFrame(desenhar);
+  };
+  gravador.start(200);desenhar();
+  await new Promise(res=>setTimeout(res,4200));
+  gravador.stop();await pronto;
+  const ext=tipo.indexOf("mp4")>=0?"mp4":"webm";
+  const arquivo=new File(pedacos,"holograma-exemplo."+ext,{type:tipo});
+  window.__pendHolograma=arquivo; // sobe e salva no projeto ao salvar
+  usarComoHolograma58(URL.createObjectURL(arquivo),
+   "vídeo de exemplo (pessoa acenando)");
+  status("▶️ Exemplo tocando na prévia e na porta do holograma. "+
+   "É assim que fica: pessoa recortada, em tamanho real. "+
+   "Troque pelo vídeo de verdade quando quiser 💙");
+ }catch(e){
+  status("⚠️ Este aparelho não gerou o vídeo de exemplo ("+
+   (e&&e.message||e)+"). Escolha um vídeo do sistema aqui em cima.");
+ }finally{
+  if(btn){btn.disabled=false;
+   btn.textContent="▶️ Testar com vídeo de exemplo (gera na hora)";}
+ }
+}
+seguro(()=>{
+ if(modo58==="quest")return;
+ const secHolo=$58("holograma52");if(!secHolo||$58("holoSistema58"))return;
+ const caixa=document.createElement("div");caixa.id="holoSistema58";
+ caixa.style.cssText="border:1px solid rgba(111,227,255,.45);border-radius:14px;padding:11px 12px;margin:10px 0;background:rgba(0,20,30,.35)";
+ caixa.innerHTML=
+  "<h3 style='margin:0 0 4px;font-family:Georgia,serif;font-size:16px;color:#aeeaff'>🚪 Holograma na porta (pessoa inteira, não videozinho)</h3>"+
+  "<p style='font-size:12.5px;color:#e8e2d0;line-height:1.5;margin:5px 0'>Escolha um <b>vídeo que já está no sistema</b> ou teste com o exemplo: a pessoa aparece <b>recortada e em tamanho real na porta</b>, com a porta abrindo. A prévia do vídeo escolhido toca aqui embaixo.</p>"+
+  "<video id='previaHolo58' controls muted playsinline loop style='display:none;width:100%;max-height:300px;border-radius:12px;border:1px solid #6fe3ff;background:#000;margin:6px 0'></video>"+
+  "<button id='btnExemploHolo58' type='button' class='destaque' style='width:100%;padding:13px;font-size:15.5px;margin:4px 0'>▶️ Testar com vídeo de exemplo (gera na hora)</button>"+
+  "<button id='btnBuscarVideos58' type='button' style='width:100%;padding:12px;font-size:15px;margin:4px 0'>🔎 Buscar vídeos já salvos no sistema</button>"+
+  "<div id='gradeVideosSistema58' style='display:flex;flex-wrap:wrap;gap:10px;margin:8px 0'></div>";
+ secHolo.appendChild(caixa);
+ $58("btnExemploHolo58").onclick=gerarExemploHolograma58;
+ $58("btnBuscarVideos58").onclick=async()=>{
+  status("🔎 Buscando vídeos salvos nos projetos…");
+  await buscarProjetos58();renderVideosSistema58();
+  status("🔎 Vídeos do sistema aqui embaixo: toque em 💙 Usar na porta.");};
+ renderVideosSistema58();
+ setInterval(renderVideosSistema58,6000);
+},"holograma sistema v58");
+window.__galeria58={projetos:()=>projetosNuvem58,
+ videosSistema:videosDoSistema58,caixaPessoa:()=>caixaPessoa58,
+ abrirProjeto:abrirProjeto58,salvarTelaComo:salvarTelaComo58};
 })();
 
 window.__galeriaCompleto=true;
