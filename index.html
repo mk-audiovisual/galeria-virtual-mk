@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v51</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v52</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -721,28 +721,97 @@ async function abrirCodigo(silencioso){
   status("Não consegui falar com a nuvem. Confira a internet (e se o SQL da galeria já rodou).");
  }
 }
-function comprimirFoto(file){
+function comprimirFoto(file,maxFoto,qualFoto){
+ const max=maxFoto||2048,qual=qualFoto||.92;
  return new Promise(res=>{
   const img=new Image();img.onload=()=>{
-   const max=2048,esc=Math.min(1,max/Math.max(img.width,img.height));
-   const cv=document.createElement("canvas");cv.width=Math.round(img.width*esc);cv.height=Math.round(img.height*esc);
+   const esc=Math.min(1,max/Math.max(img.width,img.height));
+   const cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(img.width*esc));cv.height=Math.max(1,Math.round(img.height*esc));
    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
    URL.revokeObjectURL(img.src);
-   cv.toBlob(b=>res(b||file),"image/jpeg",.92);
+   cv.toBlob(async b=>{
+    // foto pesada demais pra internet do celular: aperta mais uma vez
+    if(b&&b.size>5.5*1024*1024&&max>1400)res(await comprimirFoto(b,1400,.82));
+    else res(b||file);
+   },"image/jpeg",qual);
   };img.onerror=()=>{URL.revokeObjectURL(img.src);res(file);};img.src=URL.createObjectURL(file);
  });
 }
+// v52: salvar nao pode falhar calado — retry, motivo claro e confirmacao.
+// Causa provavel da foto dele: uma falha unica (rede/timeout/upload
+// pendente ou coluna holograma_porta que ainda nao existe no banco)
+// derrubava o salvamento inteiro e a tela so dizia "tente de novo".
+const esperaSalvar52=ms=>new Promise(r=>setTimeout(r,ms));
+function tamanhoArquivo52(f){
+ const mb=(f&&f.size||0)/1048576;
+ return mb>=1?mb.toFixed(1).replace(".",",")+" MB":Math.max(1,Math.round((f&&f.size||0)/1024))+" KB";}
+async function detalheResposta52(r){
+ try{const txt=await r.text();
+  try{const j=JSON.parse(txt);
+   return [j.message,j.details,j.hint,j.error].filter(Boolean).join(" — ")||txt.slice(0,240);}
+  catch(_){return txt.slice(0,240);}}
+ catch(_){return "";}}
+function erroSalvar52(etapa,causa,statusHttp,detalhe){
+ const e=new Error(causa);e.etapa52=etapa;e.causa52=causa;
+ e.status52=statusHttp||0;e.detalhe52=detalhe||"";return e;}
+function motivoSalvar52(e){
+ const st=e&&e.status52,det=String((e&&e.detalhe52)||"");
+ const msg=String((e&&e.message)||e||"");
+ if(navigator.onLine===false)return "o celular está sem internet";
+ if(/abort|timeout|timed out/i.test(msg))return "a internet demorou demais e a conexão caiu no meio";
+ if(/failed to fetch|network|load failed/i.test(msg))return "a conexão com a nuvem caiu no meio";
+ if(st===413||/payload too large|entity too large|file size/i.test(det))
+  return "um arquivo passou do tamanho que a nuvem aceita";
+ if(st===401||st===403)return "a nuvem recusou a permissão deste aparelho";
+ if(st===404)return "não achei a pasta/tabela do projeto na nuvem";
+ if(st===409)return "outro aparelho salvou ao mesmo tempo e deu conflito";
+ if(st===429)return "a nuvem pediu pra esperar um pouquinho (muitos envios seguidos)";
+ if(st>=500)return "o servidor da nuvem falhou agora";
+ if(st===400&&/column .* does not exist/i.test(det))
+  return "falta uma coluna no banco ("+det+")";
+ if(st===400)return "a nuvem recusou algum dado"+(det?": "+det:"");
+ return det||msg||"erro desconhecido";}
+async function fetchSalvar52(url,opcoes,etapa,tentativas){
+ let ultimo=null;
+ for(let vez=1;vez<=(tentativas||3);vez++){
+  try{
+   const r=await fetch(url,opcoes);
+   if(r.ok)return r;
+   const det=await detalheResposta52(r);
+   ultimo=erroSalvar52(etapa,"resposta "+r.status,r.status,det);
+   // erro definitivo nao adianta repetir; o resto tenta de novo
+   if(![408,425,429].includes(r.status)&&r.status<500)return r.__detalhe52=det,r;
+  }catch(err){
+   ultimo=erroSalvar52(etapa,String(err&&err.message||err),0,"");
+  }
+  if(vez<(tentativas||3)){
+   status("☁️ "+etapa+" falhou ("+motivoSalvar52(ultimo)+"). Tentando de novo "+(vez+1)+"/"+(tentativas||3)+"…");
+   await esperaSalvar52(900*vez*vez);
+  }
+ }
+ throw ultimo||erroSalvar52(etapa,"sem resposta da nuvem",0,"");
+}
 async function subirArquivo(cod,file,pasta){
- const nome=pasta+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+ const nomeArquivo=(file.name||"arquivo").replace(/[^a-zA-Z0-9._-]/g,"_");
+ if(file.size>50*1024*1024)
+  throw erroSalvar52("subir "+nomeArquivo,
+   "arquivo grande demais",413,
+   nomeArquivo+" tem "+tamanhoArquivo52(file)+" e passou de 50 MB. "+
+   "Mande uma versão mais curta/comprimida desse arquivo.");
+ const nome=pasta+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+nomeArquivo;
  const caminho=cod+"/"+nome;
- const r=await fetch(SB_URL+"/storage/v1/object/galeria-virtual/"+caminho,{
-  method:"POST",headers:{...SB_H,"Content-Type":file.type||"application/octet-stream","x-upsert":"true"},body:file});
- if(!r.ok)throw new Error("upload "+r.status);
- return SB_URL+"/storage/v1/object/public/galeria-virtual/"+caminho;
+ const caminhoUrl=caminho.split("/").map(encodeURIComponent).join("/");
+ status("☁️ Subindo "+nomeArquivo+" ("+tamanhoArquivo52(file)+")… não feche a tela.");
+ const r=await fetchSalvar52(SB_URL+"/storage/v1/object/galeria-virtual/"+caminhoUrl,{
+  method:"POST",headers:{...SB_H,"Content-Type":file.type||"application/octet-stream","x-upsert":"true"},body:file},
+  "subir "+nomeArquivo,4);
+ if(!r.ok)throw erroSalvar52("subir "+nomeArquivo,"resposta "+r.status,r.status,r.__detalhe52||"");
+ return SB_URL+"/storage/v1/object/public/galeria-virtual/"+caminhoUrl;
 }
 async function salvarNuvem(){
- const cod=codigoAtual();if(!cod){aviso("Digite o código do evento primeiro ☁️");return;}
- if(salvando){aviso("Já estou salvando… aguarde um pouquinho ☁️");return;}
+ const cod=codigoAtual();if(!cod){aviso("Digite o código do evento primeiro ☁️");return false;}
+ if(salvando){aviso("Já estou salvando… aguarde um pouquinho ☁️");return false;}
+ let etapaSalvar52="conferir o código na nuvem";
  document.getElementById("inCodigo").value=cod;
  salvando=true;tokenAbrir++; // abertura antiga nao pode sobrescrever o que vai salvar
  let titulo=document.getElementById("inTitulo").value.trim();
@@ -757,8 +826,8 @@ async function salvarNuvem(){
   status("Salvando na nuvem… não feche a tela.");
   // v13: aparelho que nunca abriu o codigo NAO apaga o que ja esta na nuvem: mescla antes
   if(codigoAbertoNestaSessao!==cod){
-   const r0=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+encodeURIComponent(cod)+"&select=*",{headers:SB_H});
-   if(!r0.ok)throw new Error("conferir "+r0.status);
+   const r0=await fetchSalvar52(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+encodeURIComponent(cod)+"&select=*",{headers:SB_H},etapaSalvar52,3);
+   if(!r0.ok)throw erroSalvar52(etapaSalvar52,"resposta "+r0.status,r0.status,r0.__detalhe52||"");
    const rows0=await r0.json();
    if(rows0.length){
     const ev=rows0[0];
@@ -778,43 +847,98 @@ async function salvarNuvem(){
    }
   }
   if(!titulo)titulo="Galeria do Evento";
+  etapaSalvar52="subir as fotos do álbum";
   while(pendFotos.length){const f=pendFotos[0];const leve=await comprimirFoto(f);
    const u=await subirArquivo(cod,new File([leve],f.name.replace(/\.[^.]+$/,".jpg"),{type:"image/jpeg"}),"fotos");
    if(fotosUrls.indexOf(u)<0)fotosUrls.push(u);pendFotos.shift();}
+  etapaSalvar52="subir os vídeos";
   while(pendVideos.length){const f=pendVideos[0];
    const u=await subirArquivo(cod,f,"videos");
    if(videosUrls.indexOf(u)<0)videosUrls.push(u);pendVideos.shift();}
+  etapaSalvar52="subir a foto grande do meio";
   if(pendFotoCasal){const leve=await comprimirFoto(pendFotoCasal);
    fotoCasalUrl=await subirArquivo(cod,new File([leve],"casal.jpg",{type:"image/jpeg"}),"casal");pendFotoCasal=null;}
+  etapaSalvar52="subir a música";
   if(pendMusica){musicaUrl=await subirArquivo(cod,pendMusica,"musica");pendMusica=null;}
+  etapaSalvar52="subir a foto do rosto";
   if(window.__pendAvatar){const leve=await comprimirFoto(window.__pendAvatar);window.__avatarUrl=await subirArquivo(cod,new File([leve],"rosto.jpg",{type:"image/jpeg"}),"avatar");window.__pendAvatar=null;}
+  etapaSalvar52="subir o vídeo imersivo";
   if(window.__pendVideoImersivo){window.__videoImersivoUrl=await subirArquivo(cod,window.__pendVideoImersivo,"imersivo");window.__pendVideoImersivo=null;}
+  etapaSalvar52="subir cápsula/holograma/saudade";
   if(window.__salvarV9)await window.__salvarV9(cod,subirArquivo,comprimirFoto);
+  etapaSalvar52="gravar o projeto na nuvem";
   const payload={codigo:cod,titulo:titulo,fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,tema:document.getElementById("inTema").value,personagem:document.getElementById("inPersonagem").value,avatar_tipo:document.getElementById("inAvatarTipo").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||"",...(window.__v9Dados?window.__v9Dados():{}),atualizado_em:new Date().toISOString()};
-  // v13: se o SQL novo ainda nao rodou no Supabase, salva sem as colunas novas em vez de falhar tudo
-  const tentativas=[payload,
-   (()=>{const p={...payload};delete p.holograma_modo;delete p.holograma_altura;delete p.holograma_porta;return p;})(),
-   (()=>{const p={...payload};["holograma_modo","holograma_altura","holograma_porta","versiculo","contagem_ano_novo","contagem_quando","tipo_evento","experiencias","capsula_texto","capsula_data","capsula_midia","holograma","saudade_foto","saudade_nome","nome_festa","cenario","tema","personagem","avatar_tipo","avatar","video_imersivo"].forEach(k=>delete p[k]);return p;})()];
-  let salvo=false,ultimoStatus=0,tentativaOk=0;
-  for(let i=0;i<tentativas.length&&!salvo;i++){
-   const r=await fetch(SB_URL+"/rest/v1/galeria_eventos",{method:"POST",
+  // v52: saneia o que a nuvem recusava calado (data vazia vira null,
+  // blob: nunca sobe, lista sem duplicar) e guarda reserva ANTES de gravar
+  const dataOuNull52=v=>{if(!v)return null;const d=new Date(v);
+   return isNaN(d.getTime())?null:d.toISOString();};
+  payload.capsula_data=dataOuNull52(payload.capsula_data);
+  payload.contagem_quando=dataOuNull52(payload.contagem_quando);
+  ["fotos","videos"].forEach(k=>{
+   payload[k]=[...new Set((Array.isArray(payload[k])?payload[k]:[])
+    .filter(u=>typeof u==="string"&&u&&u.indexOf("blob:")!==0))];});
+  if(!payload.experiencias||typeof payload.experiencias!=="object"||
+     Array.isArray(payload.experiencias))payload.experiencias={};
+  guardarReserva(payload);
+  // v52: se faltar coluna no banco (ex.: holograma_porta, que hoje nao
+  // existe), tira SO aquela coluna e grava o resto inteiro — nada de
+  // descartar experiencias/parede/musica junto como o plano B antigo.
+  let atual52={...payload},salvo=false;const removidas52=[];
+  const gruposOpcionais52=[
+   ["holograma_modo","holograma_altura","holograma_porta"],
+   ["versiculo","contagem_ano_novo","contagem_quando"],
+   ["capsula_texto","capsula_data","capsula_midia","holograma",
+    "saudade_foto","saudade_nome","nome_festa","tipo_evento"],
+   ["cenario","tema","personagem","avatar_tipo","avatar","video_imersivo"],
+   ["experiencias"]];
+  for(let i=0;i<10&&!salvo;i++){
+   const r=await fetchSalvar52(SB_URL+"/rest/v1/galeria_eventos",{method:"POST",
     headers:{...SB_H,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
-    body:JSON.stringify(tentativas[i])});
-   if(r.ok){salvo=true;tentativaOk=i;}
-   else{ultimoStatus=r.status;if(r.status!==400)break;}
+    body:JSON.stringify(atual52)},etapaSalvar52,3);
+   if(r.ok){salvo=true;break;}
+   const det=r.__detalhe52||"";
+   const coluna=(det.match(/column (?:galeria_eventos\.)?([a-z0-9_]+) does not exist/i)||[])[1];
+   if(r.status===400&&coluna&&coluna in atual52){
+    delete atual52[coluna];removidas52.push(coluna);
+    status("☁️ A coluna "+coluna+" ainda não existe no banco: gravando sem ela, o resto sobe inteiro…");
+    continue;}
+   if(r.status===400&&/invalid input syntax for type (timestamp|date)/i.test(det)){
+    let mexeu=false;
+    ["capsula_data","contagem_quando"].forEach(k=>{
+     if(atual52[k]){atual52[k]=null;mexeu=true;}});
+    if(mexeu)continue;}
+   if(r.status===400&&gruposOpcionais52.length){
+    const grupo=gruposOpcionais52.shift();
+    grupo.forEach(k=>{if(k in atual52){delete atual52[k];removidas52.push(k);}});
+    continue;}
+   throw erroSalvar52(etapaSalvar52,"resposta "+r.status,r.status,det);
   }
-  if(!salvo)throw new Error("salvar "+ultimoStatus);
+  if(!salvo)throw erroSalvar52(etapaSalvar52,"a nuvem recusou a gravação",400,"");
+  window.__colunasRemovidas52=removidas52;
+  const tentativaOk=removidas52.length?1:0;
   codigoAbertoNestaSessao=cod;
   guardarReserva(payload);
   mudarTitulo(titulo);
   status(tentativaOk>0
-   ?"Salvo na nuvem ☁️, mas parte das configurações não subiu (SQL pendente no Supabase). Rode o SQL da galeria e salve de novo."
+   ?"Salvo na nuvem ☁️ O resto subiu inteiro; só ficou de fora: "+
+    window.__colunasRemovidas52.join(", ")+" (coluna que ainda não existe no banco)."
    :"Salvo na nuvem ☁️ No Quest, abra o link com o código "+cod+" e entre no VR.");
   aviso("Salvo na nuvem ☁️✨");
+  window.__ultimoErroSalvar52=null;
+  return true;
  }catch(e){
   guardarReserva({titulo:titulo||"Galeria do Evento",fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,tema:document.getElementById("inTema").value,personagem:document.getElementById("inPersonagem").value,avatar_tipo:document.getElementById("inAvatarTipo").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||"",...(window.__v9Dados?window.__v9Dados():{})});
-  status("Não subiu pra nuvem agora (internet ou SQL pendente). Ficou guardado neste aparelho; tente salvar de novo.");
-  aviso("Não subiu agora. Tente de novo ☁️");
+  const etapa=(e&&e.etapa52)||etapaSalvar52,motivo=motivoSalvar52(e);
+  window.__ultimoErroSalvar52={etapa:etapa,motivo:motivo,quando:Date.now()};
+  const pendentes=pendFotos.length+pendVideos.length+
+   (pendFotoCasal?1:0)+(pendMusica?1:0);
+  status("⚠️ Não salvou na nuvem ao "+etapa+": "+motivo+". "+
+   "Ficou guardado neste celular"+(pendentes?" ("+pendentes+
+   " arquivo(s) ainda esperando subir)":"")+
+   ". Confira a internet e toque em 💾 SALVAR TUDO de novo — "+
+   "ele tenta sozinho quando a internet voltar.");
+  aviso("Não salvou: "+motivo+" ☁️");
+  return false;
  }finally{salvando=false;}
 }
 document.getElementById("btnAbrir").onclick=()=>abrirCodigo(false);
@@ -1646,7 +1770,7 @@ const matVaso=new THREE.MeshStandardMaterial({color:0x9a6a4a,roughness:.8});
   t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,2);return t;}
  matSofa.map=tecido("#7a2444","rgba(0,0,0,.16)");matSofa.color.set(0xffffff);
  matCortina.map=tecido("#8a2c50","rgba(0,0,0,.2)");matCortina.color.set(0xffffff);})();
-const moveis=new THREE.Group();sala.add(moveis);
+const moveis=new THREE.Group();moveis.name="moveisProcedurais52";sala.add(moveis);
 function caixaM(w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
  m.position.set(x,y,z);moveis.add(m);return m;}
 function arred(w,h,d,mat,x,y,z){ // caixa com cantos macios via escala de esfera achatada nao; usa caixa mesmo
@@ -2547,7 +2671,7 @@ seguro(()=>{
    new URLSearchParams(location.search).get("semporta")==="1"))el.checked=false;
  aplicarModoHolograma();
 },"estado inicial porta holograma");
-function aplicarHolograma(url){if(!url)return;dados.holograma=url;
+function aplicarHolograma(url){if(!url)return;dados.holograma=url;window.__hologramaUrl52=url;window.__aplicarHolograma52=aplicarHolograma;
  holoCorFundo=null;holoUltimaAnalise=0;holoAvisouRecorte=false;
  holoEl.onloadedmetadata=()=>seguro(()=>aplicarModoHolograma(),"holograma metadata");
  holoEl.onloadeddata=()=>seguro(()=>aplicarModoHolograma(),"holograma quadro v21");
@@ -3056,7 +3180,7 @@ seguro(()=>aplicarTipo(($("inTipoEvento")||{}).value||"casamento"),"preset inici
 const aniso16=Math.min(8,renderer.capabilities.getMaxAnisotropy());
 let qualidade16="alta";try{qualidade16=localStorage.getItem("mk-qualidade")||"alta";}catch(e){}
 const selQ=document.getElementById("inQualidade");if(selQ)selQ.value=qualidade16;
-const extras16=new THREE.Group();sala.add(extras16);
+const extras16=new THREE.Group();extras16.name="extras16Moveis52";sala.add(extras16);
 // ambiente: panorama de salao gerado -> PMREM (reflexo realista em ouro/marmore/cristal)
 seguro(()=>{
  const pmrem=new THREE.PMREMGenerator(renderer);
@@ -3299,7 +3423,7 @@ seguro(()=>{
 },"cortina tapete ouro v17");
 // --- moveis GLB reais CC0: so na Alta, um por vez, fallback silencioso ---
 let qualidade17="alta";try{qualidade17=localStorage.getItem("mk-qualidade")||"alta";}catch(e){}
-const moveis17=new THREE.Group();sala.add(moveis17);
+const moveis17=new THREE.Group();moveis17.name="moveisReais52";sala.add(moveis17);
 function esconderPerto(cx,cz,raio,soGrupos){
  sala.traverse(o=>{
   if(o===moveis17||moveis17.children.indexOf(o)>=0)return;
@@ -4806,7 +4930,7 @@ window.__atualizarV5=(t,dt)=>{
 (function(){
 let qualidade24="alta";try{qualidade24=localStorage.getItem("mk-qualidade")||"alta";}catch(e){}
 const alta24=()=>qualidade24==="alta";
-const extrasAlta24=new THREE.Group();sala.add(extrasAlta24);
+const extrasAlta24=new THREE.Group();extrasAlta24.name="extrasAlta24";sala.add(extrasAlta24);
 const ouro24=new THREE.MeshStandardMaterial({color:0xe3b94e,metalness:.96,roughness:.18,
  envMapIntensity:1.6,emissive:0x2a1a00});
 const ouroClaro24=new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:.92});
@@ -8667,7 +8791,7 @@ seguro(()=>{
 
 // ---------- 1) guia selecionado voando e chamando, sem falar ----------
 const GUIAS35={
- fada:{img:"assets/fada.webp",emoji:"🧚",asp:.702,alt:1.45},
+ fada:{img:"assets/fada.webp",emoji:"🧚",asp:.72,alt:1.95},
  heroi:{img:"assets/guia-heroi.webp",emoji:"🦸",asp:.658,alt:1.48},
  princesa:{img:"assets/guia-princesa.webp",emoji:"👑",asp:.666,alt:1.48},
  astronauta:{img:"assets/guia-astronauta.webp",emoji:"🚀",asp:.569,alt:1.45},
@@ -8676,12 +8800,12 @@ const GUIAS35={
  borboleta:{img:"assets/borboleta.webp",emoji:"🦋",asp:1,alt:.75},
  passarinho:{img:"assets/passarinho.webp",emoji:"🐦",asp:1,alt:.85},
  futebol:{img:null,emoji:"⚽",asp:1,alt:.75}};
-const guia35=new THREE.Group();scene.add(guia35);
+const guia35=new THREE.Group();guia35.name="guia35";scene.add(guia35);
 guia35.position.set(1.35,1.75,1.55);
 const spriteGuia35=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
  new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,
   side:THREE.DoubleSide,alphaTest:.015}));
-spriteGuia35.renderOrder=60;guia35.add(spriteGuia35);
+spriteGuia35.renderOrder=60;spriteGuia35.name="spriteGuia35";guia35.add(spriteGuia35);
 const brilhoGuia35=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
  new THREE.MeshBasicMaterial({map:texLuz,color:0xffe9a8,transparent:true,
   opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false,
@@ -8995,7 +9119,7 @@ function desenharDiag35(titulo,linha2,linha3,ok){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v51",512,338);
+ g.fillText("Galeria Virtual MK · v52",512,338);
  diagTex35.needsUpdate=true;
 }
 function atualizarDiag35(fontes,maos){
@@ -9895,7 +10019,7 @@ seguro(()=>{
  });
 },"acha guia v43");
 
-const fada43=new THREE.Group();fada43.visible=false;scene.add(fada43);
+const fada43=new THREE.Group();fada43.name="fadaProcedural43";fada43.visible=false;scene.add(fada43);
 let asaEsq43,asaDir43,bracoEsq43,bracoDir43,cabeca43,corpo43,varinha43;
 seguro(()=>{
  const pele=new THREE.MeshStandardMaterial({color:0xf6c9a0,roughness:.55});
@@ -10013,7 +10137,7 @@ seguro(()=>{
 const sombraFada43=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
  new THREE.MeshBasicMaterial({map:texLuz,color:0x000000,transparent:true,
   opacity:.34,depthWrite:false}));
-sombraFada43.rotation.x=-Math.PI/2;sombraFada43.position.y=.018;
+sombraFada43.name="sombraFada43";sombraFada43.rotation.x=-Math.PI/2;sombraFada43.position.y=.018;
 sombraFada43.visible=false;scene.add(sombraFada43);
 // faisquinhas orbitando a fada (poucas, discretas)
 const faiscas43=(()=>{const N=26,pos=new Float32Array(N*3);
@@ -10303,7 +10427,7 @@ function atualizarDiag43(){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v51",512,338);
+ g.fillText("Galeria Virtual MK · v52",512,338);
  diagTex43.needsUpdate=true;
  status(titulo+" — "+linha2);
 }
@@ -10772,29 +10896,56 @@ document.addEventListener("visibilitychange",()=>{
 const salvarAntes46=salvarNuvem;
 let verificando46=false;
 async function salvarConfirmado46(){
- if(verificando46)return;verificando46=true;
+ if(verificando46)return false;verificando46=true;
  try{
-  await salvarAntes46();
-  const cod=codigoAtual();if(!cod)return;
-  for(let vez=0;vez<2;vez++){
-   try{
-    const r=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
-     encodeURIComponent(cod)+"&select=*",{headers:SB_H});
-    if(r.ok){const rows=await r.json();
-     if(rows.length){const ev=rows[0];
-      const fotosNuvem=Array.isArray(ev.fotos)?ev.fotos:[];
-      const igual=fotosNuvem.length===fotosUrls.length&&
-       fotosNuvem.every((u,i)=>u===fotosUrls[i]);
-      if(igual&&!pendFotos.length&&!pendVideos.length){
-       hash46=hashDe46(ev);primeira46=false;renderFotos46();
-       status("Confirmado na nuvem ☁️ "+fotosUrls.length+" foto(s) e "+
-        videosUrls.length+" vídeo(s) — o Quest pega em segundos 📱🥽");
-       return;}
-     }}
-   }catch(e){}
-   if(vez===0)await salvarAntes46(); // nao confirmou: tenta de novo
+  let ok=await salvarAntes46();
+  const cod=codigoAtual();if(!cod)return false;
+  for(let vez=0;vez<3;vez++){
+   if(ok){
+    try{
+     const r=await fetchSalvar52(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+      encodeURIComponent(cod)+"&select=*",{headers:SB_H},
+      "confirmar o salvamento na nuvem",3);
+     if(r.ok){const rows=await r.json();
+      if(rows.length){const ev=rows[0];
+       const listaIgual=(a,b)=>Array.isArray(a)&&a.length===b.length&&
+        a.every((u,i)=>u===b[i]);
+       const paredeEsperada=window.__v9Dados?
+        (window.__v9Dados().experiencias||{}).fotos_parede51:undefined;
+       const paredeOk=paredeEsperada===undefined||
+        listaIgual((ev.experiencias||{}).fotos_parede51||[],paredeEsperada);
+       const dadosConf=window.__v9Dados?window.__v9Dados():{};
+       const igual=listaIgual(ev.fotos||[],fotosUrls)&&
+        listaIgual(ev.videos||[],videosUrls)&&
+        (ev.musica||"")===(musicaUrl||"")&&
+        (ev.foto_casal||"")===(fotoCasalUrl||"")&&paredeOk&&
+        (ev.avatar||"")===(window.__avatarUrl||"")&&
+        (ev.avatar_tipo||"")===((document.getElementById("inAvatarTipo")||{}).value||ev.avatar_tipo||"")&&
+        (!dadosConf.holograma||(ev.holograma||"")===dadosConf.holograma);
+       if(igual&&!pendFotos.length&&!pendVideos.length&&
+          !pendFotoCasal&&!pendMusica){
+        hash46=hashDe46(ev);primeira46=false;renderFotos46();
+        const fora=window.__colunasRemovidas52||[];
+        status("Confirmado na nuvem ☁️ "+fotosUrls.length+" foto(s), "+
+         videosUrls.length+" vídeo(s), música e configuração — "+
+         "o Quest pega em segundos 📱🥽"+
+         (fora.length?" (só ficou de fora: "+fora.join(", ")+")":""));
+        return true;}
+      }}
+    }catch(e){}
+   }
+   if(vez<2){ // nao gravou/nao confirmou: espera e tenta o ciclo inteiro
+    status("☁️ Ainda não confirmei na nuvem. Tentando salvar de novo ("+(vez+2)+"/3)…");
+    await esperaSalvar52(1200*(vez+1));
+    ok=await salvarAntes46();
+   }
   }
-  status("⚠️ Não confirmei na nuvem ainda. Confira a internet e toque em Salvar de novo.");
+  const erro52=window.__ultimoErroSalvar52;
+  status("⚠️ Não confirmei na nuvem depois de 3 tentativas"+
+   (erro52?" — ao "+erro52.etapa+": "+erro52.motivo:"")+
+   ". Ficou guardado neste celular; confira a internet e toque em "+
+   "💾 SALVAR TUDO de novo.");
+  return false;
  }finally{verificando46=false;}
 }
 salvarNuvem=salvarConfirmado46;
@@ -10810,7 +10961,7 @@ function agendarSalvar46(){
   const cod=codigoAtual();if(!cod)return;
   if(salvando||verificando46){agendarSalvar46();return;}
   if(codigoAbertoNestaSessao!==cod)await abrirCodigo(true);
-  if(codigoAbertoNestaSessao===cod)salvarConfirmado46();
+  if(codigoAbertoNestaSessao===cod)salvarNuvem();
  },1400);
 }
 seguro(()=>{
@@ -11674,7 +11825,7 @@ async function preparar51(){
 function materializar51(){
  if(paredeUrls51===null){paredeUrls51=fotosUrls.slice();
   paredeRemovida51=false;}}
-async function subirPendParede51(){
+async function subirPendParede51(){window.__subirPendParede51=subirPendParede51;
  const cod=codigoAtual();
  if(!cod||!pendParede51.length)return !!cod;
  while(pendParede51.length){
@@ -11894,6 +12045,671 @@ seguro(()=>{
   if(antes51)antes51();};
 },"salvar tudo parede v51");
 })();
+
+
+// ============ v52: salvar sem erro + moveis de volta + fada da referencia ============
+// Relatos dele: (1) foto no celular "Nao subiu agora. Tente de novo" ao
+// salvar; (2) moveis sumiram e NAO e pra sumir — moveis bonitos de volta
+// organizados; (3) bolinhas no ar diminuir muito/bastante; (4) teto e
+// chao igual a imagem de referencia; (5) fada/avatar feia estranha —
+// fada bonita igual a referencia (vestido dourado, asas grandes),
+// interagindo, sem cara estranha.
+// Salvar: retry com motivo claro no nucleo (acima) + fila aqui (mexida
+// durante o salvamento nao se perde nem bate de frente) + tentar sozinho
+// quando a internet voltar. Moveis: a v48 escondia os grupos inteiros;
+// aqui eles voltam (sofa/poltronas/mesas/plantas/aparador/pufe reais e
+// procedurais), sem trazer feixe/reflexo/avatar/portal de volta.
+(function(){
+
+// ---------- fila de salvamento: nada se perde, nada bate de frente ----------
+const salvarAntes52=salvarNuvem;
+let fila52=null,repetir52=false,onlineArmado52=false;
+function armarOnline52(){
+ if(onlineArmado52)return;onlineArmado52=true;
+ addEventListener("online",()=>{
+  onlineArmado52=false;
+  status("🌐 Internet voltou — salvando tudo sozinho na nuvem ☁️");
+  salvarFila52();
+ },{once:true});
+}
+async function salvarFila52(){
+ if(fila52){ // ja salvando: agenda mais uma rodada com o estado novo
+  repetir52=true;
+  status("☁️ Salvando… já deixo outra rodada pronta com o que você mexeu.");
+  return fila52;
+ }
+ fila52=(async()=>{
+  let ok=false;
+  do{repetir52=false;ok=await salvarAntes52();}while(repetir52);
+  if(!ok)armarOnline52(); // falhou: tenta sozinho quando a internet voltar
+  return ok;
+ })();
+ try{return await fila52;}finally{fila52=null;}
+}
+salvarNuvem=salvarFila52;
+seguro(()=>{
+ const btn=document.getElementById("btnSalvar");if(!btn)return;
+ btn.onclick=async()=>{
+  // foto da parede pendente sobe antes (com o mesmo retry/motivo claro)
+  if(window.__subirPendParede51){
+   try{await window.__subirPendParede51();}
+   catch(e){
+    status("⚠️ Não salvou ao subir as fotos da parede: "+
+     motivoSalvar52(e)+". Ficou guardado neste celular; confira a "+
+     "internet e toque em 💾 SALVAR TUDO de novo.");
+    aviso("Não salvou: "+motivoSalvar52(e)+" ☁️");
+    armarOnline52();return;
+   }
+  }
+  await salvarNuvem();
+ };
+},"botao salvar fila v52");
+
+// ---------- moveis bonitos de volta, organizados ----------
+const moveis52=sala.getObjectByName("moveisProcedurais52");
+const moveisReais52=sala.getObjectByName("moveisReais52");
+const extrasMoveis52=sala.getObjectByName("extras16Moveis52");
+const extrasAlta52=sala.getObjectByName("extrasAlta24");
+function restaurarMoveis52(detalhe){
+ [moveis52,moveisReais52,extrasMoveis52,extrasAlta52].forEach(g=>{
+  if(g)g.visible=true;}); // v48 escondia; movel NAO some
+ if(!detalhe)return;
+ if(moveis52)moveis52.children.forEach(o=>{
+  // vigas atravessando o teto de galaxia e janela de dia: fora da foto
+  const par=o.geometry?o.geometry.parameters:null;
+  if(par&&par.width>9&&o.position.y>4)o.visible=false;
+  if(o.isGroup&&Math.abs(o.position.x+6.38)<.05&&
+     Math.abs(o.position.z+2.2)<.05)o.visible=false; // janela
+ });
+ if(extrasMoveis52)extrasMoveis52.children.forEach(o=>{
+  // fica o sofa real + sombra de contato; feixe/reflexo/poeira GPU fora
+  if(o.isPoints){o.visible=false;return;}
+  if(o.isMesh&&o.geometry){
+   const par=o.geometry.parameters||{};
+   if(o.geometry.type==="ConeGeometry"&&(par.height||0)>=2){
+    o.visible=false;return;}
+   const ms=Array.isArray(o.material)?o.material:[o.material];
+   if(ms.some(m=>m.blending===THREE.AdditiveBlending&&m.transparent)&&
+      o.position.y<.05){o.visible=false;return;} // reflexo falso no chao
+   if(ms.some(m=>m.transparent&&m.color&&m.color.getHex()===0)&&
+      o.position.y<.05)
+    ms.forEach(m=>{if(m.opacity>.16)m.opacity=.16;}); // sombra discreta
+  }
+ });
+ if(extrasAlta52)extrasAlta52.children.forEach(o=>{
+  // galhos dourados do lustre ficam (teto da foto); reflexo no chao fora
+  if(o.isMesh&&o.material&&
+     o.material.blending===THREE.AdditiveBlending&&o.position.y<.05)
+   o.visible=false;
+ });
+}
+
+// ---------- teto e chao igual a referencia ----------
+function tetoChao52(){
+ chao.visible=true;teto.visible=true;tapete.visible=true;
+ // chao: marmore claro e limpo (textura PBR da v44), sem tinta estranha
+ matChao.color.set(0xf4ead9);matChao.roughness=.34;
+ matChao.metalness=0;matChao.envMapIntensity=.55;matChao.needsUpdate=true;
+ // teto: galaxia azul-noite acesa (textura da v44), moldura dourada
+ teto.material.color.set(0xffffff);
+ if(teto.material.map&&!teto.material.emissiveMap)
+  teto.material.emissiveMap=teto.material.map;
+ if(teto.material.emissive)teto.material.emissive.set(0xb9c8ff);
+ teto.material.emissiveIntensity=.52;teto.material.roughness=1;
+ teto.material.envMapIntensity=0;teto.material.needsUpdate=true;
+ // tapete azul redondo com arabescos embaixo do album
+ tapete.position.x=0;tapete.position.z=.4;
+ if(tapete.position.y<.012)tapete.position.y=.012;
+ tapete.material.color.set(0xffffff);tapete.material.roughness=.95;
+ if(tapete.material.emissiveIntensity!==undefined)
+  tapete.material.emissiveIntensity=.30;
+ tapete.material.needsUpdate=true;
+}
+
+// ---------- bolinhas no ar: diminuir MUITO ----------
+let sprites52=[];
+function bolinhas52(){
+ scene.traverse(o=>{
+  if(o.renderOrder>=88)return; // mao/diagnostico: nao mexe
+  if(o.isPoints&&o.geometry&&o.geometry.attributes.position){
+   const total=o.geometry.attributes.position.count;
+   // so ~15% das bolinhas continuam, fininhas e bem transparentes
+   o.geometry.setDrawRange(0,Math.max(6,Math.floor(total*.15)));
+   if(o.material&&o.material.isPointsMaterial){
+    o.material.size=Math.min(o.material.size||.01,.009);
+    o.material.opacity=Math.min(o.material.opacity,.14);
+   }else if(o.material&&o.material.isShaderMaterial){
+    o.visible=false; // poeira GPU: fora de vez
+   }
+  }
+  if(o.isSprite&&o.material&&
+     o.material.blending===THREE.AdditiveBlending&&o.renderOrder<59){
+   o.material.opacity=Math.min(o.material.opacity,.22);
+   const s=Math.min(o.scale.x,.30);
+   if(o.scale.x>.30)o.scale.set(s,s,1);
+  }
+ });
+ // borboletas: poucas, pequenas e discretas (nao enxame)
+ sprites52=[];
+ scene.traverse(o=>{
+  if(!o.isSprite||!o.material||!o.material.map)return;
+  const img=o.material.map.image;
+  const src=img&&(img.src||img.currentSrc)||"";
+  if(String(src).indexOf("borboleta")>=0)sprites52.push(o);
+ });
+ sprites52.forEach((b,i)=>{
+  b.visible=i<3;
+  if(b.visible){
+   b.material.opacity=Math.min(b.material.opacity,.38);
+   const s=Math.min(b.scale.x,.30);
+   if(b.scale.x>.30)b.scale.set(s,s,1);
+  }
+ });
+}
+
+// ---------- fada bonita da referencia, interagindo ----------
+const guia52=scene.getObjectByName("guia35");
+const sprite52=guia52?guia52.getObjectByName("spriteGuia35"):null;
+const fadaEstranha52=scene.getObjectByName("fadaProcedural43");
+const sombra52=scene.getObjectByName("sombraFada43");
+let asaEsq52=null,asaDir52=null;
+seguro(()=>{
+ if(!guia52)return;
+ function asa52(lado){
+  const forma=new THREE.Shape();
+  forma.moveTo(0,0);
+  forma.bezierCurveTo(lado*.30,.48,lado*.78,.72,lado*.98,.52);
+  forma.bezierCurveTo(lado*1.08,.30,lado*.74,.08,lado*.42,.10);
+  forma.bezierCurveTo(lado*.72,-.10,lado*.66,-.44,lado*.36,-.40);
+  forma.bezierCurveTo(lado*.15,-.36,lado*.03,-.16,0,0);
+  const geo=new THREE.ShapeGeometry(forma,20);
+  const pivo=new THREE.Group();
+  pivo.position.set(lado*.07,.46,-.10); // atras dos ombros
+  const malha=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
+   color:0xffe2a0,transparent:true,opacity:.16,side:THREE.DoubleSide,
+   blending:THREE.AdditiveBlending,depthWrite:false}));
+  malha.renderOrder=58;pivo.add(malha);
+  const veios=new THREE.LineSegments(new THREE.EdgesGeometry(geo,24),
+   new THREE.LineBasicMaterial({color:0xf3d27a,transparent:true,opacity:.55}));
+  veios.renderOrder=58;pivo.add(veios);
+  guia52.add(pivo);return pivo;
+ }
+ asaEsq52=asa52(-1);asaDir52=asa52(1);
+},"asas fada v52");
+const cam52=new THREE.Vector3();
+function fada52(t){
+ const sel=document.getElementById("inPersonagem");
+ const ehFada=!!(sel&&sel.value==="fada"&&guia52&&guia52.visible);
+ // boneca procedural de cara estranha: fora, sempre
+ if(fadaEstranha52)fadaEstranha52.visible=false;
+ if(asaEsq52)asaEsq52.visible=ehFada;
+ if(asaDir52)asaDir52.visible=ehFada;
+ if(!ehFada)return;
+ // arte da referencia: vestido dourado longo, cabelo loiro, asas grandes
+ if(sprite52){
+  sprite52.visible=true;
+  sprite52.material.alphaTest=.18; // corta a franja escura do recorte
+  sprite52.material.transparent=true;
+  sprite52.material.depthWrite=false;
+ }
+ camera.getWorldPosition(cam52);
+ const dist=cam52.distanceTo(guia52.position);
+ const perto=dist<3.2;
+ // interagindo: de perto ela inclina/chama e bate as asas mais rapido;
+ // o guia ja voa porta -> album -> patrulha e o toque nela faz festa
+ const bater=Math.sin(t*(perto?11:7))*.38;
+ if(asaEsq52){asaEsq52.rotation.y=-.30-bater;asaEsq52.rotation.z=-.06;}
+ if(asaDir52){asaDir52.rotation.y=.30+bater;asaDir52.rotation.z=.06;}
+ if(sprite52){
+  sprite52.rotation.z+=Math.sin(t*1.7)*.012+(perto?.02:0);
+  const pulso=perto?1.045:1.0;
+  sprite52.scale.x*=pulso;sprite52.scale.y*=pulso;
+ }
+ guia52.children.forEach(c=>{
+  if(c.isPointLight)c.intensity=Math.min(c.intensity,3.5);
+  if(c.isPoints&&c.geometry){ // faisquinhas dela: poucas e finas
+   c.geometry.setDrawRange(0,8);
+   if(c.material){c.material.size=.016;c.material.opacity=.30;}
+  }
+  if(c.isMesh&&c.renderOrder===59&&c.material)
+   c.material.opacity=Math.min(c.material.opacity,.24); // brilho discreto
+ });
+ if(sombra52){ // sombra macia acompanhando, presenca no chao
+  sombra52.visible=true;
+  sombra52.position.x=guia52.position.x;
+  sombra52.position.z=guia52.position.z;
+ }
+}
+
+seguro(()=>{restaurarMoveis52(true);tetoChao52();bolinhas52();},"visual v52");
+renderer.xr.addEventListener("sessionstart",()=>{
+ setTimeout(()=>seguro(()=>{
+  restaurarMoveis52(true);tetoChao52();bolinhas52();
+ },"visual v52 sessao"),800);
+});
+let quadros52=0;
+const atualizarAntes52=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes52)seguro(()=>atualizarAntes52(t,dt),"atualizar v51");
+ try{
+  restaurarMoveis52(false); // movel nao some (v48 escondia todo quadro)
+  fada52(t);
+  if((quadros52++%20)===0){
+   restaurarMoveis52(true);tetoChao52();bolinhas52();
+  }
+ }catch(e){if(window.console)console.warn("[galeria] v52",e);}
+};
+})();
+
+
+
+// ============ v52 (parte 2): avatar andando + holograma com aba propria ============
+// Pedidos dele: voltar a foto do rosto enquadrada no avatar; avatar se
+// movimentando dentro do ambiente como pessoa (andar, nao estatua); lugar
+// claro no administrador pro video do holograma, com aba propria pra
+// adicionar E gravar ja no padrao certo (vertical, corpo inteiro, fundo
+// liso, guia na tela); salvar tudo ja mostrando no Quest (sync de 3s).
+(function(){
+const $52=id=>document.getElementById(id);
+const modo52=new URLSearchParams(location.search).get("modo");
+let mostrarAvatar52=true,andarAvatar52=true,hologramaNome52="";
+
+async function salvarMostrar52(rotulo){
+ if(modo52==="quest")return false;
+ const cod=codigoAtual();
+ if(!cod){status(rotulo+" pronto aqui 📱 Digite o código do evento e toque em 💾 SALVAR TUDO pra aparecer no Quest.");return false;}
+ if(codigoAbertoNestaSessao!==cod)await abrirCodigo(true);
+ status("💾 Salvando "+rotulo+" no projeto… o Quest pega sozinho em segundos 🥽");
+ const ok=await salvarNuvem();
+ if(ok)status("✅ "+rotulo+" salvo e confirmado ☁️ Já aparece no Quest (ele relê sozinho a cada 3 segundos).");
+ return ok;
+}
+window.__salvarMostrar52=salvarMostrar52;
+
+// ajustes do rosto + avatar andando vao no projeto (experiencias)
+seguro(()=>{
+ const dadosAntes=window.__v9Dados;
+ if(dadosAntes)window.__v9Dados=()=>{
+  const d=dadosAntes()||{};
+  const ajustes={};
+  ["homem","mulher","crianca","jovem"].forEach(t=>{
+   try{const a=JSON.parse(localStorage.getItem("mk-rosto-ajuste-"+t)||"null");
+    if(a)ajustes[t]=a;}catch(e){}});
+  d.experiencias=Object.assign({},d.experiencias||{},{
+   avatar_mostrar52:mostrarAvatar52,avatar_andando52:andarAvatar52,
+   avatar_ajustes52:ajustes});
+  return d;};
+ const extrasAntes=window.__aplicarExtras;
+ window.__aplicarExtras=ev=>{
+  if(extrasAntes)seguro(()=>extrasAntes(ev),"extras avatar/holo v52");
+  const ex=(ev&&ev.experiencias)||{};
+  if(typeof ex.avatar_mostrar52==="boolean")mostrarAvatar52=ex.avatar_mostrar52;
+  if(typeof ex.avatar_andando52==="boolean")andarAvatar52=ex.avatar_andando52;
+  if(ex.avatar_ajustes52)Object.keys(ex.avatar_ajustes52).forEach(t=>{
+   try{localStorage.setItem("mk-rosto-ajuste-"+t,
+    JSON.stringify(ex.avatar_ajustes52[t]));}catch(e){}});
+  const cm=$52("inAvatarMostrar52"),ca=$52("inAvatarAndando52");
+  if(cm)cm.checked=mostrarAvatar52;
+  if(ca)ca.checked=andarAvatar52;
+  if(ev&&ev.holograma)hologramaNome52="vídeo salvo no projeto";
+  atualizarRotuloHolo52();
+ };
+},"dados avatar v52");
+
+// ---------- administrador: avatar claro + aba do holograma ----------
+function secaoPorTitulo52(inicio){
+ return [...document.querySelectorAll("#painel .sec19")].find(sec=>{
+  const h=sec.querySelector("h3");
+  return h&&h.textContent.indexOf(inicio)===0;});
+}
+function moverComRotulo52(el,destino){
+ if(!el||!destino)return;
+ let a=el.previousElementSibling;
+ while(a&&a.tagName!=="LABEL")a=a.previousElementSibling;
+ if(a&&a!==el)destino.appendChild(a);
+ destino.appendChild(el);
+ el.style.display="";
+}
+function atualizarRotuloHolo52(){
+ const el=$52("hologramaAtual52");if(!el)return;
+ el.textContent=hologramaNome52
+  ?"💙 Holograma atual: "+hologramaNome52+" — aparece na sala do Quest."
+  :"💙 Nenhum vídeo de holograma ainda — adicione um pronto ou grave aqui no padrão certo.";
+}
+seguro(()=>{
+ const painel=$52("painel");if(!painel)return;
+ const css=document.createElement("style");
+ css.textContent=
+ "#avatar52,#holograma52{border:1px solid rgba(212,175,55,.5);border-radius:14px;padding:11px 12px;margin:10px 0;background:rgba(0,0,0,.28)}"+
+ "#holograma52{margin:0}"+
+ "#avatar52 h3,#holograma52 h3{margin:0 0 4px;font-family:Georgia,serif;font-size:17px;color:#f3d27a}"+
+ "#avatar52 p,#holograma52 p{font-size:12.5px;color:#e8e2d0;line-height:1.5;margin:5px 0}"+
+ "#avatar52 button,#holograma52 button{width:100%;padding:13px 12px;font-size:15.5px;border-radius:13px;margin:4px 0;text-align:left}"+
+ "#holograma52 button.destaque,#avatar52 button.destaque{text-align:center;font-size:16.5px}"+
+ ".guiaHolo52{background:rgba(212,175,55,.12);border:1px dashed rgba(212,175,55,.65);border-radius:12px;padding:9px 11px;margin:8px 0;color:#ffe9a8;font-size:13.5px;line-height:1.55}";
+ document.head.appendChild(css);
+
+ // --- avatar: foto do rosto de volta, enquadrar e andando ---
+ const secVisual=secaoPorTitulo52("3 ·");
+ const caixaAvatar=document.createElement("div");caixaAvatar.id="avatar52";
+ caixaAvatar.innerHTML="<h3>🤳 Avatar com a foto do rosto</h3>"+
+  "<p>Escolha o corpinho, adicione a <b>foto do rosto de frente</b> e "+
+  "enquadre arrastando na prévia. Na sala ele <b>anda pelo ambiente</b> "+
+  "como uma pessoa, para, olha pra você e continua — nada de estátua. "+
+  "Salvou aqui, aparece no Quest.</p>";
+ if(secVisual)secVisual.appendChild(caixaAvatar);
+ moverComRotulo52($52("inAvatarTipo"),caixaAvatar);
+ const btnRosto=$52("btnRosto");
+ if(btnRosto){btnRosto.textContent="📷 Adicionar / trocar foto do rosto";
+  btnRosto.className="destaque";caixaAvatar.appendChild(btnRosto);}
+ const ajuste=document.querySelector(".ajusteRosto19");
+ if(ajuste){ajuste.style.display="";caixaAvatar.appendChild(ajuste);}
+ const toggles=document.createElement("div");
+ toggles.innerHTML=
+  "<label class='exp'><input type='checkbox' id='inAvatarMostrar52' checked> 🤳 Mostrar o avatar na sala</label>"+
+  "<label class='exp'><input type='checkbox' id='inAvatarAndando52' checked> 🚶 Avatar andando pelo ambiente</label>";
+ caixaAvatar.appendChild(toggles);
+ $52("inAvatarMostrar52").addEventListener("change",e=>{
+  mostrarAvatar52=e.target.checked;
+  status(mostrarAvatar52?"Avatar na sala 🤳 Salvando pro Quest…":"Avatar escondido. Salvando pro Quest…");});
+ $52("inAvatarAndando52").addEventListener("change",e=>{
+  andarAvatar52=e.target.checked;
+  status(andarAvatar52?"Avatar andando pelo ambiente 🚶 Salvando pro Quest…":"Avatar parado no lugar. Salvando pro Quest…");});
+ document.querySelectorAll("details").forEach(d=>{
+  if(d.textContent.indexOf("Avatar com foto")>=0)d.style.display="";});
+ // foto escolhida: mostra na hora e salva pro Quest
+ const inRosto=$52("inRosto");
+ if(inRosto){const antes=inRosto.onchange;
+  inRosto.onchange=()=>{const tinha=!!(inRosto.files&&inRosto.files[0]);
+   if(antes)antes();
+   if(tinha){mostrarAvatar52=true;andarAvatar52=true;
+    const cm=$52("inAvatarMostrar52"),ca=$52("inAvatarAndando52");
+    if(cm)cm.checked=true;if(ca)ca.checked=true;
+    setTimeout(()=>salvarMostrar52("Avatar com o rosto"),350);}};}
+ // arrastou o enquadramento: salva o ajuste no projeto tambem
+ if(ajuste){let timerAj=null;
+  ajuste.addEventListener("pointerup",()=>{
+   clearTimeout(timerAj);
+   timerAj=setTimeout(()=>salvarMostrar52("Encaixe do rosto"),900);});}
+
+ // --- holograma: aba propria, clara, com adicionar + gravar ---
+ const secExp=secaoPorTitulo52("4 ·");
+ const secHolo=document.createElement("div");secHolo.className="sec19";
+ secHolo.id="holograma52";
+ secHolo.innerHTML="<h3>💙 Holograma — vídeo da pessoa</h3>"+
+  "<p class='explica'>Quem não pôde vir aparece em pé, em tamanho real, "+
+  "dentro da sala. Adicione o vídeo pronto ou <b>grave aqui mesmo</b> já "+
+  "no padrão certo. Salvou, aparece no Quest.</p>"+
+  "<div id='hologramaAtual52' style='color:#ffe9a8;font-size:14px;margin:4px 0'></div>"+
+  "<div class='guiaHolo52'><b>Padrão certo do vídeo:</b><br>"+
+  "📱 Celular <b>em pé (vertical)</b>, corpo inteiro — da cabeça aos pés<br>"+
+  "🧱 Fundo <b>liso de uma cor só</b> (parede lisa), luz no rosto<br>"+
+  "🚶 Pessoa parada no lugar, falando pra câmera, 30s a 1 min<br>"+
+  "👕 Roupa de cor diferente do fundo (recorta bem melhor)</div>"+
+  "<button id='btnHoloAdicionar52' type='button' class='destaque'>📁 Adicionar vídeo do holograma</button>"+
+  "<button id='btnHoloGravar52' type='button' class='destaque'>🎥 Gravar vídeo do holograma aqui</button>";
+ if(secExp)secExp.before(secHolo);else painel.appendChild(secHolo);
+ const passos=document.querySelector(".passos19");
+ if(passos)passos.innerHTML="<span>1 · Evento</span><span>2 · Fotos</span><span>3 · Visual</span><span>💙 Holograma</span><span>4 · Experiências</span><span>5 · Salvar</span>";
+ // traz todos os controles do holograma pra aba propria
+ const expHolo=$52("exp_holograma");
+ if(expHolo&&expHolo.parentElement)secHolo.appendChild(expHolo.parentElement);
+ const tituloHolo=[...painel.querySelectorAll(".ajuda-titulo")]
+  .find(d=>d.textContent.indexOf("holograma")>=0);
+ if(tituloHolo){
+  let n=tituloHolo;
+  const bloco=[];
+  while(n&&n.tagName!=="DETAILS"&&!n.classList.contains("sec19")&&
+        n.id!=="holograma52"){bloco.push(n);n=n.nextElementSibling;}
+  bloco.forEach(el=>secHolo.appendChild(el));}
+ const btnHolo=$52("btnHolograma");
+ if(btnHolo){btnHolo.textContent="📁 Trocar vídeo do holograma";
+  secHolo.appendChild(btnHolo);}
+ ["inHoloTol","inHoloModo","inHoloAltura"].forEach(id=>
+  moverComRotulo52($52(id),secHolo));
+ ["inHoloRecortar","inHoloPortaSegura"].forEach(id=>{
+  const el=$52(id);
+  if(el&&el.parentElement)secHolo.appendChild(el.parentElement);});
+ document.querySelectorAll("details").forEach(d=>{
+  if(d.textContent.indexOf("Holograma de quem")>=0)secHolo.appendChild(d);});
+ $52("btnHoloAdicionar52").onclick=()=>{const i=$52("inHolograma");if(i)i.click();};
+ $52("btnHoloGravar52").onclick=()=>abrirGravador52();
+ const inHolo=$52("inHolograma");
+ if(inHolo){const antes=inHolo.onchange;
+  inHolo.onchange=()=>{const f=inHolo.files&&inHolo.files[0];
+   if(antes)antes();
+   if(f){hologramaNome52=f.name;atualizarRotuloHolo52();
+    const exp=$52("exp_holograma");if(exp)exp.checked=true;
+    setTimeout(()=>salvarMostrar52("Vídeo do holograma"),350);}};}
+ atualizarRotuloHolo52();
+},"admin avatar/holograma v52");
+
+// ---------- gravador do holograma: guia na tela, padrao certo ----------
+let stream52=null,rec52=null,pedacos52=[],blob52=null,urlBlob52="",
+    frente52=false,inicioRec52=0,timerRec52=null;
+function pararCamera52(){
+ if(stream52){stream52.getTracks().forEach(t=>t.stop());stream52=null;}
+ if(timerRec52){clearInterval(timerRec52);timerRec52=null;}
+}
+async function ligarCamera52(){
+ const video=$52("holoVideo52"),msg=$52("holoMsg52");
+ pararCamera52();
+ const tentativas=[
+  {video:{facingMode:{ideal:frente52?"user":"environment"},
+   width:{ideal:720},height:{ideal:1280},aspectRatio:{ideal:9/16},
+   frameRate:{ideal:30,max:30}},audio:{echoCancellation:true,noiseSuppression:true}},
+  {video:{facingMode:frente52?"user":"environment"},audio:true},
+  {video:true,audio:true}];
+ let ultimoErro=null;
+ for(const c of tentativas){
+  try{stream52=await navigator.mediaDevices.getUserMedia(c);break;}
+  catch(e){ultimoErro=e;}}
+ if(!stream52)throw ultimoErro||new Error("camera");
+ video.controls=false;video.removeAttribute("src");video.srcObject=stream52;
+ video.style.transform=frente52?"scaleX(-1)":"";
+ video.muted=true;await video.play().catch(()=>{});
+ if(msg)msg.textContent="Enquadre a pessoa inteira dentro da silhueta: cabeça no círculo, pés na linha de baixo, fundo liso atrás. Depois toque em ● Gravar.";
+}
+function abrirGravador52(){
+ seguro(()=>{
+  if(!$52("gravadorHolo52")){
+   const css=document.createElement("style");
+   css.textContent=
+   "#gravadorHolo52{position:fixed;inset:0;z-index:9999;background:rgba(5,8,24,.96);display:flex;flex-direction:column;align-items:center;padding:12px;box-sizing:border-box;color:#fff;font-family:system-ui}"+
+   "#gravadorHolo52 h3{margin:2px 0 6px;font-size:19px;color:#aeeaff;text-align:center}"+
+   "#holoPalco52{position:relative;width:min(92vw,400px);aspect-ratio:9/16;max-height:62vh;background:#000;border-radius:16px;overflow:hidden;border:2px solid rgba(110,227,255,.6)}"+
+   "#holoVideo52{width:100%;height:100%;object-fit:cover;display:block}"+
+   "#holoGuia52{position:absolute;inset:0;pointer-events:none}"+
+   "#holoMsg52{max-width:430px;text-align:center;font-size:14px;line-height:1.5;color:#e8f6ff;margin:8px 0}"+
+   "#gravadorHolo52 .linha52{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:460px}"+
+   "#gravadorHolo52 button{padding:13px 16px;border-radius:13px;border:1px solid rgba(212,175,55,.6);background:#17172a;color:#ffe9a8;font-size:15.5px}"+
+   "#btnRec52{background:#7a1f2b!important;color:#fff!important;font-weight:700}"+
+   "#holoTempo52{font-size:17px;color:#ff8fa3;font-weight:700;min-height:22px}";
+   document.head.appendChild(css);
+   const ov=document.createElement("div");ov.id="gravadorHolo52";
+   ov.innerHTML="<h3>🎥 Gravar holograma — padrão certo</h3>"+
+    "<div id='holoPalco52'><video id='holoVideo52' playsinline autoplay muted></video>"+
+    "<svg id='holoGuia52' viewBox='0 0 360 640' preserveAspectRatio='none'>"+
+    "<rect x='14' y='14' width='332' height='612' rx='18' fill='none' stroke='rgba(255,233,168,.75)' stroke-width='3' stroke-dasharray='10 8'/>"+
+    "<circle cx='180' cy='105' r='58' fill='none' stroke='#6fe3ff' stroke-width='4'/>"+
+    "<path d='M180 163 C120 190 96 240 92 330 L104 560 M180 163 C240 190 264 240 268 330 L256 560' fill='none' stroke='#6fe3ff' stroke-width='4' stroke-linecap='round'/>"+
+    "<line x1='55' y1='575' x2='305' y2='575' stroke='#ffe9a8' stroke-width='5' stroke-linecap='round'/>"+
+    "<text x='180' y='42' text-anchor='middle' fill='#ffe9a8' font-size='21' font-weight='700'>CABEÇA AQUI</text>"+
+    "<text x='180' y='612' text-anchor='middle' fill='#ffe9a8' font-size='21' font-weight='700'>PÉS NESTA LINHA</text>"+
+    "</svg></div>"+
+    "<div id='holoTempo52'></div>"+
+    "<p id='holoMsg52'>📱 Celular em pé · corpo inteiro na silhueta · fundo liso de uma cor só · luz no rosto. Afaste o celular até caber da cabeça aos pés.</p>"+
+    "<div class='linha52'>"+
+    "<button id='btnRec52' type='button'>● Gravar</button>"+
+    "<button id='btnVirarCam52' type='button'>🔄 Virar câmera</button>"+
+    "<button id='btnUsarHolo52' type='button' style='display:none'>✅ Usar este vídeo</button>"+
+    "<button id='btnRegravar52' type='button' style='display:none'>↩️ Gravar de novo</button>"+
+    "<button id='btnFecharRec52' type='button'>✕ Fechar</button></div>";
+   document.body.appendChild(ov);
+   $52("btnFecharRec52").onclick=fecharGravador52;
+   $52("btnVirarCam52").onclick=async()=>{
+    if(rec52&&rec52.state==="recording")return;
+    frente52=!frente52;
+    try{await ligarCamera52();}catch(e){erroCamera52(e);}};
+   $52("btnRec52").onclick=alternarGravacao52;
+   $52("btnRegravar52").onclick=async()=>{
+    blob52=null;
+    if(urlBlob52){URL.revokeObjectURL(urlBlob52);urlBlob52="";}
+    $52("btnUsarHolo52").style.display="none";
+    $52("btnRegravar52").style.display="none";
+    $52("btnRec52").style.display="";
+    try{await ligarCamera52();}catch(e){erroCamera52(e);}};
+   $52("btnUsarHolo52").onclick=usarGravado52;
+  }
+  $52("gravadorHolo52").style.display="flex";
+  blob52=null;
+  $52("btnUsarHolo52").style.display="none";
+  $52("btnRegravar52").style.display="none";
+  $52("btnRec52").style.display="";
+  $52("btnRec52").textContent="● Gravar";
+  $52("holoTempo52").textContent="";
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||
+     typeof MediaRecorder==="undefined"){
+   erroCamera52(new Error("sem gravador"));return;}
+  ligarCamera52().catch(erroCamera52);
+ },"abrir gravador holograma v52");
+}
+function erroCamera52(e){
+ const msg=$52("holoMsg52");
+ const nome=e&&e.name||"";
+ if(msg)msg.textContent=(nome==="NotAllowedError"||nome==="SecurityError")
+  ?"⚠️ A câmera foi bloqueada. Toque no cadeado ao lado do endereço, permita Câmera e Microfone e abra de novo. Ou use 📁 Adicionar vídeo pronto."
+  :"⚠️ Não consegui abrir a câmera neste aparelho. Use 📁 Adicionar vídeo pronto — gravado em pé, corpo inteiro e fundo liso.";
+}
+function fecharGravador52(){
+ if(rec52&&rec52.state==="recording"){try{rec52.stop();}catch(e){}}
+ pararCamera52();
+ const ov=$52("gravadorHolo52");if(ov)ov.style.display="none";
+}
+function alternarGravacao52(){
+ const btn=$52("btnRec52"),msg=$52("holoMsg52"),tempo=$52("holoTempo52");
+ if(rec52&&rec52.state==="recording"){rec52.stop();return;}
+ if(!stream52){ligarCamera52().catch(erroCamera52);return;}
+ const tipos=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4",
+  "video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+ const mime=tipos.find(t=>{try{return MediaRecorder.isTypeSupported(t);}catch(e){return false;}});
+ try{
+  rec52=new MediaRecorder(stream52,mime?{mimeType:mime,
+   videoBitsPerSecond:2500000,audioBitsPerSecond:128000}:
+   {videoBitsPerSecond:2500000,audioBitsPerSecond:128000});
+ }catch(e){erroCamera52(e);return;}
+ pedacos52=[];blob52=null;
+ rec52.ondataavailable=e=>{if(e.data&&e.data.size)pedacos52.push(e.data);};
+ rec52.onstop=()=>{
+  pararCamera52();
+  const tipo=rec52.mimeType||mime||"video/webm";
+  blob52=new Blob(pedacos52,{type:tipo});
+  const video=$52("holoVideo52");
+  if(urlBlob52)URL.revokeObjectURL(urlBlob52);
+  urlBlob52=URL.createObjectURL(blob52);
+  video.srcObject=null;video.src=urlBlob52;video.muted=false;
+  video.controls=true;video.style.transform="";
+  video.play().catch(()=>{});
+  btn.style.display="none";
+  $52("btnUsarHolo52").style.display="";
+  $52("btnRegravar52").style.display="";
+  const seg=Math.round((Date.now()-inicioRec52)/1000);
+  if(msg)msg.textContent="Confira: corpo inteiro, fundo liso e voz clara? ("+seg+"s, "+
+   (blob52.size/1048576).toFixed(1).replace(".",",")+" MB) Toque em ✅ Usar este vídeo pra salvar e aparecer no Quest.";
+  if(tempo)tempo.textContent="";
+ };
+ inicioRec52=Date.now();
+ rec52.start(500);
+ btn.textContent="■ Parar gravação";
+ if(msg)msg.textContent="🔴 Gravando… pessoa parada no lugar, olhando pra câmera e falando. Toque em ■ Parar quando terminar (máximo 1min30).";
+ if(timerRec52)clearInterval(timerRec52);
+ timerRec52=setInterval(()=>{
+  const seg=Math.floor((Date.now()-inicioRec52)/1000);
+  if(tempo)tempo.textContent="🔴 "+Math.floor(seg/60)+":"+String(seg%60).padStart(2,"0");
+  if(seg>=90&&rec52&&rec52.state==="recording")rec52.stop();
+ },250);
+}
+async function usarGravado52(){
+ if(!blob52)return;
+ const ext=(blob52.type.indexOf("mp4")>=0)?"mp4":"webm";
+ const arq=new File([blob52],"holograma-gravado."+ext,{type:blob52.type});
+ window.__pendHolograma=arq;
+ hologramaNome52="vídeo gravado aqui ("+ext.toUpperCase()+")";
+ atualizarRotuloHolo52();
+ const exp=$52("exp_holograma");if(exp)exp.checked=true;
+ if(window.__aplicarHolograma52)
+  seguro(()=>window.__aplicarHolograma52(URL.createObjectURL(arq)),"holograma gravado v52");
+ fecharGravador52();
+ aviso("Holograma gravado 💙 Salvando pro Quest…");
+ await salvarMostrar52("Vídeo do holograma");
+}
+
+// ---------- avatar andando pelo ambiente (pessoa, nao estatua) ----------
+const rota52=[[-4.7,1.8],[-3.5,3.3],[-1.7,4.25],[1.7,4.25],[3.6,3.1],
+ [4.7,1.1],[3.9,-1.3],[1.8,-2.9],[-1.8,-2.9],[-3.9,-1.2]];
+let alvo52=1,pausa52=0,passo52=0,angulo52=0,quadrosAv52=0,esconderAv52=[];
+const camAv52=new THREE.Vector3();
+function girarSuave52(atual,alvo,dt){
+ let d=alvo-atual;
+ while(d>Math.PI)d-=Math.PI*2;
+ while(d<-Math.PI)d+=Math.PI*2;
+ return atual+d*Math.min(1,dt*4.5);
+}
+function avatarAndando52(t,dt){
+ const av=window.__avatarRealista;
+ // boneco procedural antigo e reflexo parado: fora; fica o realista
+ if(window.__avatar)window.__avatar.visible=false;
+ if(window.__avatarEspelho)window.__avatarEspelho.visible=false;
+ if((quadrosAv52++%45)===0){ // confere de tempos em tempos (FPS no Quest)
+  esconderAv52=[];
+  sala.traverse(o=>{
+   if(o.isGroup&&o!==av&&o.getObjectByName&&
+      o.getObjectByName("corpoRealista"))esconderAv52.push(o); // reflexo
+   else if(Math.abs(o.position.x+4.95)<.05&&o.position.y>1.9&&
+      o.position.y<2.6&&Math.abs(o.position.z-1.8)<.05)
+    esconderAv52.push(o); // plaquinha "Seu avatar"
+  });}
+ esconderAv52.forEach(o=>{o.visible=false;});
+ if(!av)return;
+ av.visible=mostrarAvatar52&&sala.visible;
+ if(!av.visible)return;
+ const passoDt=Math.min(.05,Math.max(0,dt||0));
+ camera.getWorldPosition(camAv52);
+ const distPessoa=Math.hypot(camAv52.x-av.position.x,camAv52.z-av.position.z);
+ if(!andarAvatar52||pausa52>0||distPessoa<1.25){
+  // parado: olha pra pessoa, respira — interagindo, nao estatua
+  if(pausa52>0)pausa52-=passoDt;
+  const alvoAng=Math.atan2(camAv52.x-av.position.x,camAv52.z-av.position.z);
+  angulo52=girarSuave52(angulo52,alvoAng,passoDt);
+  av.rotation.set(0,angulo52,Math.sin(t*1.5)*.012);
+  av.position.y=Math.sin(t*1.6)*.012;
+  return;
+ }
+ const destino=rota52[alvo52];
+ const dx=destino[0]-av.position.x,dz=destino[1]-av.position.z;
+ const dist=Math.hypot(dx,dz);
+ if(dist<.12){
+  alvo52=(alvo52+1)%rota52.length;
+  pausa52=2.2+((alvo52*37)%3); // para, olha em volta, continua
+  return;
+ }
+ const vel=.55; // passo de pessoa passeando
+ av.position.x+=dx/dist*vel*passoDt;
+ av.position.z+=dz/dist*vel*passoDt;
+ passo52+=passoDt*5.2;
+ av.position.y=Math.abs(Math.sin(passo52))*.045; // sobe/desce do passo
+ const alvoAng=Math.atan2(dx,dz);
+ angulo52=girarSuave52(angulo52,alvoAng,passoDt);
+ av.rotation.set(Math.sin(passo52)*.018,angulo52,Math.sin(passo52)*.028);
+}
+const atualizarAntes52b=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes52b)seguro(()=>atualizarAntes52b(t,dt),"atualizar v52");
+ try{avatarAndando52(t,dt);}
+ catch(e){if(window.console)console.warn("[galeria] avatar v52",e);}
+};
+})();
+
 
 window.__galeriaCompleto=true;
 </script>
