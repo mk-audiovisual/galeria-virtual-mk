@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v28</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v26</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -3126,11 +3126,11 @@ seguro(()=>{
    const sofaReal=gltf.scene;
    const caixaS=new THREE.Box3().setFromObject(sofaReal);
    const tam=new THREE.Vector3();caixaS.getSize(tam);
-   const escala=2.9/Math.max(tam.x,.01);sofaReal.scale.setScalar(escala);
+   const escala=3.3/Math.max(tam.x,.01);sofaReal.scale.setScalar(escala);
    const caixa2=new THREE.Box3().setFromObject(sofaReal);
-   sofaReal.position.set(3.10,-caixa2.min.y,4.92);sofaReal.rotation.y=Math.PI;
+   sofaReal.position.set(2.9,-caixa2.min.y,4.55);sofaReal.rotation.y=Math.PI;
    sofaReal.traverse(o=>{if(o.isMesh&&o.material){o.material.envMapIntensity=.6;}});
-   extras16.add(sofaReal);blobSombra(3.10,4.92,1.65,.8,.42);
+   extras16.add(sofaReal);blobSombra(2.9,4.55,1.9,.9,.42);
   },undefined,()=>{});
  }).catch(()=>{});
 },"sofa GLTF v16");
@@ -3248,13 +3248,13 @@ function esconderPerto(cx,cz,raio,soGrupos){
    else if(o.isMesh)o.visible=false;}});}
 const PECAS=[
  // arquivo, posicoes [x,z,rotY,escalaAlturaOuLargura], esconder procedural [x,z,raio]
- ["poltrona",[[-3.10,4.85,Math.PI,1.02],[-1.55,4.85,Math.PI,1.02]],[[-1.6,4.85,1.9]]],
- ["mesa-centro",[[-2.32,3.82,0,1.15]],[[-1.6,3.55,.85]]],
- ["criado",[[0.55,4.90,Math.PI,1],[-4.35,4.85,Math.PI,1]],[[1.15,4.85,.55],[-4.35,4.85,.55]]],
+ ["poltrona",[[-2.65,4.72,Math.PI,1.02],[-0.55,4.72,Math.PI,1.02]],[[-1.6,4.85,1.9]]],
+ ["mesa-centro",[[-1.6,3.5,0,1.35]],[[-1.6,3.55,.85]]],
+ ["criado",[[1.15,4.85,Math.PI,1],[-4.35,4.85,Math.PI,1]],[[1.15,4.85,.55],[-4.35,4.85,.55]]],
  ["planta",[[-5.85,-4.35,0,1.65],[5.85,-4.35,2.2,1.65]],[[-5.9,-4.4,.75],[5.9,-4.4,.75]]],
  ["aparador",[[0,-4.62,0,1.6]],[]],
  ["vaso",[[0,0,0,.5]],[]], // em cima do aparador (y ajustado abaixo)
- ["pufe",[[3.10,3.78,.4,1]],[]],
+ ["pufe",[[4.3,4.85,.4,1]],[]],
  ["lustre",[[0,.4,0,1.7]],[]]
 ];
 seguro(()=>{
@@ -3859,14 +3859,14 @@ function mostrarRespostaFada19(txt){
  balaoFada19.visible=true;
  fadaRespostaAte19=performance.now()+8000;
 }
-function responderFada19(txt,tom){
+function responderFada19(txt){
  mostrarRespostaFada19(txt);
  if("speechSynthesis" in window){
   try{
    window.__fadaRespostaLiberada19=true;
    if(speechSynthesis.speaking)speechSynthesis.cancel();
    const u=new SpeechSynthesisUtterance(txt.replace(/[✨📖🚪💛🧚🎥▶️]/g,""));
-   u.lang="pt-BR";u.rate=1.0;u.pitch=(typeof tom==="number"?tom:1.35);u.volume=.95;
+   u.lang="pt-BR";u.rate=1.03;u.pitch=1.35;u.volume=.95;
    const voz=speechSynthesis.getVoices().find(v=>/pt[-_]BR/i.test(v.lang))||
              speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang));
    if(voz)u.voice=voz;
@@ -3876,7 +3876,6 @@ function responderFada19(txt,tom){
   }catch(e){window.__fadaRespostaLiberada19=false;}
  }
 }
-window.__guiaResponder27=responderFada19; // v27: guia avisa o tempo falando
 function respostaPara19(pergunta){
  const p=(pergunta||"").toLowerCase();
  const nome=nomeAlbum19();
@@ -4405,7 +4404,7 @@ seguro(()=>{
  // bau do tesouro fora do caminho album -> porta
  sala.traverse(o=>{
   if(o.isGroup&&Math.abs(o.position.x-2.9)<.03&&Math.abs(o.position.z-2.9)<.03)
-   o.position.set(-5.55,0,4.55);});
+   o.position.set(2.15,0,4.55);});
  // rotulos das experiencias menores, sem cobrir quadros atras
  sala.traverse(o=>{
   if(!o.isMesh||!o.geometry||o.geometry.type!=="PlaneGeometry")return;
@@ -4917,7 +4916,7 @@ seguro(()=>{
  const cfgFoto=[
   [-4.7,2.48,-4.52,.10,-.045],[-2.75,2.02,-4.6,.05,.035],
   [2.75,2.52,-4.56,-.06,.04],[4.7,2.08,-4.52,-.11,-.035],
-  [-5.92,2.52,-3.4,Math.PI/2-.09,.04],[-5.92,2.04,3.62,Math.PI/2+.07,-.035],
+  [-5.92,2.52,-3.4,Math.PI/2-.09,.04],[-5.92,2.04,2.6,Math.PI/2+.07,-.035],
   [5.92,2.5,-3.4,-Math.PI/2+.09,-.04],[5.92,2.06,-.6,-Math.PI/2-.07,.035]];
  const cfgVideo=[
   [-5.92,2.28,-.4,Math.PI/2-.06,-.03],[5.92,2.32,1.3,-Math.PI/2+.06,.03]];
@@ -6339,36 +6338,6 @@ async function gerarLembranca26(){
 // pra equipe, aviso gentil faltando 30s, e no fim a lembranca com QR +
 // tela de obrigado. Encerrar agora e +1 minuto tambem vao pela nuvem.
 let sessao26=null,avisou30_26="",fimFeito26="",iniciouLocal26=false,gracaFim26=null;
-let avisosGuia27={}; // v27: 1min/30s/fim ja falados, sem repetir
-function guiaFalaTempo27(){const c=$26("inGuiaFalaTempo27");
- if(sessao26&&typeof sessao26.guiaFalaTempo==="boolean")return sessao26.guiaFalaTempo;
- return !!(c&&c.checked);}
-const GUIAS_TEMPO27={
- fada:{chama:"Meu anjo",obrigado:"Obrigada",tom:1.35},
- princesa:{chama:"Meu anjo",obrigado:"Obrigada",tom:1.3},
- sereia:{chama:"Meu anjo",obrigado:"Obrigada",tom:1.3},
- estrela:{chama:"Meu anjo",obrigado:"Obrigada",tom:1.25},
- borboleta:{chama:"Meu anjo",obrigado:"Obrigada",tom:1.4},
- passarinho:{chama:"Meu anjo",obrigado:"Obrigado",tom:1.45},
- heroi:{chama:"Campeão",obrigado:"Obrigado",tom:.85},
- astronauta:{chama:"Tripulante",obrigado:"Obrigado",tom:.95},
- futebol:{chama:"Craque",obrigado:"Obrigado",tom:.9}};
-function guiaTempo27(){
- const sel=$26("inPersonagem");const k=sel?sel.value:"fada";
- return k==="nenhum"?null:(GUIAS_TEMPO27[k]||GUIAS_TEMPO27.fada);}
-function guiaAvisaTempo27(marca){
- // opcional: so fala se o interruptor estiver ligado; desligado, so o escrito
- if(!guiaFalaTempo27()||!renderer.xr.isPresenting)return;
- const guia=guiaTempo27();if(!guia||!window.__guiaResponder27)return;
- const chave=(sessao26?sessao26.id:"")+"|"+(sessao26?sessao26.fimEm:"")+"|"+marca;
- if(avisosGuia27[chave])return;avisosGuia27[chave]=true;
- const txt=marca==="1min"
-  ?guia.chama+", nossa tour já tá acabando: falta só um minutinho. Aproveita pra ver o que você mais gostou!"
-  :marca==="30s"
-  ?guia.chama+", falta só meio minutinho pra nossa tour acabar. Já já eu te mostro sua lembrança."
-  :guia.chama+", nossa tour chegou ao fim. "+guia.obrigado+" por viver essa experiência! Escaneia o QR Code que vai aparecer e leva sua lembrança pra casa.";
- try{window.__guiaResponder27(txt,guia.tom);}catch(e){}
-}
 function fmtTempo26(ms){
  const s=Math.max(0,Math.ceil(ms/1000));
  return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
@@ -6462,9 +6431,6 @@ function aplicarSessao26(sessao,origem){
  const mudou=!sessao26||sessao26.id!==sessao.id||
   sessao26.fimEm!==sessao.fimEm||sessao26.estado!==sessao.estado;
  sessao26=sessao;
- const chkGuia27=$26("inGuiaFalaTempo27");
- if(chkGuia27&&typeof sessao.guiaFalaTempo==="boolean")
-  chkGuia27.checked=sessao.guiaFalaTempo;
  if(sessao.estado==="lembranca"&&gracaFim26){
   clearTimeout(gracaFim26);gracaFim26=null;}
  if(mudou&&sessao.estado==="ativa"){
@@ -6514,19 +6480,11 @@ function atualizarContagem26(){
  contagemVR26.escrever([{texto:"⏱️ "+fmtTempo26(falta),tam:96,negrito:true,
   cor:falta<=30000?"#ffb3a8":"#ffe9a8"}],{fundo:"rgba(10,8,20,.55)"});
  contagemVR26.mesh.visible=renderer.xr.isPresenting;
- if(falta<=60000&&falta>30000&&
-    avisosGuia27[sessao26.id+"|"+sessao26.fimEm+"|escrito1min"]!==true){
-  avisosGuia27[sessao26.id+"|"+sessao26.fimEm+"|escrito1min"]=true;
-  if(renderer.xr.isPresenting)
-   mostrarAvisoVR26("✨ Falta só um minutinho ✨",6);
-  guiaAvisaTempo27("1min");
- }
  if(falta<=30000&&falta>0&&avisou30_26!==sessao26.id+"|"+sessao26.fimEm){
   avisou30_26=sessao26.id+"|"+sessao26.fimEm;
   aviso("✨ Sua experiência está chegando ao fim ✨");
   if(renderer.xr.isPresenting)
    mostrarAvisoVR26("✨ Sua experiência está chegando ao fim ✨",7);
-  guiaAvisaTempo27("30s");
  }
  if(falta<=0)encerrarExperiencia26();
 }
@@ -6552,7 +6510,6 @@ async function fazerFim26(){
  sessao26=Object.assign({},sessao26,{estado:"lembranca",atualizadoEm:Date.now()});
  contagemVR26.mesh.visible=false;avisoVR26.mesh.visible=false;
  mostrarObrigado26(true);
- guiaAvisaTempo27("fim");
  aviso("💛 Obrigado! Preparando sua lembrança 🎁");
  try{await gravarSessao26(sessao26);}catch(e){}
  await gerarLembranca26();
@@ -6565,12 +6522,10 @@ async function iniciarExperiencia26(){
  const sel=$26("inTempo26");
  const minutos=sel?parseInt(sel.value,10):0;
  const agora=Date.now();
- const chkGuia27=$26("inGuiaFalaTempo27");
  const sessao={id:"s"+agora+"-"+Math.random().toString(36).slice(2,7),
   estado:"ativa",duracaoSeg:minutos>0?minutos*60:0,inicioEm:agora,
-  fimEm:minutos>0?agora+minutos*60*1000:0,atualizadoEm:agora,
-  guiaFalaTempo:!!(chkGuia27&&chkGuia27.checked)};
- iniciouLocal26=true;avisou30_26="";fimFeito26="";avisosGuia27={};
+  fimEm:minutos>0?agora+minutos*60*1000:0,atualizadoEm:agora};
+ iniciouLocal26=true;avisou30_26="";fimFeito26="";
  aplicarSessao26(sessao,"local");
  aviso(minutos>0?"⏱️ Experiência de "+minutos+" min iniciada!":"⏱️ Experiência iniciada (tempo livre)");
  try{
@@ -6611,7 +6566,7 @@ seguro(()=>{
  const titulo=document.createElement("div");titulo.className="ajuda-titulo";
  titulo.textContent="⏱️ Tempo da experiência (controle pelo celular)";
  const explica=document.createElement("p");explica.className="explica";
- explica.textContent="Escolha o tempo por pessoa e toque em Iniciar quando ela entrar. O Quest obedece pelo código do evento: faltando 1 minuto e 30s avisa a pessoa com gentileza, e no fim mostra a lembrança com QR Code e a tela de obrigado.";
+ explica.textContent="Escolha o tempo por pessoa e toque em Iniciar quando ela entrar. O Quest obedece pelo código do evento: faltando 30s avisa a pessoa com gentileza, e no fim mostra a lembrança com QR Code e a tela de obrigado.";
  const rotulo=document.createElement("label");
  rotulo.textContent="Tempo por pessoa";
  const sel=document.createElement("select");sel.id="inTempo26";
@@ -6628,31 +6583,12 @@ seguro(()=>{
  const btnEncerrar=document.createElement("button");
  btnEncerrar.id="btnEncerrarExp26";btnEncerrar.textContent="⏹️ Encerrar agora (mostra o QR)";
  btnEncerrar.onclick=encerrarAgora26;
- const rotGuia27=document.createElement("label");rotGuia27.className="exp";
- const chkGuia27=document.createElement("input");
- chkGuia27.type="checkbox";chkGuia27.id="inGuiaFalaTempo27";
- try{chkGuia27.checked=localStorage.getItem("mk_guia_fala_tempo")==="1";}catch(e){}
- rotGuia27.appendChild(chkGuia27);
- rotGuia27.appendChild(document.createTextNode(
-  " 🗣️ Guia avisa o tempo falando (opcional: a fada/personagem avisa faltando 1 minuto, 30 segundos e no fim, chamando pro QR da lembrança)"));
- chkGuia27.addEventListener("change",async()=>{
-  try{localStorage.setItem("mk_guia_fala_tempo",chkGuia27.checked?"1":"0");}catch(e){}
-  aviso(chkGuia27.checked?"🗣️ Guia vai avisar o tempo falando":"🔇 Guia não fala o tempo — só o aviso escrito");
-  // valendo ja na experiencia rodando: sobe pro Quest pelo codigo do evento
-  if(sessao26&&sessao26.estado==="ativa"){
-   const sessao=Object.assign({},sessao26,
-    {guiaFalaTempo:chkGuia27.checked,atualizadoEm:Date.now()});
-   aplicarSessao26(sessao,"local");
-   try{await gravarSessao26(sessao);}catch(e){}
-  }
- });
  const st=document.createElement("p");st.className="explica";st.id="sessaoStatus26";
  st.textContent="⏱️ Nenhuma experiência rodando agora.";
  destino.appendChild(titulo);destino.appendChild(explica);
  destino.appendChild(rotulo);destino.appendChild(sel);
  destino.appendChild(btnIniciar);destino.appendChild(btnMais);
- destino.appendChild(btnEncerrar);destino.appendChild(rotGuia27);
- destino.appendChild(st);
+ destino.appendChild(btnEncerrar);destino.appendChild(st);
  // entrar no VR/realidade mista ja inicia a contagem (se tiver tempo escolhido)
  ["btnMR","btnVR"].forEach(id=>{
   const b=$26(id);if(!b)return;
@@ -6694,159 +6630,6 @@ seguro(()=>{
  };
 },"lembranca v26");
 })();
-
-// ============ v28: quadros certos, sala arrumada, guia aparece, album limpo ============
-// Correcoes do teste dele: (1) imagem exatamente DENTRO da moldura, flutuando
-// junto; (2) poltronas/moveis sem sobrepor nada (posicoes novas no codigo);
-// (3) sala arrumada, caminho livre; (4) guia escolhido no menu aparece na
-// cena sempre; (5) nada verde/estranho sobre o album.
-(function(){
-const $28=id=>document.getElementById(id);
-
-// ---------- 1) QUADROS: foto dentro da moldura, sem filete/halo deslocado ----------
-// Causa: o filete dourado externo e os halos atras do quadro (v24/vivos),
-// vistos de lado, pareciam uma segunda moldura fora da foto; e foto deitada
-// (16:9 dos cultos) esticava no quadro em pe. Agora: fora filete/halo atras,
-// foto recortada "cover" pro formato exato do quadro, centrada na moldura.
-const quadros28=[];
-seguro(()=>{
- const grupos=[];
- sala.traverse(o=>{if(o.isGroup&&o.userData&&o.userData.img)grupos.push(o);});
- praia.traverse(o=>{if(o.isGroup&&o.userData&&o.userData.img)grupos.push(o);});
- grupos.forEach(q=>{
-  const img=q.userData.img;if(!img||!img.geometry)return;
-  img.position.set(0,0,.055);img.scale.set(1,1,1);img.rotation.set(0,0,0);
-  q.children.slice().forEach(c=>{
-   if(c===img||!c.isMesh)return;
-   // filete externo/halo atras da moldura: some (era o "quadro fora da foto")
-   if(c.position.z<=-.04&&(c.geometry.type==="BoxGeometry"||
-      c.geometry.type==="PlaneGeometry"))c.visible=false;
-  });
-  quadros28.push({q,img,fonte:null,
-   w:img.geometry.parameters.width,h:img.geometry.parameters.height});
- });
-},"quadros dentro da moldura v28");
-function cover28(item){
- const img=item.img,mapa=img.material&&img.material.map;
- if(!mapa||!mapa.image)return;
- const iw=mapa.image.videoWidth||mapa.image.width||0;
- const ih=mapa.image.videoHeight||mapa.image.height||0;
- if(!iw||!ih)return;
- if(item.fonte!==mapa){ // textura propria do quadro (nao mexe no album)
-  const clone=mapa.clone();clone.needsUpdate=true;
-  img.material.map=clone;img.material.needsUpdate=true;item.fonte=clone;
- }
- const t=img.material.map,a=item.w/item.h,ia=iw/ih;
- t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
- if(ia>a){t.repeat.set(a/ia,1);t.offset.set((1-a/ia)/2,0);}
- else{t.repeat.set(1,ia/a);t.offset.set(0,(1-ia/a)/2);}
- if(t.isVideoTexture)t.needsUpdate=true;
-}
-
-// ---------- 4) GUIA ESCOLHIDO APARECE NA CENA, SEMPRE ----------
-// Causas: guia novo (heroi/princesa/etc.) nao religava o movimento se antes
-// estava "sem personagem" (ficava congelado longe, fora da vista) e a patrulha
-// levava a fada pra porta do cenario por 13s. Agora: selecao reposiciona o
-// guia perto do album, textura recarrega na hora e ele fica na area visivel.
-let guiaSprite28=null,guiaGrp28=null;
-seguro(()=>{
- scene.traverse(o=>{
-  if(!guiaSprite28&&o.isMesh&&o.renderOrder===60&&o.geometry&&
-     o.geometry.type==="PlaneGeometry"&&Math.abs(o.geometry.parameters.width-1.42)<.01){
-   guiaSprite28=o;guiaGrp28=o.parent;}
- });
-},"acha guia v28");
-const ARTES_GUIA28={fada:"assets/fada.webp",heroi:"assets/guia-heroi.webp",
- princesa:"assets/guia-princesa.webp",astronauta:"assets/guia-astronauta.webp",
- sereia:"assets/guia-sereia.webp",estrela:"assets/estrela.webp",
- borboleta:"assets/borboleta.webp",passarinho:"assets/passarinho.webp"};
-function mostrarGuia28(reposicionar){
- const sel=$28("inPersonagem"),nome=sel?sel.value:"fada";
- if(!guiaGrp28||!guiaSprite28||nome==="nenhum")return;
- guiaGrp28.visible=true;guiaSprite28.visible=true;
- guiaSprite28.material.opacity=1;guiaSprite28.material.transparent=true;
- guiaSprite28.material.alphaTest=.01;guiaSprite28.material.depthWrite=false;
- if(reposicionar&&!window.__modoMR)
-  guiaGrp28.position.set(1.35,1.9,1.55); // do lado do album, bem visivel
- const arte=ARTES_GUIA28[nome];
- if(arte)new THREE.TextureLoader().load(arte,t=>{
-  t.colorSpace=THREE.SRGBColorSpace;
-  t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-  if(($28("inPersonagem")||{}).value===nome){
-   guiaSprite28.material.map=t;guiaSprite28.material.needsUpdate=true;}
- });
-}
-seguro(()=>{
- const sel=$28("inPersonagem");if(!sel)return;
- sel.addEventListener("change",()=>{
-  const nome=sel.value;
-  // guia novo nao religava o movimento: passa pela fada e volta pro escolhido
-  if(["heroi","princesa","astronauta","sereia","futebol"].indexOf(nome)>=0&&
-     window.__aplicarPersonagem){
-   seguro(()=>window.__aplicarPersonagem("fada"),"religa guia v28");
-   sel.value=nome;
-   seguro(()=>window.__aplicarPersonagem(nome),"guia escolhido v28");
-  }
-  mostrarGuia28(true);
- });
- const selCen=$28("inCenarioVisual");
- if(selCen)selCen.addEventListener("change",()=>setTimeout(()=>mostrarGuia28(true),60));
-},"selecao guia v28");
-
-// ---------- 5) ALBUM LIMPO: nada verde/estranho sobre ele ----------
-// Fora: objeto verde sem textura dentro do album, anel verde no chao em volta
-// dele e borboleta tingida de verde orbitando o album. So capa/paginas/brilho.
-seguro(()=>{
- albumGrp.traverse(o=>{
-  if(!o.isMesh||!o.material)return;
-  const mats=Array.isArray(o.material)?o.material:[o.material];
-  mats.forEach(m=>{
-   if(m&&m.color&&!m.map&&m.color.g>m.color.r+.15&&m.color.g>m.color.b+.10)
-    o.visible=false; // verde estranho sobre o album
-   if(m&&m.transparent&&m.opacity===0){m.colorWrite=false;m.depthWrite=false;}
-  });
- });
- sala.traverse(o=>{
-  if(o.isSprite&&o.material&&o.material.color)o.material.color.set(0xffffff);
-  if(o.isMesh&&o.geometry&&o.geometry.type==="RingGeometry"&&
-     Math.abs(o.position.x)<.01&&Math.abs(o.position.z-.4)<.01&&o.material.color&&
-     o.material.color.g>o.material.color.r+.15)o.visible=false; // anel verde
- });
-},"album limpo v28");
-
-// ---------- vigia: guia visivel na area, foto cover, sala sem sobrepor ----------
-const atualizarAntes28=window.__atualizarV5;
-let tick28=0,posGuiaAntes28=null,paradoDesde28=0;
-window.__atualizarV5=(t,dt)=>{
- if(atualizarAntes28)seguro(()=>atualizarAntes28(t,dt),"atualizar v27");
- try{
-  if((tick28++%20)!==0)return;
-  quadros28.forEach(cover28);
-  const sel=$28("inPersonagem"),nome=sel?sel.value:"fada";
-  if(guiaGrp28&&nome!=="nenhum"){
-   guiaGrp28.visible=true;
-   if(guiaSprite28)guiaSprite28.visible=true;
-   if(!window.__modoMR&&sala.visible){
-    const p=guiaGrp28.position;
-    // fica na area visivel da sala (album/entrada), nao some na patrulha
-    p.x=Math.max(-2.4,Math.min(2.8,p.x));
-    p.z=Math.max(-1.6,Math.min(2.7,p.z));
-    p.y=Math.max(1.5,Math.min(2.15,p.y));
-    if(!isFinite(p.x)||!isFinite(p.y)||!isFinite(p.z))
-     p.set(1.35,1.9,1.55);
-    // congelado longe = religa e traz pra perto do album
-    if(posGuiaAntes28&&p.distanceTo(posGuiaAntes28)<.002){
-     if(!paradoDesde28)paradoDesde28=t;
-     else if(t-paradoDesde28>2.5){paradoDesde28=0;mostrarGuia28(true);}
-    }else paradoDesde28=0;
-    posGuiaAntes28=p.clone();
-   }
-  }
- }catch(e){if(window.console)console.warn("[galeria] atualizar v28",e);}
-};
-mostrarGuia28(true);
-})();
-
 window.__galeriaCompleto=true;
 </script>
 </body>
