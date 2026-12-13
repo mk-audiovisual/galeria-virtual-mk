@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v40</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v41</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -110,8 +110,8 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 <label>Nome do casal / da igreja (aparece grande na sala)</label>
 <input id="inTitulo" type="text" placeholder="ex.: Ana &amp; Pedro" autocomplete="off">
 <div class="botoes" style="margin-top:10px">
-<button id="btnMR" class="destaque">🥽 Começar: entrar direto na casa</button>
-<button id="btnVR">🥽 Entrar no VR</button>
+<button id="btnMR" class="destaque">🚪 Começar: porta encantada no seu mundo</button>
+<button id="btnVR">🥽 Entrar direto na casa (reserva)</button>
 <button id="btnAbrir">📂 Abrir código</button>
 <button id="btnFotoCasal">💑 Foto grande do casal</button>
 <button id="btnFotos">📖 Fotos do álbum</button>
@@ -227,7 +227,7 @@ async function pedirSessaoXR(modo){
  window.__xrInfo={tipo:tipo,largura:larg,profundidade:prof,roomScale:tipo!=="local",bounds:bounds};
  calibrarXR=true;quadrosXR=0; // ancora a sala no primeiro quadro (cabeca no ponto de entrada, de frente pro album)
  if(tipo==="bounded-floor")
-  status("Andar de verdade liberado 🚶 Seu espaço mapeado tem "+larg.toFixed(1)+" × "+prof.toFixed(1)+" m. Você já nasce dentro da casa, em tamanho real: ande normal, como num quarto.");
+  status("Andar de verdade liberado 🚶 Seu espaço mapeado tem "+larg.toFixed(1)+" × "+prof.toFixed(1)+" m. "+(window.__modoMR?"Passe pela porta encantada pra entrar na casa, em tamanho real 🚪":"Você já nasce dentro da casa, em tamanho real: ande normal, como num quarto.")); // v41
  else if(tipo==="local-floor")
   status("Andar de verdade liberado 🚶 (sem o limite do guardião neste navegador). Ande com cuidado; toque no chão pra ir mais longe.");
  else
@@ -2741,7 +2741,7 @@ function aplicarIgreja(){
  else{quadroCasal.position.y=2.1;quadroCasal.scale.set(1,1,1);}
  trocarTexto(capRotulo,ligada?"🙏 Cápsula de pedidos 2027":"⏳ Cápsula do tempo","#ffe9a8",2.1);
  const btnMR=$("btnMR");
- if(btnMR)btnMR.textContent=ligada?"🥽 Começar: entrar direto na casa":"🥽 Começar: entrar direto na casa";
+ if(btnMR)btnMR.textContent="🚪 Começar: porta encantada no seu mundo"; // v41
  atualizarContagem();
 }
 function viradaPadrao(){
@@ -4732,7 +4732,7 @@ window.__atualizarV5=(t,dt)=>{
   // botao principal sempre com o texto certo (o modo igreja trocava)
   const btnMR=$23("btnMR");
   if(btnMR&&btnMR.textContent.indexOf("Começar")<0)
-   btnMR.textContent="🥽 Começar: entrar direto na casa";
+   btnMR.textContent="🚪 Começar: porta encantada no seu mundo"; // v41
   camera.getWorldPosition(camPos23);
   const semPersonagem=($23("inPersonagem")||{}).value==="nenhum";
   fada23.visible=!semPersonagem;
@@ -8212,8 +8212,8 @@ window.__atualizarV5=(t,dt)=>{
   if(naPorta&&!portaEstava33)somPortal33(true);
   portaEstava33=naPorta;
   // encaixa depois da calibracao assentar (rig parado daqui pra frente)
-  if(apresentando&&!fitFeito33&&sessaoDesde33&&
-     performance.now()-sessaoDesde33>650&&!calibrarXR)
+  if(apresentando&&!window.__modoMR&&!fitFeito33&&sessaoDesde33&&
+     performance.now()-sessaoDesde33>650&&!calibrarXR) // v41: fora, na porta, ainda nao entrou
    seguro(()=>encaixarSala33(),"encaixar sala v33");
   // ninguem mexe no rig: a sala nao sai do mapeado
   if(encaixada33&&apresentando&&rigBase33){
@@ -9129,7 +9129,7 @@ window.__atualizarV5=(t,dt)=>{
 // O resto da v35 fica como estava (mao/controle, album, objetos, cenarios,
 // guia visivel sem voz, sem pop-up, duas abas, QR/tempo).
 (function(){
-window.__semMR36=true;
+window.__semMR36=false; // v41: realidade mista religada
 window.__modoMR=false;
 try{portaMR.visible=false;}catch(e){}
 const $36=id=>document.getElementById(id);
@@ -9158,20 +9158,11 @@ seguro(()=>{
   });
  }
 },"entrada direta v36");
-// porta MR fora do caminho: clicar/pincar nela nao faz nada, nao reposiciona,
-// pedido do celular nao traz porta nenhuma
-window.__entrarPelaPortaMR=()=>{};
-window.__portaSegurar29=()=>{};
-window.__portaSoltar29=()=>{};
-window.__trazerPorta30=()=>false;
-seguro(()=>{
- const agirAntes36=window.__agirV9;
- window.__agirV9=(a,obj,ponto)=>{
-  if(a==="trazerPorta30"||a==="entrarMR")return;
-  if(agirAntes36)agirAntes36(a,obj,ponto);
- };
-},"cliques sem MR v36");
+// v41: porta MR religada — mantem o fluxo v34 (entrar/sair), o segurar
+// v31/v34 (pinca/gatilho entra, grip arrasta) e o trazer-porta do celular.
+// Nada de funcao vazia aqui: era isso que matava a porta na v36-v40.
 renderer.xr.addEventListener("sessionstart",()=>{
+ if(window.__mr41)return; // v41: sessao MR manda no estado (porta fora)
  window.__modoMR=false;
  try{portaMR.visible=false;}catch(e){}
  if(!naPraia){sala.visible=true;praia.visible=false;}
@@ -9179,6 +9170,7 @@ renderer.xr.addEventListener("sessionstart",()=>{
  renderer.setClearAlpha(1);
 });
 renderer.xr.addEventListener("sessionend",()=>{
+ if(window.__mr41)return; // v41: limpeza da MR e no bloco v41
  window.__modoMR=false;
  try{portaMR.visible=false;}catch(e){}
  naPraia=false;sala.visible=true;praia.visible=false; // comecar = direto na casa, sempre
@@ -9189,8 +9181,10 @@ const atualizarAntes36=window.__atualizarV5;
 window.__atualizarV5=(t,dt)=>{
  if(atualizarAntes36)seguro(()=>atualizarAntes36(t,dt),"atualizar v35");
  try{
-  if(window.__modoMR)window.__modoMR=false;
-  if(portaMR.visible)portaMR.visible=false;
+  if(!window.__mr41){ // v41: na MR a porta fica; fora dela, escondida
+   if(window.__modoMR)window.__modoMR=false;
+   if(portaMR.visible)portaMR.visible=false;
+  }
  }catch(e){if(window.console)console.warn("[galeria] v36",e);}
 };
 })();
@@ -9375,7 +9369,7 @@ seguro(()=>{
 seguro(()=>{
  renderer.xr.addEventListener("sessionstart",()=>{
   setTimeout(()=>{
-   if(!renderer.xr.isPresenting)return;
+   if(!renderer.xr.isPresenting||window.__modoMR)return; // v41: tempo so dentro
    const sel=$38("inTempo26"),btn=$38("btnIniciarExp26");
    const st=$38("sessaoStatus26");
    const rodando=st&&(/Faltam|tempo livre|lembrança com QR/.test(st.textContent));
@@ -9394,6 +9388,178 @@ seguro(()=>{
   },2500);
  });
 },"aviso mapeamento v38");
+})();
+
+// ============ v41: realidade mista de volta, do jeito certo ============
+// Pedido dele: realidade mista, ele do lado de fora, porta na frente no
+// mundo real, atravessar/entrar e cair dentro da casa em tamanho real.
+// A causa antiga era a sala encolhida em caixinha (corrigida na v40,
+// escala travada em 1) + o bloco v36 que desligava a porta todo quadro.
+// Agora: botao principal pede immersive-ar DIRETO no toque (licao da
+// v37, sem clique sintetico e sem await antes), a pessoa nasce FORA com
+// a porta no meio do mapeado (fluxo v34), guia visivel sem voz do lado
+// chamando (v35, sem pop-up), atravessa andando ou pinca/toca pra
+// entrar, a porta fecha no canto e dentro anda/aponta na sala real.
+// Botao direto na casa continua como reserva (entrarVR37 da v37).
+(function(){
+let pedindoMR41=false,inicioMR41=0;
+const cam41=new THREE.Vector3(),dir41=new THREE.Vector3();
+function erroMR41(e){
+ const nome=(e&&e.name)?e.name:"erro";
+ const detalhe=(e&&e.message)?e.message:"";
+ let dica="Toque de novo em Começar. Se continuar, use o botão reserva “Entrar direto na casa”.";
+ if(nome==="NotAllowedError"||/gesture|activation|permission/i.test(detalhe))
+  dica="O Quest bloqueou porque não reconheceu o toque. Toque direto no botão Começar, sem esperar.";
+ else if(nome==="NotSupportedError"||/not supported/i.test(detalhe))
+  dica="Este navegador não liberou a realidade mista aqui. Use o botão reserva “Entrar direto na casa”.";
+ else if(nome==="InvalidStateError")
+  dica="Já havia uma sessão abrindo. Espere um instante e toque de novo.";
+ const msg="⚠️ Não consegui abrir a porta no seu mundo ("+nome+
+  (detalhe?": "+detalhe:"")+"). "+dica;
+ try{status(msg);}catch(_){}
+ try{avisoEl.textContent=msg;avisoEl.style.display="block";
+  clearTimeout(avisoT);avisoT=setTimeout(()=>avisoEl.style.display="none",9000);}
+ catch(_){aviso(msg);}
+ if(window.console)console.warn("[galeria] entrar MR v41",e);
+}
+function limparMR41(){
+ window.__mr41=false;window.__modoMR=false;
+ try{portaMR.visible=false;portaMR.scale.set(1,1,1);}catch(_){}
+ naPraia=false;sala.visible=true;praia.visible=false;
+ scene.background=new THREE.Color((TEMAS[temaAtual]||TEMAS.classica).fundo);
+ renderer.setClearAlpha(1);
+}
+function entrarMR41(){
+ if(renderer.xr.isPresenting||pedindoMR41)return;
+ if(!navigator.xr){
+  erroMR41({name:"SemXR",message:"este aparelho/navegador não tem realidade mista aqui — abra no navegador do Quest"});
+  return;
+ }
+ pedindoMR41=true;inicioMR41=performance.now();
+ setTimeout(()=>{if(!renderer.xr.isPresenting)pedindoMR41=false;},30000);
+ // estado ANTES da sessao: o fluxo v34 le __modoMR no sessionstart e
+ // coloca a porta no meio do mapeado; a sala fica escondida (fora dela)
+ window.__mr41=true;window.__modoMR=true;
+ sala.visible=false;praia.visible=false;naPraia=false;
+ scene.background=null;renderer.setClearAlpha(0); // passthrough
+ try{portaMR.visible=false;portaMR.scale.set(1,1,1);}catch(_){} // v34 coloca
+ [sala,praia].forEach(g=>{g.scale.set(1,1,1);}); // nunca miniatura
+ try{status("🚪 Abrindo a porta no seu mundo… se o espaço não estiver mapeado, o Quest vai pedir pra mapear onde a casa vai ficar 🏠");}catch(_){}
+ let promessa;
+ try{
+  // requestSession IMEDIATO, ainda dentro do toque (licao da v37)
+  promessa=pedirSessaoXR("immersive-ar");
+ }catch(e){pedindoMR41=false;limparMR41();erroMR41(e);return;}
+ promessa.then(sessao=>{
+  pedindoMR41=false;inicioMR41=performance.now();
+  window.__mr41=true;window.__modoMR=true;
+  sala.visible=false;praia.visible=false;naPraia=false;
+  scene.background=null;renderer.setClearAlpha(0);
+  [sala,praia].forEach(g=>{g.scale.set(1,1,1);});
+  if(musicaUrl)musicaEl.play().catch(()=>{});
+  aviso("🚪 A porta encantada está no seu espaço: passe por ela ou toque nela pra entrar ✨");
+  if(sessao&&sessao.addEventListener)
+   sessao.addEventListener("end",()=>{pedindoMR41=false;limparMR41();});
+ }).catch(e1=>{
+  pedindoMR41=false;
+  if(renderer.xr.isPresenting){ // entrou e o erro veio depois: nao assusta
+   window.__mr41=true;window.__modoMR=true;
+   sala.visible=false;praia.visible=false;naPraia=false;
+   scene.background=null;renderer.setClearAlpha(0);
+   return;
+  }
+  limparMR41();erroMR41(e1);
+ });
+}
+window.__entrarMR41=entrarMR41;
+function entrarDireto41(){ // reserva: direto dentro da casa (v37/v40)
+ window.__mr41=false;window.__modoMR=false;
+ try{portaMR.visible=false;}catch(_){}
+ if(window.__entrarVR37)window.__entrarVR37();
+}
+// tempo da experiencia comeca ao ENTRAR pela porta (nao fora, esperando)
+seguro(()=>{
+ const entrarAntes41=window.__entrarPelaPortaMR;
+ window.__entrarPelaPortaMR=()=>{
+  const estavaFora=!!window.__modoMR;
+  if(entrarAntes41)entrarAntes41();
+  [sala,praia].forEach(g=>{g.scale.set(1,1,1);}); // casa tamanho real
+  if(estavaFora)setTimeout(()=>{
+   if(!renderer.xr.isPresenting||window.__modoMR)return;
+   const sel=document.getElementById("inTempo26");
+   const btn=document.getElementById("btnIniciarExp26");
+   const st=document.getElementById("sessaoStatus26");
+   const rodando=st&&(/Faltam|tempo livre|lembrança com QR/.test(st.textContent));
+   if(sel&&btn&&parseInt(sel.value,10)>0&&!rodando)btn.click();
+  },1400);
+ };
+},"tempo ao entrar v41");
+// vigia da porta: se o fluxo v34 nao colocar a porta (sem guardiao etc.),
+// ela surge na frente da pessoa mesmo assim — nunca fica sem porta
+const atualizarAntes41=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes41)seguro(()=>atualizarAntes41(t,dt),"atualizar v40");
+ try{
+  if(!window.__mr41||!renderer.xr.isPresenting||!window.__modoMR)return;
+  [sala,praia].forEach(g=>{if(g.scale.x!==1)g.scale.set(1,1,1);});
+  const estado=window.__fluxo34Geo?window.__fluxo34Geo.estado():"mr";
+  if(estado==="mr"&&!portaMR.visible&&inicioMR41&&
+     performance.now()-inicioMR41>2500){
+   camera.getWorldPosition(cam41);camera.getWorldDirection(dir41);dir41.y=0;
+   if(dir41.lengthSq()<.001)dir41.set(0,0,-1);dir41.normalize();
+   portaMR.scale.set(1,1,1);
+   portaMR.position.set(cam41.x+dir41.x*1.8,0,cam41.z+dir41.z*1.8);
+   portaMR.rotation.y=Math.atan2(cam41.x-portaMR.position.x,
+                                 cam41.z-portaMR.position.z);
+   portaMR.visible=true;
+   aviso("🚪 A porta encantada está na sua frente: passe por ela ou toque nela pra entrar ✨");
+  }
+ }catch(e){if(window.console)console.warn("[galeria] v41",e);}
+};
+// botoes: principal = porta no mundo real; reserva = direto na casa
+seguro(()=>{
+ const $41=id=>document.getElementById(id);
+ const btnMR=$41("btnMR"),btnVR=$41("btnVR");
+ if(btnMR){
+  btnMR.textContent="🚪 Começar: porta encantada no seu mundo";
+  btnMR.classList.add("destaque");
+  btnMR.onclick=entrarMR41; // direto no toque
+ }
+ if(btnVR){
+  btnVR.style.display="";
+  btnVR.textContent="🥽 Entrar direto na casa (reserva)";
+  btnVR.onclick=entrarDireto41;
+ }
+ const explica=$41("explicaPorta23");
+ if(explica)explica.innerHTML="🚪 <b>É assim que entra:</b> toque em começar e a porta encantada surge no seu mundo, com a guia do lado chamando. Passe por ela (ou toque nela) e você já está dentro da casa, em tamanho real ✨";
+ const trazer=$41("btnTrazerPorta30");
+ if(trazer)trazer.style.display="";
+ const tela=$41("telaQuest29");
+ if(tela){
+  tela.querySelectorAll("div").forEach(el=>{
+   if(el.textContent.indexOf("direto dentro da casa")>=0&&
+      el.textContent.indexOf("Começar")<0)
+    el.textContent="A porta encantada vai surgir no seu mundo, com a guia do lado. Passe por ela e você já está dentro da casa ✨";
+   if(el.textContent.indexOf("Mão ou controle")>=0)
+    el.textContent="✋ Mão ou controle: pinça/toque na porta entra · ande de verdade pela casa";
+  });
+  let reserva41=null;
+  tela.querySelectorAll("button").forEach(b=>{
+   if(b.textContent.indexOf("Começar")>=0){
+    b.textContent="🚪 Começar: porta encantada no seu mundo";
+    b.onclick=entrarMR41; // direto no toque, sem clique sintetico
+   }
+   if(b.textContent.indexOf("reserva")>=0)reserva41=b;
+  });
+  if(!reserva41){
+   reserva41=document.createElement("button");
+   reserva41.textContent="🥽 Entrar direto na casa (reserva)";
+   reserva41.style.cssText="font-size:16px;padding:12px 20px;border-radius:14px";
+   reserva41.onclick=entrarDireto41;
+   tela.appendChild(reserva41);
+  }
+ }
+},"botoes porta MR v41");
 })();
 
 window.__galeriaCompleto=true;
