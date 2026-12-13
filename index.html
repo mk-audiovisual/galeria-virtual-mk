@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v54</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v55</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -555,10 +555,10 @@ function atualizarFolha(dt){
   const centro=new THREE.Vector3();albumGrp.getWorldPosition(centro);
   const posL=sala.worldToLocal(pos.clone()),centroL=sala.worldToLocal(centro.clone());
   const dx=(posL.x-centroL.x)*(folha.dir>0?-1:1);
-  folha.angulo=Math.max(0,Math.min(Math.PI,(dx+.25)/.7*Math.PI));
+  const alvoFolha55=Math.max(0,Math.min(Math.PI,(dx+.32)/1.05*Math.PI));folha.angulo+=(alvoFolha55-folha.angulo)*Math.min(1,dt*7);
  }
  if(folha.alvo!==null&&!folha.arrastando){
-  const passo=dt*4.2, dif=folha.alvo-folha.angulo;
+  const passo=dt*2.1, dif=folha.alvo-folha.angulo;
   folha.angulo+=Math.sign(dif)*Math.min(Math.abs(dif),passo);
   if(Math.abs(folha.alvo-folha.angulo)<.01){folha.angulo=folha.alvo;terminarFolha();return;}
  }
@@ -662,7 +662,12 @@ function aplicarFotos(urls){
  pagina=0;mostrarPagina();if(window.__atualizarTelas)window.__atualizarTelas();
 }
 function aplicarFotoCasal(url){
- if(!url){fotoCasalUrl="";return;}fotoCasalUrl=url;
+ if(!url){fotoCasalUrl="";
+  const velha=quadroCasal.userData.img.material.map;
+  quadroCasal.userData.img.material.map=fotoExemplo(0);
+  quadroCasal.userData.img.material.needsUpdate=true;
+  if(velha&&velha!==quadroCasal.userData.img.material.map)try{velha.dispose();}catch(e){}
+  return;}fotoCasalUrl=url;
  const t=new THREE.TextureLoader().load(url);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  quadroCasal.userData.img.material.map=t;quadroCasal.userData.img.material.needsUpdate=true;
 }
@@ -831,10 +836,11 @@ async function salvarNuvem(){
    const rows0=await r0.json();
    if(rows0.length){
     const ev=rows0[0];
-    (Array.isArray(ev.fotos)?ev.fotos:[]).forEach(u=>{if(fotosUrls.indexOf(u)<0)fotosUrls.push(u);});
-    (Array.isArray(ev.videos)?ev.videos:[]).forEach(u=>{if(videosUrls.indexOf(u)<0)videosUrls.push(u);});
-    if(!fotoCasalUrl&&ev.foto_casal)fotoCasalUrl=ev.foto_casal;
-    if(!musicaUrl&&ev.musica)musicaUrl=ev.musica;
+    const exato55=(window.__exato55&&window.__exato55.codigo===cod)?window.__exato55:{};
+    if(!exato55.fotos)(Array.isArray(ev.fotos)?ev.fotos:[]).forEach(u=>{if(fotosUrls.indexOf(u)<0)fotosUrls.push(u);});
+    if(!exato55.videos)(Array.isArray(ev.videos)?ev.videos:[]).forEach(u=>{if(videosUrls.indexOf(u)<0)videosUrls.push(u);});
+    if(!exato55.fotoCasal&&!fotoCasalUrl&&ev.foto_casal)fotoCasalUrl=ev.foto_casal;
+    if(!exato55.musica&&!musicaUrl&&ev.musica)musicaUrl=ev.musica;
     if(!window.__avatarUrl&&ev.avatar)window.__avatarUrl=ev.avatar;
     if(!window.__videoImersivoUrl&&ev.video_imersivo)window.__videoImersivoUrl=ev.video_imersivo;
     if(!titulo&&ev.titulo)titulo=ev.titulo;
@@ -985,10 +991,10 @@ addEventListener("pointermove",e=>{if(!arrastando||renderer.xr.isPresenting)retu
  const dx=e.clientX-px,dy=e.clientY-py;mexeu+=Math.abs(dx)+Math.abs(dy);px=e.clientX;py=e.clientY;
  if(folhaDedo&&folha){
   const arrasto=(e.clientX-folhaDedo.x)*(folha.dir>0?-1:1);
-  folha.angulo=Math.max(0,Math.min(Math.PI,arrasto/230*Math.PI));
+  folha.angulo=Math.max(0,Math.min(Math.PI,arrasto/360*Math.PI));
   return;
  }
- yaw-=dx*.004;pitch=Math.max(-1.1,Math.min(1.1,pitch-dy*.004));});
+ yaw-=dx*.0022;pitch=Math.max(-1.1,Math.min(1.1,pitch-dy*.0022));});
 addEventListener("pointercancel",()=>{
  arrastando=false;folhaDedo=null;
  if(folha&&folha.arrastando)soltarFolha();
@@ -1239,7 +1245,7 @@ function atualizarSurreal(t,dt){
   const hits=ray.intersectObjects(imgsVivas.filter(visivel),false);
   quadroOlhado=hits.length?hits[0].object.userData.quadro:null;
  }
- vivos.forEach(v=>{
+ vivos.forEach(v=>{if(v.q.userData.__quadro55)return;
   const alvo=(v.q===quadroOlhado&&!naPraia)?1:0;
   v.destaque+=(alvo-v.destaque)*Math.min(1,dt*6);
   const s=1+v.destaque*.09;v.q.scale.set(s,s,1);
@@ -1727,20 +1733,23 @@ window.__atualizarV5=(t,dt)=>{
  // andar suave ate o alvo do teleporte
  if(alvoAndar&&!(window.__salaEncaixada33&&renderer.xr.isPresenting)){const d=new THREE.Vector3().subVectors(alvoAndar,rig.position);d.y=0;
   if(d.length()<.06){alvoAndar=null;marcador.material.opacity=0;}
-  else rig.position.addScaledVector(d.normalize(),Math.min(d.length(),dt*2.6));}
+  else rig.position.addScaledVector(d.normalize(),Math.min(d.length(),dt*.55));}
  // analogico do controle (Quest)
  const ses=renderer.xr.getSession();
  if(ses&&!(window.__salaEncaixada33&&renderer.xr.isPresenting)){for(const fonte of ses.inputSources){
+   if(fonte.hand)continue; // mao/olhar nunca andam sozinhos
    const gp=fonte.gamepad;if(!gp||gp.axes.length<4)continue;
-   const ax=gp.axes[2],ay=gp.axes[3];
-   if(Math.abs(ax)>.18||Math.abs(ay)>.18){
+   let ax=gp.axes[2],ay=gp.axes[3];const mag=Math.hypot(ax,ay);
+   if(mag>.42){
+    const forca=Math.min(1,(mag-.42)/.58);const curva=forca*forca*.5;
+    ax=ax/mag*curva;ay=ay/mag*curva;
     const dir=new THREE.Vector3();camera.getWorldDirection(dir);dir.y=0;dir.normalize();
     const lado=new THREE.Vector3(-dir.z,0,dir.x);
-    rig.position.addScaledVector(dir,-ay*dt*1.7).addScaledVector(lado,ax*dt*1.7);
+    rig.position.addScaledVector(dir,-ay*dt).addScaledVector(lado,ax*dt);
     const lim=naPraia?11:5.4;
     rig.position.x=Math.max(-lim,Math.min(lim,rig.position.x));
     rig.position.z=Math.max(naPraia?-11:-4.2,Math.min(naPraia?11:4.9,rig.position.z));
-    alvoAndar=null;marcador.material.opacity=0;}}}
+    alvoAndar=null;marcador.material.opacity=0;break;}}}
  // avatar balanca de leve e olha pra pessoa; reflexo acompanha
  const cab=avatar.userData.cabeca;
  avatar.position.y=Math.sin(t*1.8)*.025;
@@ -2671,12 +2680,17 @@ seguro(()=>{
    new URLSearchParams(location.search).get("semporta")==="1"))el.checked=false;
  aplicarModoHolograma();
 },"estado inicial porta holograma");
-function aplicarHolograma(url){if(!url)return;dados.holograma=url;window.__hologramaUrl52=url;window.__aplicarHolograma52=aplicarHolograma;
+function aplicarHolograma(url){window.__aplicarHolograma52=aplicarHolograma;window.__aplicarHolograma55=aplicarHolograma;
+ if(!url){dados.holograma="";window.__hologramaUrl52="";window.__pendHolograma=null;
+  try{holoEl.pause();holoEl.muted=true;holoEl.removeAttribute("src");holoEl.load();}catch(e){}
+  holoGrp.visible=false;return;}
+ dados.holograma=url;window.__hologramaUrl52=url;
  holoCorFundo=null;holoUltimaAnalise=0;holoAvisouRecorte=false;
  holoEl.onloadedmetadata=()=>seguro(()=>aplicarModoHolograma(),"holograma metadata");
  holoEl.onloadeddata=()=>seguro(()=>aplicarModoHolograma(),"holograma quadro v21");
  if(holoEl.src!==url)holoEl.src=url;holoEl.muted=true;holoEl.play().catch(()=>{});
  seguro(()=>aplicarModoHolograma(),"holograma aplicar modo");}
+window.__aplicarHolograma52=aplicarHolograma;window.__aplicarHolograma55=aplicarHolograma;
 window.__pararSonsSala21=()=>{ // v21: sair da sala para holograma e capsula
  try{holoEl.pause();holoEl.muted=true;}catch(e){}
  try{capMidiaEl.pause();}catch(e){}};
@@ -2690,9 +2704,13 @@ const saudadeLuz=new THREE.PointLight(0xffc98a,11,5.5,1.8);saudadeLuz.position.s
 rotulo("🕊️ Cantinho da saudade","#ffd9a8",1.9,0,2.95,0,saudadeGrp);
 const saudadeNome=rotulo("sempre com a gente 💛","#ffffff",1.7,0,1.08,0,saudadeGrp);
 const saudadePetalas=nuvemPontos(60,0xffc2d4,.06,[1.8,2.6,1.2]);saudadePetalas.position.y=1.7;saudadeGrp.add(saudadePetalas);
-function aplicarSaudade(url){if(!url)return;dados.saudade_foto=url;
+function aplicarSaudade(url){if(!url){dados.saudade_foto="";window.__pendSaudade=null;
+  saudadeQuadro.userData.img.material.map=fotoExemplo(2);
+  saudadeQuadro.userData.img.material.needsUpdate=true;saudadeGrp.visible=false;return;}
+ dados.saudade_foto=url;
  const t=new THREE.TextureLoader().load(url);t.colorSpace=THREE.SRGBColorSpace;
  saudadeQuadro.userData.img.material.map=t;saudadeQuadro.userData.img.material.needsUpdate=true;}
+window.__aplicarSaudade55=aplicarSaudade;
 
 // ---------- 4) Modo 15 anos: castelo, espelho magico, fogos com o nome ----------
 const castelo=new THREE.Group();castelo.userData.naoEsconder38=true;sala.add(castelo);
@@ -2913,8 +2931,8 @@ function presetIgreja(forcar){
 // ---------- aplicar / presets / administrador ----------
 function aplicarV9(){try{
  capsulaGrp.visible=expLigada("capsula");
- holoGrp.visible=expLigada("holograma");seguro(()=>aplicarModoHolograma(),"modo holograma aplicarV9");
- saudadeGrp.visible=expLigada("saudade");
+ holoGrp.visible=expLigada("holograma")&&!!dados.holograma;if(!holoGrp.visible){try{holoEl.pause();holoEl.muted=true;}catch(e){}}seguro(()=>aplicarModoHolograma(),"modo holograma aplicarV9");
+ saudadeGrp.visible=expLigada("saudade")&&!!dados.saudade_foto;
  const q=expLigada("quinze");castelo.visible=q;espelhoMagico.visible=q;
  tesouroGrp.visible=expLigada("tesouro");atualizarPistas();
  if(!expLigada("petalas"))chuva.visible=false;
@@ -3001,8 +3019,8 @@ window.__aplicarExtras=(ev)=>{
     new URLSearchParams(location.search).get("semporta")!=="1"){
   $("inHoloPortaSegura").checked=ev.holograma_porta;
   try{localStorage.setItem("mk-holo-porta",ev.holograma_porta?"on":"off");}catch(e){}}
- if(ev.holograma)aplicarHolograma(ev.holograma);
- if(ev.saudade_foto)aplicarSaudade(ev.saudade_foto);
+ aplicarHolograma(ev.holograma||"");
+ aplicarSaudade(ev.saudade_foto||"");
  if(ev.saudade_nome)$("inSaudadeNome").value=ev.saudade_nome;
  if(ev.nome_festa)$("inNomeFesta").value=ev.nome_festa;
  if(ev.versiculo)$("inVersiculo").value=ev.versiculo;
@@ -3019,8 +3037,8 @@ window.__v9Mesclar=(ev)=>{
  if(!$("inCapsulaTexto").value&&ev.capsula_texto)$("inCapsulaTexto").value=ev.capsula_texto;
  if(!$("inCapsulaData").value&&ev.capsula_data)$("inCapsulaData").value=String(ev.capsula_data).slice(0,10);
  if(!dados.capsula_midia&&ev.capsula_midia)dados.capsula_midia=ev.capsula_midia;
- if(!dados.holograma&&ev.holograma)dados.holograma=ev.holograma;
- if(!dados.saudade_foto&&ev.saudade_foto)dados.saudade_foto=ev.saudade_foto;
+ if(!(window.__exato55&&window.__exato55.holograma)&&!dados.holograma&&ev.holograma)dados.holograma=ev.holograma;
+ if(!(window.__exato55&&window.__exato55.saudade)&&!dados.saudade_foto&&ev.saudade_foto)dados.saudade_foto=ev.saudade_foto;
  if(!$("inSaudadeNome").value&&ev.saudade_nome)$("inSaudadeNome").value=ev.saudade_nome;
  if(!$("inNomeFesta").value&&ev.nome_festa)$("inNomeFesta").value=ev.nome_festa;
  if(ev.holograma_modo&&["porta","sala","mesa"].indexOf(ev.holograma_modo)>=0&&$("inHoloModo"))$("inHoloModo").value=ev.holograma_modo;
@@ -5206,7 +5224,7 @@ window.__atualizarV5=(t,dt)=>{
     const o=albumGrp.getObjectByName(nome);if(o&&o.visible)o.visible=false;});
   }
   const igreja24=typeof igrejaGrp!=="undefined"&&igrejaGrp&&igrejaGrp.visible;
-  flutuantes24.forEach(f=>{
+  flutuantes24.forEach(f=>{if(f.q.userData.__quadro55)return;
    if(f.ehCasal&&igreja24){ // faixa da retrospectiva separada dos textos
     f.q.position.y=1.12;f.q.scale.set(.58,.58,1);
     f.q.rotation.z=.012*Math.sin(t*.8+f.fase);
@@ -8643,7 +8661,7 @@ window.__atualizarV5=(t,dt)=>{
   if(!apresentando){
    if(alvoCel34){
     const dx=alvoCel34.x-rig.position.x,dz=alvoCel34.z-rig.position.z;
-    const d=Math.hypot(dx,dz),passo=dt*2.6;
+    const d=Math.hypot(dx,dz),passo=dt*.85;
     if(d<.06){alvoCel34=null;marcador34.material.opacity=0;}
     else{rig.position.x+=dx/d*Math.min(d,passo);
          rig.position.z+=dz/d*Math.min(d,passo);}}
@@ -8693,7 +8711,7 @@ window.__atualizarV5=(t,dt)=>{
   // apontar-e-ir: desliza o rig por cima da trava da v33
   if(alvoOffset34){
    const dx=alvoOffset34.x-offset34.x,dz=alvoOffset34.z-offset34.z;
-   const d=Math.hypot(dx,dz),passo=dt*2.3;
+   const d=Math.hypot(dx,dz),passo=dt*.5;
    if(d<.05){offset34={x:alvoOffset34.x,z:alvoOffset34.z};
     alvoOffset34=null;marcador34.material.opacity=0;}
    else{offset34.x+=dx/d*Math.min(d,passo);offset34.z+=dz/d*Math.min(d,passo);}
@@ -8702,14 +8720,17 @@ window.__atualizarV5=(t,dt)=>{
   const ses=renderer.xr.getSession();
   if(ses&&poli34&&window.__salaEncaixada33){
    for(const fonte of ses.inputSources){
+    if(fonte.hand)continue; // mao/olhar nunca andam sozinhos
     const gp=fonte.gamepad;if(!gp||gp.axes.length<4)continue;
-    const ax=gp.axes[2],ay=gp.axes[3];
-    if(Math.abs(ax)>.18||Math.abs(ay)>.18){
+    let ax=gp.axes[2],ay=gp.axes[3];const mag34=Math.hypot(ax,ay);
+    if(mag34>.42){
+     const forca34=Math.min(1,(mag34-.42)/.58),curva34=forca34*forca34*.5;
+     ax=ax/mag34*curva34;ay=ay/mag34*curva34;
      camera.getWorldDirection(dir34);dir34.y=0;dir34.normalize();
      const ladoX=-dir34.z,ladoZ=dir34.x;
      camera.getWorldPosition(cam34);
-     const nx=cam34.x+(dir34.x*-ay+ladoX*ax)*dt*1.6;
-     const nz=cam34.z+(dir34.z*-ay+ladoZ*ax)*dt*1.6;
+     const nx=cam34.x+(dir34.x*-ay+ladoX*ax)*dt;
+     const nz=cam34.z+(dir34.z*-ay+ladoZ*ax)*dt;
      let preso={x:Math.max(naPraia?-11:-5.9,Math.min(naPraia?11:5.9,nx)),
                   z:Math.max(naPraia?-11:-4.5,Math.min(naPraia?11:5.0,nz))}; // v40: sala real
      const enqA42=(!naPraia&&window.__enquadramento42)?window.__enquadramento42:null;
@@ -8720,6 +8741,7 @@ window.__atualizarV5=(t,dt)=>{
       const mun=sala.localToWorld(loc);preso={x:mun.x,z:mun.z};}
      offset34.x+=preso.x-cam34.x;offset34.z+=preso.z-cam34.z;
      alvoOffset34=null;marcador34.material.opacity=0;
+     break; // uma fonte so: dois analogicos nao somam velocidade
     }}}
   if(colocada34)portaMR.position.y=0; // porta no chao, sem flutuar
   // v38: offset so com sala encaixada (v33 zera o rig antes); sem encaixe,
@@ -9119,7 +9141,7 @@ function desenharDiag35(titulo,linha2,linha3,ok){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v54",512,338);
+ g.fillText("Galeria Virtual MK · v55",512,338);
  diagTex35.needsUpdate=true;
 }
 function atualizarDiag35(fontes,maos){
@@ -10268,14 +10290,14 @@ function alvoDaMao43(m){
  candidatos.forEach(o=>{
   o.getWorldPosition(tmp43);
   const d=dedo.distanceTo(tmp43);
-  if(d<.16&&d<melhorNota){melhorNota=d;
+  if(d<.09&&d<melhorNota){melhorNota=d;
    melhor={object:o,point:tmp43.clone(),distance:d};return;}
   tmp43b.copy(tmp43).sub(dedo);
   const along=tmp43b.dot(m.dir);
-  if(along>.25&&along<7){
+  if(along>.25&&along<5){
    const perp=tmp43b.addScaledVector(m.dir,-along).length();
    const nota=perp/Math.max(along,.001);
-   if(nota<.085&&nota<melhorNota){melhorNota=nota;
+   if(nota<.040&&nota<melhorNota){melhorNota=nota;
     melhor={object:o,point:o.getWorldPosition(new THREE.Vector3()),
      distance:along};}
   }
@@ -10427,7 +10449,7 @@ function atualizarDiag43(){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v54",512,338);
+ g.fillText("Galeria Virtual MK · v55",512,338);
  diagTex43.needsUpdate=true;
  status(titulo+" — "+linha2);
 }
@@ -10475,10 +10497,10 @@ function lerMao43(frame,fonte){
  const dedo=pos["index-finger-tip"],polegar=pos["thumb-tip"];
  if(dedo&&polegar){
   const d=dedo.distanceTo(polegar),agora=Date.now();
-  if(!m.pincando&&d<.030&&agora>m.bloqueioAte){
+  if(!m.pincando&&d<.024&&agora>m.bloqueioAte){
    m.pincando=true;pinca43(lado);
-  }else if(m.pincando&&d>.045){
-   m.pincando=false;m.bloqueioAte=agora+350;soltar43(lado);
+  }else if(m.pincando&&d>.040){
+   m.pincando=false;m.bloqueioAte=agora+500;soltar43(lado);
   }
  }
  return m;
@@ -10921,7 +10943,7 @@ async function salvarConfirmado46(){
         (ev.foto_casal||"")===(fotoCasalUrl||"")&&paredeOk&&
         (ev.avatar||"")===(window.__avatarUrl||"")&&
         (ev.avatar_tipo||"")===((document.getElementById("inAvatarTipo")||{}).value||ev.avatar_tipo||"")&&
-        (!dadosConf.holograma||(ev.holograma||"")===dadosConf.holograma);
+        ((ev.holograma||"")===(dadosConf.holograma||""));
        if(igual&&!pendFotos.length&&!pendVideos.length&&
           !pendFotoCasal&&!pendMusica){
         hash46=hashDe46(ev);primeira46=false;renderFotos46();
@@ -11732,7 +11754,8 @@ window.__atualizarV5=(t,dt)=>{
   if(fora){estavaFora50=true;ancorou50=false;return;}
   // atravessou andando (estado mr -> entrando/sala) ou o modo virou:
   // sala inteira na frente, cabeca reancorada pro album, uma vez
-  if(estavaFora50&&!ancorou50){estavaFora50=false;entrou50();return;}
+  if(window.__dentro55){estavaFora50=false;ancorou50=true;entrouEm50=performance.now();}
+  else if(estavaFora50&&!ancorou50){estavaFora50=false;entrou50();return;}
   // vigia: dentro da sala ela nunca some nem vira tela azul vazia
   if(!naPraia&&!sala.visible)salaInteira50();
   // cabeca fora da sala (rig deslocado): traz de volta pra dentro
@@ -13617,6 +13640,8 @@ window.__atualizarV5=(t,dt)=>{
   if(!renderer.xr.isPresenting)return;
   const estado=window.__fluxo34Geo?window.__fluxo34Geo.estado():"sala";
   if(fase54!=="dentro"){
+   if(window.__dentro55){fase54="dentro";entrouEm54=performance.now();
+    window.__modoMR=false;nucleo54();return;}
    // fora: qualquer sinal de entrada vale (estado, modo ou travessia)
    if(estado==="entrando"||estado==="sala"){entrar54();return;}
    if(portaMR&&portaMR.visible){
@@ -13647,6 +13672,968 @@ window.__atualizarV5=(t,dt)=>{
  }catch(e){if(window.console)console.warn("[galeria] v54",e);}
 };
 window.__quarto54={fase:()=>fase54,entrar:entrar54,nucleo:nucleo54};
+})();
+
+// ============ v55: MR no meio + movimento confortavel + mao realista ============
+// Relatos dele: sensibilidade grande demais (tontura), olhar pro canto
+// andava sozinho, entrada MR do comeco nao funcionava, imagens antigas
+// nao saiam, configuracao fora de sequencia e pedido novo de pegar o
+// quadro da parede na mao (soltou, volta) com mao realista.
+// Correcoes por construcao, sem apagar a v54:
+// 1) MR: estado proprio. Fora, sala escondida e passthrough todo quadro;
+//    porta colocada UMA vez no meio do espaco mapeado (depois da
+//    calibracao, a pelo menos 1,25 m da cabeca) e travada ali; atravessar
+//    andando, encostar ou pinca/gatilho entra com fade suave, ja dentro
+//    do ambiente de frente pro album (sem teleporte seco das vigias).
+// 2) Movimento: olhar/hover NUNCA move. So andar fisico, analogico bem
+//    empurrado (zona morta .42, curva quadratica, teto .5 m/s, uma fonte
+//    so, mao nao conta) ou apontar pro chao e PUXAR segurando a pinca/
+//    gatilho (acelera e freia suave, soltou parou). Vinheta de conforto
+//    aparece so durante o movimento virtual. Sensibilidade continua
+//    existindo, bem menor, com opcao Baixa/Media no administrador.
+// 3) Midia: tirar/trocar e decisao exata (mescla antiga nao ressuscita),
+//    videos ganham tirar/trocar igual as fotos, foto grande/holograma/
+//    saudade limpam de verdade e o holograma so aparece com video+ligado.
+// 4) Configuracao em sequencia numerada, movendo os nos existentes.
+// 5) Mao realista desenhada das 25 articulacoes (dedos afunilados,
+//    palma, juntas e unhas; esqueleto antigo escondido) e quadro da
+//    parede pegavel na pinca: vem suave pra frente da mao, soltou volta
+//    suave pro lugar exato.
+(function(){
+const $55=id=>document.getElementById(id);
+const modo55=new URLSearchParams(location.search).get("modo");
+let sensibilidade55=.65;
+try{if(localStorage.getItem("mk-sensibilidade55")==="media")sensibilidade55=1;}catch(e){}
+function marcarExato55(campo){
+ const atual=(window.__exato55&&window.__exato55.codigo===codigoAtual())
+  ?window.__exato55:{codigo:codigoAtual()};
+ atual[campo]=true;window.__exato55=atual;
+}
+let timerSalvar55=null;
+function agendarSalvar55(motivo){
+ if(modo55==="quest")return;
+ clearTimeout(timerSalvar55);
+ timerSalvar55=setTimeout(async()=>{
+  const cod=codigoAtual();if(!cod)return;
+  if(codigoAbertoNestaSessao!==cod)await abrirCodigo(true);
+  if(codigoAbertoNestaSessao===cod)salvarNuvem();
+ },900);
+ if(motivo)status(motivo+" Salvando no projeto pro Quest pegar ☁️");
+}
+async function prepararCodigo55(){
+ const cod=codigoAtual();
+ if(cod&&codigoAbertoNestaSessao!==cod)await abrirCodigo(true);
+ return cod;
+}
+
+// ---------- videos dos quadros: tirar/trocar igual as fotos ----------
+let faixaVideos55=null,assinaturaVideos55="",blobsVideos55=[],
+    trocarVideos55=false,indiceTrocaVideo55=null;
+function previaVideos55(){
+ blobsVideos55.forEach(u=>{try{URL.revokeObjectURL(u);}catch(e){}});
+ blobsVideos55=pendVideos.map(f=>URL.createObjectURL(f));
+ aplicarVideos(videosUrls.concat(blobsVideos55));
+}
+function renderVideos55(){
+ if(!faixaVideos55)return;
+ const ass=videosUrls.join("|")+"#"+
+  pendVideos.map(f=>f.name+f.size).join("|");
+ if(ass===assinaturaVideos55)return;assinaturaVideos55=ass;
+ faixaVideos55.innerHTML="";
+ const rot=document.createElement("div");
+ rot.style.cssText="color:#ffe9a8;font-size:14px;margin:4px 2px";
+ rot.textContent="🎥 Vídeos nos quadros: "+
+  (videosUrls.length+pendVideos.length)+
+  (pendVideos.length?" ("+pendVideos.length+" subindo…)":"")+
+  " — ✕ tira um, 🔁 troca aquele vídeo. Os 2 primeiros aparecem nos quadros.";
+ faixaVideos55.appendChild(rot);
+ const grade=document.createElement("div");
+ grade.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:6px 2px";
+ const total=videosUrls.length+pendVideos.length;
+ if(!total){
+  const vazio=document.createElement("div");
+  vazio.style.cssText="color:#e8e2d0;font-size:13px;margin:4px 2px";
+  vazio.textContent="Nenhum vídeo nos quadros — aparecem os exemplos. Adicione um vídeo.";
+  grade.appendChild(vazio);
+ }
+ for(let i=0;i<total;i++){
+  const src=i<videosUrls.length?videosUrls[i]
+   :URL.createObjectURL(pendVideos[i-videosUrls.length]);
+  if(i>=videosUrls.length)blobsVideos55.push(src);
+  const d=document.createElement("div");
+  d.style.cssText="position:relative;width:62px;height:86px";
+  const v=document.createElement("video");
+  v.src=src;v.muted=true;v.playsInline=true;v.preload="metadata";
+  v.style.cssText="width:62px;height:62px;object-fit:cover;border-radius:8px;border:1px solid #d4af37;display:block;background:#000";
+  const num=document.createElement("div");num.textContent=(i+1);
+  num.style.cssText="position:absolute;left:-5px;top:-5px;width:20px;height:20px;border-radius:50%;background:#d4af37;color:#241a05;font-size:12px;font-weight:bold;text-align:center;line-height:20px";
+  const x=document.createElement("button");x.type="button";x.textContent="✕";
+  x.title="Tirar este vídeo dos quadros";
+  x.style.cssText="position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;padding:0;font-size:13px;background:#7a1f2b;color:#fff";
+  x.onclick=async()=>{
+   await prepararCodigo55();marcarExato55("videos");
+   if(i<videosUrls.length)videosUrls.splice(i,1);
+   else pendVideos.splice(i-videosUrls.length,1);
+   assinaturaVideos55="";previaVideos55();renderVideos55();
+   agendarSalvar55("Vídeo tirado dos quadros 🎥");};
+  const tr=document.createElement("button");tr.type="button";
+  tr.textContent="🔁 trocar";tr.title="Trocar este vídeo";
+  tr.style.cssText="width:62px;padding:2px 0;font-size:11.5px;margin-top:2px";
+  tr.onclick=()=>{indiceTrocaVideo55=i;
+   const inp=$55("inVideoUm55");if(inp)inp.click();};
+  d.appendChild(v);d.appendChild(num);d.appendChild(x);d.appendChild(tr);
+  grade.appendChild(d);
+ }
+ faixaVideos55.appendChild(grade);
+ const botoes=document.createElement("div");botoes.className="botoes";
+ const bTrocar=document.createElement("button");bTrocar.type="button";
+ bTrocar.textContent="🔁 Trocar todos os vídeos";
+ bTrocar.onclick=()=>{trocarVideos55=true;inVideos.click();};
+ const bTirar=document.createElement("button");bTirar.type="button";
+ bTirar.textContent="🗑️ Tirar todos os vídeos";
+ bTirar.onclick=async()=>{
+  await prepararCodigo55();marcarExato55("videos");
+  videosUrls=[];pendVideos=[];assinaturaVideos55="";
+  aplicarVideos([]);renderVideos55();
+  agendarSalvar55("Vídeos antigos tirados 🎥");};
+ botoes.appendChild(bTrocar);botoes.appendChild(bTirar);
+ faixaVideos55.appendChild(botoes);
+}
+seguro(()=>{
+ const btn=$55("btnVideos");if(!btn)return;
+ btn.textContent="🎥 Adicionar vídeos nos quadros";
+ faixaVideos55=document.createElement("div");faixaVideos55.id="faixaVideos55";
+ btn.after(faixaVideos55);
+ const inp=document.createElement("input");
+ inp.id="inVideoUm55";inp.type="file";inp.accept="video/*";inp.hidden=true;
+ faixaVideos55.after(inp);
+ inp.onchange=async()=>{
+  const f=inp.files&&inp.files[0];inp.value="";
+  const indice=indiceTrocaVideo55;indiceTrocaVideo55=null;
+  if(!f||indice===null)return;
+  const pendAntes=pendVideos.slice();
+  await prepararCodigo55();marcarExato55("videos");
+  pendVideos=pendAntes;
+  if(indice<videosUrls.length){videosUrls.splice(indice,1);
+   pendVideos.splice(Math.min(indice,pendVideos.length),0,f);}
+  else pendVideos[indice-videosUrls.length]=f;
+  assinaturaVideos55="";previaVideos55();renderVideos55();
+  agendarSalvar55("Vídeo trocado 🎥");};
+ inVideos.onchange=async()=>{
+  const arqs=[...inVideos.files];inVideos.value="";
+  const trocar=trocarVideos55&&arqs.length>0;trocarVideos55=false;
+  if(!arqs.length)return;
+  const pendAntes=pendVideos.slice();
+  await prepararCodigo55();
+  if(trocar){marcarExato55("videos");videosUrls=[];pendVideos=arqs.slice();}
+  else pendVideos=pendAntes.concat(arqs);
+  assinaturaVideos55="";previaVideos55();renderVideos55();
+  aviso("Vídeos nos quadros 🎥 Salvando pro Quest…");
+  agendarSalvar55(trocar?"Vídeos trocados 🎥":"Vídeo(s) adicionado(s) 🎥");};
+ renderVideos55();
+ setInterval(renderVideos55,2000);
+},"videos tirar trocar v55");
+
+// ---------- tirar foto grande / holograma / saudade (exato) ----------
+seguro(()=>{
+ const btnCasal=$55("btnFotoCasal");
+ if(btnCasal&&!$55("btnTirarFotoCasal55")){
+  const b=document.createElement("button");b.type="button";
+  b.id="btnTirarFotoCasal55";b.textContent="🗑️ Tirar a foto grande do meio";
+  btnCasal.after(b);
+  b.onclick=async()=>{await prepararCodigo55();
+   marcarExato55("fotoCasal");pendFotoCasal=null;aplicarFotoCasal("");
+   agendarSalvar55("Foto grande tirada 💑");};}
+ const secHolo=$55("holograma52");
+ if(secHolo&&!$55("btnTirarHolograma55")){
+  const st=document.createElement("div");st.id="hologramaStatus55";
+  st.style.cssText="color:#aeeaff;font-size:14px;line-height:1.45;margin:6px 2px";
+  const b=document.createElement("button");b.type="button";
+  b.id="btnTirarHolograma55";b.textContent="🗑️ Tirar o vídeo do holograma";
+  b.onclick=async()=>{await prepararCodigo55();
+   marcarExato55("holograma");
+   const exp=$55("exp_holograma");if(exp)exp.checked=false;
+   if(window.__aplicarHolograma52)
+    seguro(()=>window.__aplicarHolograma52(""),"tirar holograma v55");
+   const rot=$55("hologramaAtual52");
+   if(rot)rot.textContent="💙 Nenhum vídeo de holograma — ele fica escondido na sala.";
+   agendarSalvar55("Vídeo do holograma tirado 💙");};
+  secHolo.appendChild(st);secHolo.appendChild(b);
+  const atualizarStatusHolo55=()=>{
+   const exp=$55("exp_holograma"),modo=$55("inHoloModo");
+   const tem=!!(window.__hologramaUrl52||window.__pendHolograma);
+   const modoTxt=modo?modo.options[modo.selectedIndex].textContent:"";
+   st.textContent=!tem
+    ?"👁️ Visibilidade: escondido — falta adicionar/gravar o vídeo."
+    :(exp&&exp.checked
+      ?"👁️ Visibilidade: APARECE na sala ("+modoTxt+"). Trocar o vídeo atualiza na hora e salva pro Quest."
+      :"👁️ Visibilidade: escondido — ligue “Holograma de quem não pôde ir” aqui em cima pra aparecer.");};
+  atualizarStatusHolo55();setInterval(atualizarStatusHolo55,1200);
+  ["exp_holograma","inHoloModo","inHoloAltura","inHoloRecortar",
+   "inHoloPortaSegura"].forEach(id=>{const el=$55(id);
+    if(el)el.addEventListener("change",()=>{
+     atualizarStatusHolo55();
+     const exp=$55("exp_holograma");
+     if(id==="exp_holograma"&&exp&&exp.checked&&
+        !(window.__hologramaUrl52||window.__pendHolograma))
+      aviso("💙 Liguei, mas falta o vídeo: adicione ou grave aqui embaixo.");
+     agendarSalvar55("Holograma atualizado 💙");});});
+ }
+ const btnSaudade=$55("btnSaudadeFoto");
+ if(btnSaudade&&!$55("btnTirarSaudade55")){
+  const b=document.createElement("button");b.type="button";
+  b.id="btnTirarSaudade55";b.textContent="🗑️ Tirar a foto da saudade";
+  btnSaudade.after(b);
+  b.onclick=async()=>{await prepararCodigo55();
+   marcarExato55("saudade");
+   const exp=$55("exp_saudade");if(exp)exp.checked=false;
+   if(window.__aplicarSaudade55)window.__aplicarSaudade55("");
+   agendarSalvar55("Foto da saudade tirada 🕊️");};}
+ // botoes antigos de trocar/tirar fotos e tirar musica: decisao exata
+ setInterval(()=>{
+  document.querySelectorAll("#painel button").forEach(b=>{
+   if(b.dataset.exato55)return;
+   const txt=b.textContent||"";
+   if(txt.indexOf("Trocar todas do álbum")>=0||
+      txt.indexOf("Tirar todas do álbum")>=0){
+    b.dataset.exato55="1";
+    b.addEventListener("click",()=>marcarExato55("fotos"),true);}
+   if(txt.indexOf("Tirar música")>=0){
+    b.dataset.exato55="1";
+    b.addEventListener("click",()=>marcarExato55("musica"),true);}
+  });
+ },1500);
+},"tirar midia exato v55");
+
+// ---------- configuracao em sequencia numerada ----------
+seguro(()=>{
+ const painel=$55("painel");if(!painel)return;
+ const secoes=[...painel.querySelectorAll(":scope > .sec19")];
+ const porTitulo=inicio=>secoes.find(sec=>{
+  const h=sec.querySelector("h3");
+  return h&&h.textContent.indexOf(inicio)===0;});
+ const secEvento=porTitulo("1 ·"),secFotos=porTitulo("2 ·"),
+       secVisual=porTitulo("3 ·"),secExp=porTitulo("4 ·"),
+       secSalvar=porTitulo("5 ·"),secHolo=$55("holograma52"),
+       secConvite=$55("convite53");
+ function renomear(sec,titulo,explica){
+  if(!sec)return;const h=sec.querySelector("h3");
+  if(h)h.textContent=titulo;
+  const p=sec.querySelector(".explica");
+  if(p&&explica)p.textContent=explica;}
+ renomear(secEvento,"1 · 🎉 Evento",
+  "Código, nome e tipo do evento. Configure nesta ordem, de cima pra baixo.");
+ renomear(secFotos,"2 · 📸 Fotos e vídeos (em sequência)",
+  "2.1 foto grande → 2.2 parede → 2.3 álbum → 2.4 vídeos → 2.5 vídeo imersivo → 2.6 música. Tirar/trocar aqui sai de verdade no Quest.");
+ renomear(secVisual,"3 · ✨ Visual da sala e avatar",
+  "Estilo da sala, cenário, guia e avatar com a foto do rosto.");
+ renomear(secConvite,"4 · 🚪 Convite na porta",
+  "Pessoa em tamanho real ao lado da porta chamando pra entrar.");
+ renomear(secHolo,"5 · 💙 Holograma",
+  "Vídeo, visibilidade, como aparece e altura — tudo junto aqui.");
+ renomear(secExp,"6 · 💛 Experiências",
+  "Ligue só o que quiser: cápsula, saudade, 15 anos, tesouro, pétalas e igreja.");
+ renomear(secSalvar,"7 · 🥽 Entrar, conforto e salvar",
+  "Porta no mundo real, sensibilidade bem suave, tempo por pessoa e salvar tudo.");
+ function titulo55(sec,texto){
+  const d=document.createElement("div");d.className="ajuda-titulo";
+  d.textContent=texto;sec.appendChild(d);return d;}
+ function mover55(sec,id){const el=$55(id);if(sec&&el)sec.appendChild(el);return el;}
+ if(secFotos){
+  titulo55(secFotos,"2.1 · 💑 Foto grande do meio da parede");
+  mover55(secFotos,"btnFotoCasal");mover55(secFotos,"btnTirarFotoCasal55");
+  titulo55(secFotos,"2.2 · 🖼️ Fotos da parede (quadros dourados)");
+  mover55(secFotos,"parede51");
+  titulo55(secFotos,"2.3 · 📖 Fotos do álbum (o livro no meio)");
+  mover55(secFotos,"btnFotos");mover55(secFotos,"faixaFotos46");
+  titulo55(secFotos,"2.4 · 🎥 Vídeos dos quadros");
+  mover55(secFotos,"btnVideos");mover55(secFotos,"faixaVideos55");
+  mover55(secFotos,"inVideoUm55");
+  const notaVideo55=[...secFotos.querySelectorAll("p.explica")]
+   .find(p=>p.textContent.indexOf("botão do quadro do vídeo")>=0);
+  if(notaVideo55)secFotos.appendChild(notaVideo55);
+  titulo55(secFotos,"2.5 · 🎬 Vídeo imersivo (entrar dentro do vídeo)");
+  mover55(secFotos,"btnVideoImersivo");
+  titulo55(secFotos,"2.6 · 🎵 Música da sala");
+  mover55(secFotos,"btnMusica");mover55(secFotos,"btnTrocarMusica");
+  mover55(secFotos,"musica49");
+ }
+ if(secVisual){
+  titulo55(secVisual,"3.1 · 🤳 Avatar com a foto do rosto");
+  mover55(secVisual,"avatar52");
+ }
+ if(secSalvar){
+  titulo55(secSalvar,"7.1 · 🕊️ Conforto (sem tontura)");
+  const rot=document.createElement("label");
+  rot.textContent="Sensibilidade do movimento (tem, mas bem menor)";
+  const sel=document.createElement("select");sel.id="inSensibilidade55";
+  sel.innerHTML="<option value='baixa'>🕊️ Baixa — confortável, pra quem não tem experiência (recomendado)</option>"+
+   "<option value='media'>🙂 Média — um pouco mais rápida, ainda suave</option>";
+  sel.value=sensibilidade55>=1?"media":"baixa";
+  const explica=document.createElement("p");explica.className="explica";
+  explica.textContent="Olhar pra um canto nunca anda sozinho. Só anda andando de verdade no espaço, com o analógico bem empurrado, ou apontando pro chão e puxando segurando a pinça/gatilho — soltou, parou. Perto da borda da área marcada, aponte e puxe pra se movimentar sem sair dela. Na sala, faça pinça num quadro da parede pra pegar na mão e ver a foto; soltou, ele volta pro lugar.";
+  secSalvar.appendChild(rot);secSalvar.appendChild(sel);
+  secSalvar.appendChild(explica);
+  sel.addEventListener("change",()=>{
+   sensibilidade55=sel.value==="media"?1:.65;
+   try{localStorage.setItem("mk-sensibilidade55",sel.value);}catch(e){}
+   aviso(sel.value==="media"?"Sensibilidade média, ainda suave 🙂"
+    :"Sensibilidade baixa, confortável 🕊️");
+   agendarSalvar55("Sensibilidade guardada 🕊️");});
+  titulo55(secSalvar,"7.2 · 🚪 Entrar na experiência");
+  mover55(secSalvar,"btnMR");mover55(secSalvar,"btnVR");
+  mover55(secSalvar,"dicaMao45");mover55(secSalvar,"btnTrazerPorta30");
+  titulo55(secSalvar,"7.3 · ⏱️ Tempo por pessoa e lembrança");
+  const titTempo=[...secSalvar.querySelectorAll(".ajuda-titulo")]
+   .find(d=>d.textContent.indexOf("Tempo da experiência")>=0);
+  if(titTempo){secSalvar.appendChild(titTempo);
+   if(titTempo.nextElementSibling)secSalvar.appendChild(titTempo.nextElementSibling);}
+  ["inTempo26","btnIniciarExp26","btnMaisUm26","btnEncerrarExp26",
+   "sessaoStatus26","btnLembranca26"].forEach(id=>{
+    const el=$55(id);if(!el)return;
+    if(id==="inTempo26"&&el.previousElementSibling&&
+       el.previousElementSibling.tagName==="LABEL")
+     secSalvar.appendChild(el.previousElementSibling);
+    secSalvar.appendChild(el);});
+  const guiaTempo=$55("inGuiaFalaTempo27");
+  if(guiaTempo&&guiaTempo.parentElement)
+   secSalvar.appendChild(guiaTempo.parentElement);
+  titulo55(secSalvar,"7.4 · 💾 Salvar e mandar pro Quest");
+  mover55(secSalvar,"btnSalvar");mover55(secSalvar,"salvarTudo49");
+  mover55(secSalvar,"btnLink");
+  ["btnPorta","btnAlbumAnt","btnAlbumProx","btnSairVR","btnMinimizar"]
+   .forEach(id=>mover55(secSalvar,id));
+  mover55(secSalvar,"status");
+ }
+ [secEvento,secFotos,secVisual,secConvite,secHolo,secExp,secSalvar]
+  .forEach(sec=>{if(sec)painel.appendChild(sec);});
+ const passos=painel.querySelector(".passos19");
+ if(passos){passos.style.flexWrap="wrap";
+  passos.innerHTML="<span>1 · Evento</span><span>2 · Fotos/vídeos</span>"+
+   "<span>3 · Visual</span><span>4 · Convite</span><span>5 · Holograma</span>"+
+   "<span>6 · Experiências</span><span>7 · Entrar/salvar</span>";}
+},"configuracao em sequencia v55");
+seguro(()=>{
+ const dadosAntes55=window.__v9Dados;
+ if(dadosAntes55)window.__v9Dados=()=>{
+  const d=dadosAntes55()||{};
+  d.experiencias=Object.assign({},d.experiencias||{},
+   {sensibilidade55:sensibilidade55>=1?"media":"baixa"});
+  return d;};
+ const extrasAntes55=window.__aplicarExtras;
+ window.__aplicarExtras=ev=>{
+  if(extrasAntes55)seguro(()=>extrasAntes55(ev),"extras v54");
+  const v=ev&&ev.experiencias&&ev.experiencias.sensibilidade55;
+  if(v==="media"||v==="baixa"){
+   sensibilidade55=v==="media"?1:.65;
+   const sel=$55("inSensibilidade55");if(sel)sel.value=v;}
+ };
+},"sensibilidade no projeto v55");
+
+// ---------- entrada MR: porta no meio, entrar ja no ambiente ----------
+let fase55="fora",intencao55="",sessaoDesde55=0,portaColocada55=false,
+    portaPos55=null,portaRot55=0,sinalPorta55=null,entrando55=false,
+    dentroDesde55=0,saidaDesde55=0,avisouPorta55=false;
+window.__dentro55=false;
+const cam55=new THREE.Vector3(),dir55=new THREE.Vector3(),
+      tmp55=new THREE.Vector3(),tmp55b=new THREE.Vector3();
+function dentroPoligono55(x,z,pts){
+ let dentro=false;
+ for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+  const xi=pts[i].x,zi=pts[i].z,xj=pts[j].x,zj=pts[j].z;
+  if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))dentro=!dentro;}
+ return dentro;
+}
+function distBorda55(x,z,pts){
+ let menor=1e9;
+ for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+  const ax=pts[j].x,az=pts[j].z,bx=pts[i].x,bz=pts[i].z;
+  const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1e-9;
+  let u=((x-ax)*dx+(z-az)*dz)/L2;u=Math.max(0,Math.min(1,u));
+  menor=Math.min(menor,Math.hypot(x-(ax+dx*u),z-(az+dz*u)));}
+ return menor;
+}
+function prenderPoligono55(x,z,pts,centro,margem){
+ if(dentroPoligono55(x,z,pts)&&distBorda55(x,z,pts)>=margem)
+  return{x:x,z:z};
+ let melhor={x:centro.x,z:centro.z},melhorD=1e18;
+ for(let k=0;k<=24;k++){
+  const f=k/24,px=centro.x+(x-centro.x)*f,pz=centro.z+(z-centro.z)*f;
+  if(dentroPoligono55(px,pz,pts)&&distBorda55(px,pz,pts)>=margem*.6){
+   const d=Math.hypot(px-x,pz-z);
+   if(d<melhorD){melhorD=d;melhor={x:px,z:pz};}}}
+ return melhor;
+}
+function colocarPortaMeio55(forcar){
+ camera.getWorldPosition(cam55);camera.getWorldDirection(dir55);dir55.y=0;
+ if(dir55.lengthSq()<.001)dir55.set(0,0,-1);dir55.normalize();
+ const bounds=window.__xrInfo&&window.__xrInfo.bounds;
+ let alvo=null;
+ if(bounds&&bounds.length>=3){
+  rig.updateMatrixWorld(true);
+  const pts=bounds.map(p=>{
+   const v=rig.localToWorld(new THREE.Vector3(p.x,0,p.z));
+   return{x:v.x,z:v.z};});
+  const centro=pts.reduce((a,p)=>({x:a.x+p.x/pts.length,
+   z:a.z+p.z/pts.length}),{x:0,z:0});
+  alvo={x:centro.x,z:centro.z}; // meio do espaco mapeado
+  const d=Math.hypot(cam55.x-alvo.x,cam55.z-alvo.z);
+  if(d<1.25){ // pessoa no meio: porta um passo a frente, ainda no meio
+   alvo=prenderPoligono55(cam55.x+dir55.x*1.45,cam55.z+dir55.z*1.45,
+    pts,centro,.35);}
+  else alvo=prenderPoligono55(alvo.x,alvo.z,pts,centro,.35);
+ }else{
+  alvo={x:cam55.x+dir55.x*1.8,z:cam55.z+dir55.z*1.8};
+ }
+ portaMR.scale.set(1,1,1);
+ portaMR.position.set(alvo.x,0,alvo.z);
+ portaMR.rotation.set(0,Math.atan2(cam55.x-alvo.x,cam55.z-alvo.z),0);
+ portaMR.visible=true;
+ portaPos55={x:alvo.x,z:alvo.z};portaRot55=portaMR.rotation.y;
+ portaColocada55=true;sinalPorta55=null;
+ if(!avisouPorta55||forcar){avisouPorta55=true;
+  aviso("🚪 A porta encantada está no meio do seu espaço: passe por ela pra entrar ✨");}
+ return true;
+}
+function ancorarEntrada55(){
+ camera.getWorldPosition(cam55);camera.getWorldDirection(dir55);dir55.y=0;
+ if(dir55.lengthSq()<.001)dir55.set(0,0,-1);dir55.normalize();
+ const delta=-Math.atan2(-dir55.x,-dir55.z);
+ tmp55.copy(cam55).sub(rig.position);tmp55.y=0;
+ tmp55.applyAxisAngle(new THREE.Vector3(0,1,0),delta);
+ rig.rotation.y+=delta;
+ rig.position.x=0-tmp55.x;rig.position.z=3.35-tmp55.z;
+ rig.position.y=(window.__xrInfo&&window.__xrInfo.tipo==="local")?1.6:0;
+ rig.updateMatrixWorld(true);
+}
+function entrar55(){
+ if(fase55==="dentro"||entrando55||!renderer.xr.isPresenting)return;
+ entrando55=true;
+ if(window.__somPortal33)seguro(()=>window.__somPortal33(false),"som entrar v55");
+ claraoMagico(()=>{
+  fase55="dentro";window.__dentro55=true;dentroDesde55=performance.now();
+  window.__modoMR=false;window.__mr41=false;saidaDesde55=0;
+  naPraia=false;sala.visible=true;praia.visible=false;
+  scene.background=new THREE.Color(0x0a1538);
+  renderer.setClearColor(0x0a1538,1);
+  portaMR.visible=false;
+  ancorarEntrada55(); // durante o fade: ja nasce dentro, de frente pro album
+  iniciarEntrada();entrando55=false;
+  aviso("Bem-vindo à galeria ✨ Você já está dentro: ande normal no espaço 🚶");
+  if(musicaUrl)musicaEl.play().catch(()=>{});
+  setTimeout(()=>{if(renderer.xr.isPresenting&&fase55==="dentro"&&!naPraia){
+   sala.visible=true;portaMR.visible=false;window.__modoMR=false;}},900);
+ });
+}
+seguro(()=>{
+ const btnMR=$55("btnMR"),btnVR=$55("btnVR");
+ if(btnMR)btnMR.addEventListener("click",()=>{
+  intencao55="mr";window.__dentro55=false;},true);
+ if(btnVR)btnVR.addEventListener("click",()=>{
+  intencao55="direto";},true);
+ const entrarAntes55=window.__entrarPelaPortaMR;
+ window.__entrarPelaPortaMR=()=>{
+  if(renderer.xr.isPresenting&&fase55!=="dentro"){entrar55();return;}
+  if(entrarAntes55)seguro(()=>entrarAntes55(),"entrar/sair antigo v55");};
+ window.__trazerPorta30=()=>{
+  if(renderer.xr.isPresenting&&fase55!=="dentro")
+   return colocarPortaMeio55(true);
+  return false;};
+},"entrada MR v55");
+
+// ---------- navegacao: apontar e puxar segurando, sem andar sozinho ----------
+const pullOffset55={x:0,z:0},pullVel55={x:0,z:0};
+let alvoPuxar55=null,alvoCel55=null,velCel55={x:0,z:0},
+    aplicado55={x:0,z:0},eraEncaixada55=false,
+    movimentoVirtual55=0,ultimoAvisoPuxar55=0,
+    cabecaLocalAlvo55=null;
+const segurando55=new Set();
+const marcador55=new THREE.Mesh(new THREE.RingGeometry(.17,.24,28),
+ new THREE.MeshBasicMaterial({color:0x7affa8,transparent:true,opacity:0,
+  side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+marcador55.rotation.x=-Math.PI/2;marcador55.position.y=.045;scene.add(marcador55);
+const vinheta55=(()=>{ // conforto: escurece a borda so no movimento virtual
+ const cv=document.createElement("canvas");cv.width=cv.height=256;
+ const g=cv.getContext("2d");
+ const gr=g.createRadialGradient(128,128,58,128,128,150);
+ gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(.72,"rgba(0,0,0,.18)");
+ gr.addColorStop(1,"rgba(0,0,0,.88)");
+ g.fillStyle=gr;g.fillRect(0,0,256,256);
+ const tex=new THREE.CanvasTexture(cv);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.55),
+  new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0,
+   depthTest:false,depthWrite:false}));
+ m.position.set(0,0,-1.05);m.renderOrder=98;m.frustumCulled=false;
+ camera.add(m);return m;})();
+function prenderAlvoSala55(ponto){
+ const limX=naPraia?11:5.7;
+ let alvo={x:Math.max(-limX,Math.min(limX,ponto.x)),
+  z:Math.max(naPraia?-11:-4.3,Math.min(naPraia?11:4.9,ponto.z))};
+ if(!naPraia){ // nao entra dentro do album
+  albumGrp.getWorldPosition(tmp55);
+  const d=Math.hypot(alvo.x-tmp55.x,alvo.z-tmp55.z);
+  if(d<.95){const a=Math.atan2(alvo.z-tmp55.z,alvo.x-tmp55.x||.01);
+   alvo={x:tmp55.x+Math.cos(a)*.95,z:tmp55.z+Math.sin(a)*.95};}}
+ return alvo;
+}
+seguro(()=>{
+ window.__andarPara=ponto=>{
+  if(!ponto)return;
+  if(renderer.xr.isPresenting&&fase55!=="dentro"){
+   aviso("🚪 Primeiro passe pela porta encantada pra entrar ✨");return;}
+  const alvo=prenderAlvoSala55(ponto);
+  marcador55.position.set(alvo.x,.045,alvo.z);
+  marcador55.material.opacity=.95;
+  if(!renderer.xr.isPresenting){alvoCel55=alvo;return;}
+  camera.getWorldPosition(cam55);
+  if(Math.hypot(alvo.x-cam55.x,alvo.z-cam55.z)<.35)return; // toque colado: ignora
+  alvoPuxar55={x:pullOffset55.x+(alvo.x-cam55.x),
+               z:pullOffset55.z+(alvo.z-cam55.z)};
+  cabecaLocalAlvo55={x:camera.position.x,z:camera.position.z};
+  const agora=performance.now();
+  if(agora-ultimoAvisoPuxar55>5000){ultimoAvisoPuxar55=agora;
+   aviso("🧲 Segure a pinça/gatilho e puxe devagar pra ir até lá. Soltou, parou.");}
+ };
+},"apontar e puxar v55");
+function atualizarNavegacao55(dt){
+ const dtC=Math.min(Math.max(dt||.016,.001),.033);
+ let velDesejada={x:0,z:0};
+ if(renderer.xr.isPresenting&&fase55==="dentro"&&alvoPuxar55){
+  // andou de verdade pra longe do ponto: cancela (quem manda e o corpo)
+  if(!segurando55.size&&cabecaLocalAlvo55&&
+     Math.hypot(camera.position.x-cabecaLocalAlvo55.x,
+                camera.position.z-cabecaLocalAlvo55.z)>.32){
+   alvoPuxar55=null;marcador55.material.opacity=0;}
+  else if(segurando55.size){
+   const dx=alvoPuxar55.x-pullOffset55.x,
+         dz=alvoPuxar55.z-pullOffset55.z;
+   const d=Math.hypot(dx,dz);
+   if(d<.04){alvoPuxar55=null;marcador55.material.opacity=0;}
+   else{
+    const vel=Math.min(.48,.16+d*.5)*sensibilidade55;
+    velDesejada={x:dx/d*vel,z:dz/d*vel};}}
+ }
+ const k=1-Math.exp(-dtC*4.5); // acelera e freia suave, sem tranco
+ pullVel55.x+=(velDesejada.x-pullVel55.x)*k;
+ pullVel55.z+=(velDesejada.z-pullVel55.z)*k;
+ if(Math.hypot(pullVel55.x,pullVel55.z)<.004&&!alvoPuxar55)
+  {pullVel55.x=0;pullVel55.z=0;}
+ pullOffset55.x+=pullVel55.x*dtC;
+ pullOffset55.z+=pullVel55.z*dtC;
+ movimentoVirtual55=Math.hypot(pullVel55.x,pullVel55.z);
+ const encaixada=!!window.__salaEncaixada33;
+ if(eraEncaixada55&&!encaixada)aplicado55={x:pullOffset55.x,z:pullOffset55.z};
+ eraEncaixada55=encaixada;
+ if(renderer.xr.isPresenting){
+  if(encaixada){rig.position.x+=pullOffset55.x;rig.position.z+=pullOffset55.z;}
+  else{rig.position.x+=pullOffset55.x-aplicado55.x;
+       rig.position.z+=pullOffset55.z-aplicado55.z;}
+  aplicado55={x:pullOffset55.x,z:pullOffset55.z};
+ }
+ // celular: desliza devagar ate o ponto tocado
+ if(!renderer.xr.isPresenting&&alvoCel55){
+  const dx=alvoCel55.x-rig.position.x,dz=alvoCel55.z-rig.position.z;
+  const d=Math.hypot(dx,dz);
+  if(d<.05){alvoCel55=null;marcador55.material.opacity=0;
+   velCel55={x:0,z:0};}
+  else{
+   const vel=Math.min(.85,.25+d*.6)*sensibilidade55;
+   velCel55.x+=(dx/d*vel-velCel55.x)*k;
+   velCel55.z+=(dz/d*vel-velCel55.z)*k;
+   rig.position.x+=velCel55.x*dtC;rig.position.z+=velCel55.z*dtC;
+   movimentoVirtual55=Math.max(movimentoVirtual55,
+    Math.hypot(velCel55.x,velCel55.z));}
+ }
+ const alvoVinheta=(renderer.xr.isPresenting&&movimentoVirtual55>.07)?.5:0;
+ vinheta55.material.opacity+=(alvoVinheta-vinheta55.material.opacity)*
+  Math.min(1,dtC*5);
+}
+
+// ---------- mao realista + pegar quadro da parede ----------
+const NOMES55=["wrist","thumb-metacarpal","thumb-phalanx-proximal",
+ "thumb-phalanx-distal","thumb-tip",
+ "index-finger-metacarpal","index-finger-phalanx-proximal",
+ "index-finger-phalanx-intermediate","index-finger-phalanx-distal","index-finger-tip",
+ "middle-finger-metacarpal","middle-finger-phalanx-proximal",
+ "middle-finger-phalanx-intermediate","middle-finger-phalanx-distal","middle-finger-tip",
+ "ring-finger-metacarpal","ring-finger-phalanx-proximal",
+ "ring-finger-phalanx-intermediate","ring-finger-phalanx-distal","ring-finger-tip",
+ "pinky-finger-metacarpal","pinky-finger-phalanx-proximal",
+ "pinky-finger-phalanx-intermediate","pinky-finger-phalanx-distal","pinky-finger-tip"];
+const OSSOS55=[[0,1,.019],[1,2,.016],[2,3,.014],[3,4,.012],
+ [0,5,.018],[5,6,.0145],[6,7,.013],[7,8,.0115],[8,9,.010],
+ [0,10,.018],[10,11,.0145],[11,12,.013],[12,13,.0115],[13,14,.010],
+ [0,15,.017],[15,16,.0135],[16,17,.012],[17,18,.0105],[18,19,.0095],
+ [0,20,.016],[20,21,.012],[21,22,.0105],[22,23,.0095],[23,24,.0085],
+ [5,10,.015],[10,15,.014],[15,20,.013]];
+const maos55={left:null,right:null};
+const pele55=new THREE.MeshPhysicalMaterial({color:0xb97a56,
+ roughness:.58,metalness:0,clearcoat:.16,clearcoatRoughness:.65,
+ sheen:.35,sheenColor:new THREE.Color(0xffc9a3)});
+const palmaMat55=new THREE.MeshPhysicalMaterial({color:0xc98a64,
+ roughness:.62,metalness:0,clearcoat:.12,clearcoatRoughness:.7,
+ side:THREE.DoubleSide});
+const unhaMat55=new THREE.MeshPhysicalMaterial({color:0xe8c8b8,
+ roughness:.32,metalness:0,clearcoat:.55,clearcoatRoughness:.3});
+const geoSeg55=new THREE.CylinderGeometry(.82,1,1,12,1);
+const geoJunta55=new THREE.SphereGeometry(1,14,10);
+function criarMaoRealista55(lado){
+ const grp=new THREE.Group();grp.name="maoRealista55";grp.visible=false;
+ scene.add(grp);
+ const segmentos=OSSOS55.map(()=>{const m=new THREE.Mesh(geoSeg55,pele55);
+  m.frustumCulled=false;grp.add(m);return m;});
+ const juntas=NOMES55.map(()=>{const m=new THREE.Mesh(geoJunta55,pele55);
+  m.frustumCulled=false;grp.add(m);return m;});
+ const palmaGeo=new THREE.BufferGeometry();
+ palmaGeo.setAttribute("position",
+  new THREE.BufferAttribute(new Float32Array(7*3),3));
+ palmaGeo.setIndex([0,1,6, 1,5,6, 5,2,6, 2,3,6, 3,4,6, 4,0,6]);
+ const palma=new THREE.Mesh(palmaGeo,palmaMat55);
+ palma.frustumCulled=false;grp.add(palma);
+ const monte=new THREE.Mesh(geoJunta55,palmaMat55); // monte do polegar
+ monte.frustumCulled=false;grp.add(monte);
+ const unhas=[4,9,14,19,24].map(()=>{const m=new THREE.Mesh(geoJunta55,unhaMat55);
+  m.frustumCulled=false;grp.add(m);return m;});
+ return{grp:grp,segmentos:segmentos,juntas:juntas,palma:palma,
+  monte:monte,unhas:unhas,lado:lado};
+}
+const maosVisuais55={left:criarMaoRealista55("left"),
+                     right:criarMaoRealista55("right")};
+const quadrosPegaveis55=[...quadrosFoto,quadroCasal];
+quadrosPegaveis55.forEach(q=>{
+ const img=q.userData.img,par=img&&img.geometry?img.geometry.parameters:{};
+ const contorno=new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.PlaneGeometry(
+   (par.width||1.25)+.2,(par.height||1.56)+.2)),
+  new THREE.LineBasicMaterial({color:0x7affa8,transparent:true,opacity:.95}));
+ contorno.position.z=.085;contorno.visible=false;q.add(contorno);
+ q.userData.__contorno55=contorno;});
+let quadroEstado55=null,candidatoQuadro55={left:null,right:null};
+function centroPalma55(m){
+ if(!m||!m.pos["wrist"])return null;
+ const a=m.pos["wrist"],b=m.pos["middle-finger-metacarpal"]||a;
+ return a.clone().lerp(b,.55);
+}
+function candidatoDaMao55(lado){
+ const m=maos55[lado];
+ if(!m||performance.now()-m.quando>600||fase55!=="dentro")return null;
+ const dedo=m.pos["index-finger-tip"],palma=centroPalma55(m);
+ if(!dedo)return null;
+ ray.ray.origin.copy(dedo);ray.ray.direction.copy(m.dir);
+ const imgs=quadrosPegaveis55.map(q=>q.userData.img).filter(visivel);
+ const hits=ray.intersectObjects(imgs,false);
+ if(hits.length&&hits[0].distance<4.2){
+  const q=quadrosPegaveis55.find(q=>q.userData.img===hits[0].object);
+  if(q)return q;}
+ let melhor=null,melhorD=.62;
+ quadrosPegaveis55.forEach(q=>{
+  q.getWorldPosition(tmp55);
+  const d=Math.min(dedo.distanceTo(tmp55),
+   palma?palma.distanceTo(tmp55):1e9);
+  if(d<melhorD){melhorD=d;melhor=q;}});
+ return melhor;
+}
+function tentarPegarQuadro55(lado){
+ if(quadroEstado55||fase55!=="dentro")return false;
+ const q=candidatoDaMao55(lado);if(!q)return false;
+ quadroEstado55={q:q,lado:lado,fase:"segurando",
+  original:{pos:q.position.clone(),quat:q.quaternion.clone(),
+   scale:q.scale.clone()},
+  desde:performance.now()};
+ q.userData.__quadro55=true;
+ if(q.userData.__contorno55)q.userData.__contorno55.visible=false;
+ aviso("🖼️ Quadro na sua mão: olhe a foto de perto. Soltou a pinça, ele volta pro lugar.");
+ return true;
+}
+function soltarQuadro55(lado){
+ if(!quadroEstado55||quadroEstado55.lado!==lado||
+    quadroEstado55.fase!=="segurando")return;
+ const q=quadroEstado55.q;
+ quadroEstado55.fase="voltando";quadroEstado55.desde=performance.now();
+ quadroEstado55.inicio={pos:q.position.clone(),
+  quat:q.quaternion.clone(),scale:q.scale.clone()};
+}
+function restaurarQuadro55(){
+ if(!quadroEstado55)return;
+ const q=quadroEstado55.q,o=quadroEstado55.original;
+ q.position.copy(o.pos);q.quaternion.copy(o.quat);q.scale.copy(o.scale);
+ q.userData.__quadro55=false;quadroEstado55=null;
+}
+function atualizarQuadro55(dt){
+ ["left","right"].forEach(lado=>{
+  candidatoQuadro55[lado]=(!quadroEstado55&&maos55[lado]&&
+   !maos55[lado].pincando)?candidatoDaMao55(lado):null;});
+ quadrosPegaveis55.forEach(q=>{
+  if(q.userData.__contorno55)
+   q.userData.__contorno55.visible=
+    !quadroEstado55&&(candidatoQuadro55.left===q||
+                      candidatoQuadro55.right===q);});
+ if(!quadroEstado55)return;
+ const est=quadroEstado55,q=est.q;
+ if(est.fase==="voltando"){
+  const k=Math.min(1,(performance.now()-est.desde)/950);
+  const e=k*k*(3-2*k);
+  q.position.lerpVectors(est.inicio.pos,est.original.pos,e);
+  q.quaternion.copy(est.inicio.quat).slerp(est.original.quat,e);
+  q.scale.lerpVectors(est.inicio.scale,est.original.scale,e);
+  if(k>=1){restaurarQuadro55();
+   aviso("🖼️ Quadro de volta no lugar dele ✨");}
+  return;
+ }
+ const m=maos55[est.lado];
+ if(!m||performance.now()-m.quando>800){soltarQuadro55(est.lado);return;}
+ const palma=centroPalma55(m);if(!palma)return;
+ camera.getWorldPosition(cam55);
+ tmp55.copy(palma).sub(cam55);
+ const distPalma=tmp55.length();
+ if(distPalma>.88)tmp55.multiplyScalar(.88/distPalma);
+ const ancora=cam55.clone().add(tmp55);
+ const praCamera=cam55.clone().sub(ancora);
+ if(praCamera.lengthSq()<.001)praCamera.set(0,0,1);
+ praCamera.normalize();
+ const desejada=ancora.addScaledVector(praCamera,.17);
+ desejada.y+=.05;
+ const k=1-Math.exp(-Math.min(dt,.033)*5);
+ q.position.lerp(desejada,k);
+ tmp55b.copy(q.position);
+ const olhando=new THREE.Object3D();olhando.position.copy(tmp55b);
+ olhando.lookAt(cam55);olhando.rotateX(-.07);
+ q.quaternion.slerp(olhando.quaternion,k);
+ const par=q.userData.img.geometry.parameters||{};
+ const fator=.62/(par.width||1.25);
+ q.scale.lerp(new THREE.Vector3(fator,fator,1),k);
+}
+function desenharMao55(lado){
+ const visual=maosVisuais55[lado],m=maos55[lado];
+ const ativa=!!(m&&performance.now()-m.quando<600&&m.juntas>=10&&
+  renderer.xr.isPresenting);
+ visual.grp.visible=ativa;
+ if(!ativa)return;
+ const pos=NOMES55.map(nome=>m.pos[nome]||null);
+ OSSOS55.forEach((osso,i)=>{
+  const a=pos[osso[0]],b=pos[osso[1]],mesh=visual.segmentos[i];
+  mesh.visible=!!(a&&b);if(!a||!b)return;
+  tmp55.copy(b).sub(a);const len=Math.max(tmp55.length(),.001);
+  mesh.position.copy(a).lerp(b,.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),
+   tmp55.normalize());
+  mesh.scale.set(osso[2],len,osso[2]);});
+ NOMES55.forEach((nome,i)=>{
+  const p=pos[i],mesh=visual.juntas[i];
+  mesh.visible=!!p;if(!p)return;
+  mesh.position.copy(p);
+  const r=nome.indexOf("tip")>0?.0115:(nome==="wrist"?.021:.0145);
+  mesh.scale.set(r,r*1.08,r);});
+ // palma: leque pulso -> metacarpos, com centro levemente levantado
+ const idxPalma=[0,1,5,10,15,20];
+ if(idxPalma.every(i=>pos[i])){
+  const centro=new THREE.Vector3();
+  idxPalma.forEach(i=>centro.add(pos[i]));
+  centro.multiplyScalar(1/idxPalma.length);
+  const arr=visual.palma.geometry.attributes.position.array;
+  idxPalma.forEach((idx,i)=>{
+   arr[i*3]=pos[idx].x;arr[i*3+1]=pos[idx].y;arr[i*3+2]=pos[idx].z;});
+  arr[18]=centro.x;arr[19]=centro.y;arr[20]=centro.z;
+  visual.palma.geometry.attributes.position.needsUpdate=true;
+  visual.palma.geometry.computeVertexNormals();
+  visual.palma.visible=true;
+  visual.monte.visible=true;
+  visual.monte.position.copy(pos[0]).lerp(pos[1],.45).lerp(pos[5],.22);
+  visual.monte.scale.set(.030,.020,.042);
+  // unhas nas pontas, do lado de fora da palma
+  const normal=pos[10].clone().sub(pos[0])
+   .cross(pos[5].clone().sub(pos[20]));
+  if(normal.lengthSq()<.000001)normal.set(0,1,0);normal.normalize();
+  [4,9,14,19,24].forEach((idx,i)=>{
+   const unha=visual.unhas[i],ponta=pos[idx],antes=pos[idx-1];
+   unha.visible=!!(ponta&&antes);if(!ponta||!antes)return;
+   const dirDedo=ponta.clone().sub(antes).normalize();
+   unha.position.copy(ponta).addScaledVector(normal,.0085)
+    .addScaledVector(dirDedo,-.007);
+   unha.scale.set(.0085,.0032,.0115);
+   unha.lookAt(unha.position.clone().add(normal));});
+ }else{visual.palma.visible=false;visual.monte.visible=false;
+  visual.unhas.forEach(u=>u.visible=false);}
+}
+function lerMao55(frame,fonte){
+ if(!fonte||!fonte.hand)return null;
+ const ref=renderer.xr.getReferenceSpace();if(!ref)return null;
+ rig.updateWorldMatrix(true,false);
+ const lado=fonte.handedness==="left"?"left":"right";
+ const anterior=maos55[lado];
+ const pos={};let n=0;
+ for(const nome of NOMES55){
+  let pose=null;
+  try{const joint=fonte.hand.get(nome);
+   if(joint)pose=frame.getJointPose?frame.getJointPose(joint,ref)
+                                   :frame.getPose(joint,ref);
+  }catch(e){}
+  if(pose&&pose.transform){
+   tmp55.set(pose.transform.position.x,pose.transform.position.y,
+             pose.transform.position.z);
+   const mundo=rig.localToWorld(tmp55.clone());
+   const velha=anterior&&anterior.pos[nome];
+   pos[nome]=velha?velha.clone().lerp(mundo,.55):mundo; // sem tremedeira
+   n++;}
+ }
+ if(!n)return null;
+ let dir=null;
+ try{const pose=frame.getPose(fonte.targetRaySpace,ref);
+  if(pose&&pose.transform){
+   const q=pose.transform.orientation;
+   dir=new THREE.Vector3(0,0,-1).applyQuaternion(
+    new THREE.Quaternion(q.x,q.y,q.z,q.w));
+   dir.applyQuaternion(rig.getWorldQuaternion(new THREE.Quaternion()));}
+ }catch(e){}
+ if(!dir||dir.lengthSq()<.001){
+  if(pos["wrist"]&&pos["index-finger-metacarpal"])
+   dir=pos["index-finger-metacarpal"].clone().sub(pos["wrist"]);}
+ if(!dir||dir.lengthSq()<.001)dir=new THREE.Vector3(0,0,-1);
+ dir.normalize();
+ const m={pos:pos,dir:dir,quando:performance.now(),juntas:n,
+  pincando:anterior?anterior.pincando:false,
+  bloqueioAte:anterior?anterior.bloqueioAte||0:0};
+ maos55[lado]=m;
+ const dedo=pos["index-finger-tip"],polegar=pos["thumb-tip"];
+ if(dedo&&polegar){
+  const d=dedo.distanceTo(polegar),agora=Date.now();
+  if(!m.pincando&&d<.026&&agora>m.bloqueioAte){
+   m.pincando=true;segurando55.add("mao-"+lado);
+   tentarPegarQuadro55(lado);
+  }else if(m.pincando&&d>.042){
+   m.pincando=false;m.bloqueioAte=agora+450;
+   segurando55.delete("mao-"+lado);soltarQuadro55(lado);}
+ }
+ return m;
+}
+let sessao55=null;
+function loopMaos55(t,frame){
+ if(!sessao55)return;
+ sessao55.requestAnimationFrame(loopMaos55);
+ try{
+  const fontes=Array.from(sessao55.inputSources||[]);
+  const vistos=new Set();
+  fontes.filter(f=>f.hand).forEach(f=>{
+   if(lerMao55(frame,f))vistos.add(f.handedness==="left"?"left":"right");});
+  ["left","right"].forEach(lado=>{
+   if(!vistos.has(lado)&&maos55[lado]&&
+      performance.now()-maos55[lado].quando>700){
+    if(maos55[lado].pincando)soltarQuadro55(lado);
+    segurando55.delete("mao-"+lado);maos55[lado]=null;}});
+ }catch(e){if(window.console)console.warn("[galeria] mao v55",e);}
+}
+// clique antigo nao rouba a pinca do quadro nem a entrada da porta
+seguro(()=>{
+ const agirAntes55=agir;
+ agir=(obj,ponto)=>{
+  const a=obj&&obj.userData?obj.userData.acao:"";
+  if(a==="entrarMR"&&renderer.xr.isPresenting&&fase55!=="dentro"){
+   entrar55();return;}
+  if(a==="trazerPorta30"&&renderer.xr.isPresenting&&fase55!=="dentro"){
+   colocarPortaMeio55(true);return;}
+  if(a==="beijo"&&(quadroEstado55||candidatoQuadro55.left||
+     candidatoQuadro55.right))return;
+  return agirAntes55(obj,ponto);};
+},"cliques v55");
+
+// ---------- sessao: estado limpo a cada entrada ----------
+renderer.xr.addEventListener("sessionstart",()=>{
+ sessaoDesde55=performance.now();entrando55=false;
+ portaColocada55=false;portaPos55=null;sinalPorta55=null;
+ avisouPorta55=false;saidaDesde55=0;
+ alvoPuxar55=null;pullVel55.x=0;pullVel55.z=0;
+ pullOffset55.x=0;pullOffset55.z=0;aplicado55={x:0,z:0};
+ segurando55.clear();restaurarQuadro55();
+ sessao55=renderer.xr.getSession();
+ if(window.__modoMR||window.__mr41||intencao55==="mr"){
+  fase55="fora";window.__dentro55=false;
+  sala.visible=false;praia.visible=false;naPraia=false;
+  scene.background=null;renderer.setClearAlpha(0);
+  portaMR.visible=false; // nasce no meio, depois da calibracao
+ }else{
+  fase55="dentro";window.__dentro55=true;
+  dentroDesde55=performance.now();}
+ if(sessao55){
+  const chave=ev=>"fonte-"+(ev.inputSource?
+   (ev.inputSource.handedness||"")+"-"+(ev.inputSource.targetRayMode||""):"?");
+  sessao55.addEventListener("selectstart",ev=>segurando55.add(chave(ev)));
+  sessao55.addEventListener("selectend",ev=>segurando55.delete(chave(ev)));
+  sessao55.addEventListener("squeezestart",ev=>segurando55.add(chave(ev)));
+  sessao55.addEventListener("squeezeend",ev=>segurando55.delete(chave(ev)));
+  sessao55.requestAnimationFrame(loopMaos55);
+ }
+});
+renderer.xr.addEventListener("sessionend",()=>{
+ sessao55=null;fase55="fora";window.__dentro55=false;intencao55="";
+ segurando55.clear();alvoPuxar55=null;marcador55.material.opacity=0;
+ maos55.left=null;maos55.right=null;
+ maosVisuais55.left.grp.visible=false;
+ maosVisuais55.right.grp.visible=false;
+ restaurarQuadro55();vinheta55.material.opacity=0;
+});
+
+// ---------- vigia final v55 (depois da v54, antes do render) ----------
+const atualizarAntes55=window.__atualizarV5;
+let rigAnterior55=null;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes55)seguro(()=>atualizarAntes55(t,dt),"atualizar v54");
+ try{
+  if(renderer.xr.isPresenting&&fase55!=="dentro"){
+   window.__modoMR=true;
+   sala.visible=false;praia.visible=false;naPraia=false;
+   scene.background=null;renderer.setClearAlpha(0);
+   const agora=performance.now();
+   camera.getWorldPosition(cam55);
+   if(!portaColocada55&&agora-sessaoDesde55>650&&
+      ((cam55.y>.5&&!calibrarXR)||agora-sessaoDesde55>2600))
+    colocarPortaMeio55(false);
+   if(portaColocada55&&portaPos55&&!entrando55){
+    portaMR.visible=true;portaMR.scale.set(1,1,1);
+    portaMR.position.set(portaPos55.x,0,portaPos55.z);
+    portaMR.rotation.set(0,portaRot55,0);
+    const nx=Math.sin(portaRot55),nz=Math.cos(portaRot55);
+    const rx=cam55.x-portaPos55.x,rz=cam55.z-portaPos55.z;
+    const sinal=rx*nx+rz*nz,lateral=Math.abs(rx*nz-rz*nx);
+    const dist=Math.hypot(rx,rz);
+    if(sinalPorta55!==null&&Math.sign(sinal)!==Math.sign(sinalPorta55)&&
+       Math.abs(sinal)<.75&&lateral<.95)entrar55();
+    else if(dist<.38&&agora-sessaoDesde55>1600)entrar55();
+    sinalPorta55=sinal;
+   }
+  }else if(renderer.xr.isPresenting&&fase55==="dentro"){
+   const estado=window.__fluxo34Geo?window.__fluxo34Geo.estado():"sala";
+   if(window.__modoMR&&estado==="mr"&&
+      performance.now()-dentroDesde55>5000){
+    if(!saidaDesde55)saidaDesde55=performance.now();
+    if(performance.now()-saidaDesde55>1200){
+     fase55="fora";window.__dentro55=false;portaColocada55=false;
+     avisouPorta55=false;sessaoDesde55=performance.now()-700;}
+   }else saidaDesde55=0;
+  }
+  // movimento virtual do analogico antigo tambem acende a vinheta
+  if(renderer.xr.isPresenting&&rigAnterior55&&dt>0){
+   const velRig=Math.hypot(rig.position.x-rigAnterior55.x,
+    rig.position.z-rigAnterior55.z)/Math.min(dt,.05);
+   if(velRig>.07&&velRig<1.2)
+    movimentoVirtual55=Math.max(movimentoVirtual55,velRig);
+  }
+  atualizarNavegacao55(dt);
+  rigAnterior55={x:rig.position.x,z:rig.position.z};
+  desenharMao55("left");desenharMao55("right");
+  atualizarQuadro55(dt);
+  // esqueleto/anel antigos somem: quem aparece e a mao realista
+  scene.children.forEach(o=>{
+   if(o.name==="maoRealista55")return;
+   if(o.isGroup&&o.children.some(c=>c.renderOrder>=88&&c.renderOrder<=95))
+    o.visible=false;
+   if((o.isPoints||o.isLineSegments||o.isLine)&&
+      o.renderOrder>=88&&o.renderOrder<=91)o.visible=false;});
+ }catch(e){if(window.console)console.warn("[galeria] v55",e);}
+};
+window.__galeria55={fase:()=>fase55,entrar:entrar55,
+ portaNoMeio:()=>colocarPortaMeio55(true),
+ quadro:()=>quadroEstado55?quadroEstado55.fase:null,
+ sensibilidade:()=>sensibilidade55};
 })();
 
 window.__galeriaCompleto=true;
