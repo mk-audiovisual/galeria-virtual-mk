@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v37</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v38</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -205,14 +205,16 @@ function seguro(fn,rotulo){try{return fn();}catch(e){__errosSeguro++;
 window.__xrInfo={tipo:null,largura:0,profundidade:0,roomScale:false};
 let calibrarXR=false,limiteXR=null,quadrosXR=0;
 async function pedirSessaoXR(modo){
+ const simples38=window.__vrSimples38;window.__vrSimples38=false;
  const sessao=await navigator.xr.requestSession(modo,
-  {optionalFeatures:["hand-tracking","bounded-floor","local-floor","local"]});
+  {optionalFeatures:simples38?["hand-tracking","local-floor","local"]
+                             :["hand-tracking","bounded-floor","local-floor","local"]});
  window.__maoPedido35={modo:modo,
   liberadas:sessao.enabledFeatures?Array.from(sessao.enabledFeatures):null};
  let tipo="local",bounds=null;
  try{const ref=await sessao.requestReferenceSpace("bounded-floor");
   if(ref&&ref.boundsGeometry&&ref.boundsGeometry.length>=3){tipo="bounded-floor";bounds=ref.boundsGeometry;}
-  else tipo="local-floor";
+  else{try{await sessao.requestReferenceSpace("local-floor");tipo="local-floor";}catch(e3){tipo="local";}}
  }catch(e){
   try{await sessao.requestReferenceSpace("local-floor");tipo="local-floor";}catch(e2){tipo="local";}
  }
@@ -402,8 +404,8 @@ function mudarTitulo(txt){
 }
 function fazerPorta(rotulo){
  const grp=new THREE.Group();
- const luzPorta=new THREE.Mesh(new THREE.PlaneGeometry(1.24,2.64),new THREE.MeshBasicMaterial({color:0xffe9a8}));
- luzPorta.position.set(0,1.45,.09);grp.add(luzPorta);grp.userData.luz=luzPorta;
+ const luzPorta=new THREE.Mesh(new THREE.PlaneGeometry(2.42,3.22),new THREE.MeshBasicMaterial({color:0xffe9a8}));
+ luzPorta.position.set(0,1.48,.09);grp.add(luzPorta);grp.userData.luz=luzPorta;
  const arte=new THREE.Mesh(new THREE.PlaneGeometry(2.05,2.73),
   new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide}));
  arte.position.set(0,1.48,.14);grp.add(arte);
@@ -471,7 +473,10 @@ function totalPaginas(){return Math.max(1,Math.ceil(fotos.length/2));}
 function mostrarPagina(){
  pagina=((pagina%totalPaginas())+totalPaginas())%totalPaginas();
  pagEsq.userData.foto.material.map=fotos[(pagina*2)%fotos.length];
- pagDir.userData.foto.material.map=fotos[(pagina*2+1)%fotos.length];
+ pagEsq.userData.foto.visible=true;
+ if(pagina*2+1<fotos.length){pagDir.userData.foto.visible=true;
+  pagDir.userData.foto.material.map=fotos[(pagina*2+1)%fotos.length];}
+ else pagDir.userData.foto.visible=false; // ultima pagina: papel vazio, sem repetir foto
  pagEsq.userData.foto.material.needsUpdate=pagDir.userData.foto.material.needsUpdate=true;
 }
 // som de folha virando, gerado no aparelho (sem arquivo externo)
@@ -497,6 +502,7 @@ function somFolha(){
 let folha=null; // {dir, angulo, alvo, arrastando, ctrl, desde}
 function comecarFolha(dir){
  if(folha)return false;
+ try{if(albumFechado19)return false;}catch(e){} // fechado: primeiro abre a capa
  const prox=((pagina+dir)%totalPaginas()+totalPaginas())%totalPaginas();
  if(dir>0){
   folhaFrente.userData.foto.material.map=fotos[(pagina*2+1)%fotos.length];
@@ -516,7 +522,7 @@ function comecarFolha(dir){
 }
 function soltarFolha(){
  if(!folha)return;
- folha.arrastando=false;folha.ctrl=null;folha.ctrlJoint=null;
+ folha.arrastando=false;folha.ctrl=null;folha.ctrlJoint=null;folha.ctrlLado35=null;
  folha.alvo=(folha.angulo>Math.PI*.42)?Math.PI:0;
 }
 function terminarFolha(){
@@ -630,26 +636,36 @@ let codigoAbertoNestaSessao="",tokenAbrir=0,salvando=false;
 let texturasFotosAplicadas=[],videosAplicados=[];
 function codigoAtual(){return document.getElementById("inCodigo").value.trim().toLowerCase().replace(/[^a-z0-9-_]/g,"-").replace(/^-+|-+$/g,"");}
 function aplicarFotos(urls){
- if(!urls||!urls.length)return;
+ if(!urls||!urls.length){ // v38: vazio limpa (volta aos exemplos, sem foto do outro evento)
+  texturasFotosAplicadas.forEach(t=>{try{t.dispose();}catch(e){}});
+  texturasFotosAplicadas=[];fotos=temas.map((_,i)=>fotoExemplo(i));
+  quadrosFoto.forEach((q,i)=>{q.userData.img.material.map=fotos[i%fotos.length];q.userData.img.material.needsUpdate=true;});
+  pagina=0;mostrarPagina();if(window.__atualizarTelas)window.__atualizarTelas();return;}
  texturasFotosAplicadas.forEach(t=>{try{t.dispose();}catch(e){}});
  fotos=urls.map(u=>{const t=new THREE.TextureLoader().load(u);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;});
  texturasFotosAplicadas=fotos.slice();
  quadrosFoto.forEach((q,i)=>{q.userData.img.material.map=fotos[i%fotos.length];q.userData.img.material.needsUpdate=true;});
+ if(typeof vidroMag!=="undefined"&&!window.__rostoTex&&fotos.length){vidroMag.material.map=fotos[0];vidroMag.material.needsUpdate=true;}
  pagina=0;mostrarPagina();if(window.__atualizarTelas)window.__atualizarTelas();
 }
 function aplicarFotoCasal(url){
- if(!url)return;fotoCasalUrl=url;
+ if(!url){fotoCasalUrl="";return;}fotoCasalUrl=url;
  const t=new THREE.TextureLoader().load(url);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  quadroCasal.userData.img.material.map=t;quadroCasal.userData.img.material.needsUpdate=true;
 }
 const musicaEl=new Audio();musicaEl.crossOrigin="anonymous";musicaEl.loop=true;musicaEl.volume=.32;musicaEl.preload="auto";
 function aplicarMusica(url,tocar){
- if(!url)return;musicaUrl=url;
+ if(!url){musicaUrl="";try{musicaEl.pause();musicaEl.removeAttribute("src");musicaEl.load();}catch(e){}return;}musicaUrl=url;
  if(musicaEl.src!==url)musicaEl.src=url;
  if(tocar)musicaEl.play().catch(()=>{});
 }
 function aplicarVideos(urls){
- if(!urls||!urls.length)return;
+ if(!urls||!urls.length){
+  videosAplicados.forEach(v=>{try{v.pause();v.removeAttribute("src");v.load();}catch(e){}});
+  videosAplicados=[];videosExemplo=true;
+  videos=[videoExemplo("Vídeo do ensaio","#2c7a9a"),videoExemplo("Vídeo da festa","#9a2c6a")];
+  quadrosVideo.forEach((q,i)=>{q.userData.img.material.map=videos[i%videos.length];q.userData.img.material.needsUpdate=true;});
+  return;}
  videosExemplo=false;
  videosAplicados.forEach(v=>{try{v.pause();v.removeAttribute("src");v.load();}catch(e){}});
  videosAplicados=[];
@@ -668,7 +684,11 @@ async function abrirCodigo(silencioso){
   if(!r.ok)throw new Error(r.status);
   const rows=await r.json();
   if(meuToken!==tokenAbrir)return; // outra abertura/salvamento passou na frente
-  if(!rows.length){codigoAbertoNestaSessao=cod;status("Código novo: adicione as fotos e salve na nuvem ☁️");if(!silencioso)aviso("Código novo! Adicione fotos e salve ☁️");return;}
+  if(!rows.length){codigoAbertoNestaSessao=cod;
+   fotosUrls=[];videosUrls=[];pendFotos=[];pendVideos=[];pendFotoCasal=null;pendMusica=null;
+   window.__pendAvatar=null;window.__pendVideoImersivo=null;window.__avatarUrl="";window.__videoImersivoUrl="";
+   aplicarFotos([]);aplicarVideos([]);aplicarFotoCasal("");aplicarMusica("",false);
+   status(new URLSearchParams(location.search).get("modo")==="quest"?"⚠️ Código não encontrado na nuvem: confira o código do evento (mostrando exemplos).":"Código novo: adicione as fotos e salve na nuvem ☁️");if(!silencioso)aviso("Código novo! Adicione fotos e salve ☁️");return;}
   const ev=rows[0];fotosUrls=Array.isArray(ev.fotos)?ev.fotos:[];videosUrls=Array.isArray(ev.videos)?ev.videos:[];
   codigoAbertoNestaSessao=cod;
   mudarTitulo(ev.titulo||"Galeria do Evento");aplicarFotos(fotosUrls);aplicarVideos(videosUrls);
@@ -678,7 +698,10 @@ async function abrirCodigo(silencioso){
   if(!silencioso)aviso("Galeria do evento aberta ✨");
  }catch(e){
   const local=localStorage.getItem("galeria-virtual-"+cod);
-  if(local){try{const ev=JSON.parse(local);mudarTitulo(ev.titulo||"");aplicarFotos(ev.fotos||[]);aplicarVideos(ev.videos||[]);
+  if(local){try{const ev=JSON.parse(local);codigoAbertoNestaSessao=cod;
+   fotosUrls=Array.isArray(ev.fotos)?ev.fotos.filter(u=>String(u).indexOf("blob:")!==0):[];
+   videosUrls=Array.isArray(ev.videos)?ev.videos.filter(u=>String(u).indexOf("blob:")!==0):[];
+   mudarTitulo(ev.titulo||"");aplicarFotos(fotosUrls);aplicarVideos(videosUrls);
    aplicarFotoCasal(ev.foto_casal||"");aplicarMusica(ev.musica||"",false);
    if(window.__aplicarExtras)seguro(()=>window.__aplicarExtras(ev),"aplicar extras local");
    status("Sem nuvem agora: mostrando o que ficou salvo neste aparelho.");return;}catch(_){}}
@@ -711,7 +734,11 @@ async function salvarNuvem(){
  salvando=true;tokenAbrir++; // abertura antiga nao pode sobrescrever o que vai salvar
  let titulo=document.getElementById("inTitulo").value.trim();
  const guardarReserva=(payload)=>{
-  try{localStorage.setItem("galeria-virtual-"+cod,JSON.stringify(payload));}catch(e){}
+  try{const limpo=JSON.parse(JSON.stringify(payload,(k,v)=>
+    (typeof v==="string"&&v.indexOf("blob:")===0)?"":v));
+   if(Array.isArray(limpo.fotos))limpo.fotos=limpo.fotos.filter(Boolean);
+   if(Array.isArray(limpo.videos))limpo.videos=limpo.videos.filter(Boolean);
+   localStorage.setItem("galeria-virtual-"+cod,JSON.stringify(limpo));}catch(e){}
  };
  try{
   status("Salvando na nuvem… não feche a tela.");
@@ -729,6 +756,10 @@ async function salvarNuvem(){
     if(!window.__avatarUrl&&ev.avatar)window.__avatarUrl=ev.avatar;
     if(!window.__videoImersivoUrl&&ev.video_imersivo)window.__videoImersivoUrl=ev.video_imersivo;
     if(!titulo&&ev.titulo)titulo=ev.titulo;
+    window.__expNuvem38=ev.experiencias||{};
+    [["inCenario",ev.cenario],["inTema",ev.tema],["inPersonagem",ev.personagem],["inAvatarTipo",ev.avatar_tipo]]
+     .forEach(([id,v])=>{const el=document.getElementById(id);
+      if(el&&v&&window.__campoMexido38!==id)el.value=v;});
     if(window.__v9Mesclar)seguro(()=>window.__v9Mesclar(ev),"mesclar experiencias");
     status("Já tinha galeria nesse código: juntei com o que estava na nuvem, sem apagar nada ☁️");
    }
@@ -751,19 +782,21 @@ async function salvarNuvem(){
   const tentativas=[payload,
    (()=>{const p={...payload};delete p.holograma_modo;delete p.holograma_altura;delete p.holograma_porta;return p;})(),
    (()=>{const p={...payload};["holograma_modo","holograma_altura","holograma_porta","versiculo","contagem_ano_novo","contagem_quando","tipo_evento","experiencias","capsula_texto","capsula_data","capsula_midia","holograma","saudade_foto","saudade_nome","nome_festa","cenario","tema","personagem","avatar_tipo","avatar","video_imersivo"].forEach(k=>delete p[k]);return p;})()];
-  let salvo=false,ultimoStatus=0;
+  let salvo=false,ultimoStatus=0,tentativaOk=0;
   for(let i=0;i<tentativas.length&&!salvo;i++){
    const r=await fetch(SB_URL+"/rest/v1/galeria_eventos",{method:"POST",
     headers:{...SB_H,"Content-Type":"application/json","Prefer":"resolution=merge-duplicates,return=minimal"},
     body:JSON.stringify(tentativas[i])});
-   if(r.ok)salvo=true;
+   if(r.ok){salvo=true;tentativaOk=i;}
    else{ultimoStatus=r.status;if(r.status!==400)break;}
   }
   if(!salvo)throw new Error("salvar "+ultimoStatus);
   codigoAbertoNestaSessao=cod;
   guardarReserva(payload);
   mudarTitulo(titulo);
-  status("Salvo na nuvem ☁️ No Quest, abra o link com o código "+cod+" e entre no VR.");
+  status(tentativaOk>0
+   ?"Salvo na nuvem ☁️, mas parte das configurações não subiu (SQL pendente no Supabase). Rode o SQL da galeria e salve de novo."
+   :"Salvo na nuvem ☁️ No Quest, abra o link com o código "+cod+" e entre no VR.");
   aviso("Salvo na nuvem ☁️✨");
  }catch(e){
   guardarReserva({titulo:titulo||"Galeria do Evento",fotos:fotosUrls,videos:videosUrls,foto_casal:fotoCasalUrl,musica:musicaUrl,cenario:document.getElementById("inCenario").value,tema:document.getElementById("inTema").value,personagem:document.getElementById("inPersonagem").value,avatar_tipo:document.getElementById("inAvatarTipo").value,avatar:window.__avatarUrl||"",video_imersivo:window.__videoImersivoUrl||"",...(window.__v9Dados?window.__v9Dados():{})});
@@ -848,7 +881,7 @@ function tocar(x,y){
  const hits=ray.intersectObjects(interativos.filter(visivel),false);
  if(hits.length)agir(hits[0].object,hits[0].point);
 }
-for(let i=0;i<2;i++){
+for(let i=0;i<4;i++){
  const ctrl=renderer.xr.getController(i);rig.add(ctrl);
  const linha=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,0,-6)]),
   new THREE.LineBasicMaterial({color:0xf3d27a}));ctrl.add(linha);
@@ -1004,7 +1037,7 @@ const guia=[];
 })();
 // entrada magica: luzes em sequencia, nome do casal surge brilhando
 let entradaT=99;
-const tituloBaseY=tituloSala.position.y;
+const tituloBaseY=3.90;
 const brilhoTitulo=new THREE.Mesh(new THREE.PlaneGeometry(6.4,1.5),
  new THREE.MeshBasicMaterial({map:texLuz,color:0xf3d27a,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false}));
 brilhoTitulo.position.set(0,3.82,-4.96);sala.add(brilhoTitulo);
@@ -1043,7 +1076,7 @@ function atualizarSurreal(t,dt){
  arandelas.forEach((a,i)=>{a.material.opacity=.12+.88*acende(.35+i*.3);});
  const surge=acende(1.5);
  tituloSala.material.opacity=surge;tituloSala.material.transparent=true;
- const esc=.82+.18*surge;tituloSala.scale.set(esc,esc,1);
+ const esc=(.82+.18*surge)*.60;tituloSala.scale.set(esc,esc,1);
  tituloSala.position.y=tituloBaseY-.22*(1-surge);
  brilhoTitulo.material.opacity=.1+.45*surge*(0.8+0.2*Math.sin(t*2));
  poeira.material.opacity=.25+.6*e;
@@ -1689,9 +1722,9 @@ const TEMAS={
  luxo:{parede:["#1a1a20","#0c0c10"],painel:"rgba(212,175,55,.5)",chao:["#2c2c34","#34343e","#24242c"],
   sofa:0x1e1e28,almofada:0xd4af37,cortina:0x14141c,tapete:0x23232e,movel:0x17171f,luz:0xffe2a0,fundo:0x08080c,claro:false}
 };
-let temaAtual="classica";
+let temaAtual="classica";window.TEMAS=TEMAS;window.temaAtual=temaAtual;
 window.__aplicarTema=(nome)=>{
- const t=TEMAS[nome]||TEMAS.classica;temaAtual=TEMAS[nome]?nome:"classica";
+ const t=TEMAS[nome]||TEMAS.classica;temaAtual=TEMAS[nome]?nome:"classica";window.temaAtual=temaAtual;
  document.getElementById("inTema").value=temaAtual;
  const tp=texParedeTema(t.parede,t.painel,temaAtual==="romantica"?"rgba(220,150,185,.16)":null);
  tp.repeat.set(3,1);matParede.map=tp;matParede.color.set(0xffffff);matParede.needsUpdate=true;
@@ -1724,7 +1757,7 @@ window.__aplicarTema("classica");
  const temaAntesV15=window.__aplicarTema;
  window.__aplicarTema=(nome)=>{temaAntesV15(nome);aplicarFotos();};})();
 // --- REALIDADE MISTA: porta magica no mundo real (passthrough) ---
-const portaMR=new THREE.Group();portaMR.visible=false;scene.add(portaMR);
+const portaMR=new THREE.Group();portaMR.visible=false;scene.add(portaMR);window.portaMR=portaMR;
 (function(){
  const mold=new THREE.Mesh(new THREE.BoxGeometry(1.7,3.1,.16),matOuro);mold.position.y=1.55;mold.visible=false;portaMR.add(mold);
  const arteMR=new THREE.Mesh(new THREE.PlaneGeometry(2.25,3.0),
@@ -2197,7 +2230,7 @@ function trocarTexto(sprite,txt,cor,tam){
  sprite.material.map=novo.material.map;sprite.material.needsUpdate=true;}
 
 // ---------- 1) Capsula do tempo ----------
-const capsulaGrp=new THREE.Group();capsulaGrp.position.set(-3.55,0,-3.1);sala.add(capsulaGrp);
+const capsulaGrp=new THREE.Group();capsulaGrp.userData.naoEsconder38=true;capsulaGrp.position.set(-3.55,0,-3.1);sala.add(capsulaGrp);
 const capBase=new THREE.Mesh(new THREE.CylinderGeometry(.42,.55,.95,20),
  new THREE.MeshStandardMaterial({color:0x2a1c3a,roughness:.5,metalness:.3}));
 capBase.position.y=.48;capsulaGrp.add(capBase);
@@ -2227,10 +2260,12 @@ function atualizarCapsula(){
 function abrirCapsula(){
  const d=diasCapsula();
  if(d!==null&&d>0){aviso("🔒 A cápsula abre em "+d+(d===1?" dia":" dias")+". Segura a emoção!");return;}
- capAberta=true;fogos();chuvaPetalas();
+ if(capAberta&&dados.capsula_midia&&!capMidiaEl.paused){capMidiaEl.pause();
+  aviso("💌 Recado da cápsula pausado. Toque de novo pra continuar.");return;}
+ const jaAberta38=capAberta;capAberta=true;if(!jaAberta38){fogos();chuvaPetalas();}
  const texto=$("inCapsulaTexto").value.trim();
  if(dados.capsula_midia){
-  capMidiaEl.src=dados.capsula_midia;
+  if(capMidiaEl.src!==dados.capsula_midia)capMidiaEl.src=dados.capsula_midia;
   const ehVideo=/\.(mp4|webm|mov)(\?|$)/i.test(dados.capsula_midia);
   if(ehVideo){const t=new THREE.VideoTexture(capMidiaEl);t.colorSpace=THREE.SRGBColorSpace;
    capTela.material.map=t;capTela.material.color.set(0xffffff);capTela.material.needsUpdate=true;capTela.visible=true;}
@@ -2241,7 +2276,7 @@ function abrirCapsula(){
 }
 
 // ---------- 2) Holograma de quem nao pode ir ----------
-const holoGrp=new THREE.Group();holoGrp.position.set(4.55,0,-2.9);holoGrp.rotation.y=-.42;sala.add(holoGrp);
+const holoGrp=new THREE.Group();holoGrp.userData.naoEsconder38=true;holoGrp.position.set(4.55,0,-2.9);holoGrp.rotation.y=-.42;sala.add(holoGrp);
 const holoEl=document.createElement("video");holoEl.loop=true;holoEl.playsInline=true;holoEl.crossOrigin="anonymous";
 const holoTex=new THREE.VideoTexture(holoEl);holoTex.colorSpace=THREE.SRGBColorSpace;
 // v10: recorte do fundo de cor fixa (chroma key no aparelho)
@@ -2368,8 +2403,8 @@ try{
    blending:THREE.AdditiveBlending,depthWrite:false}));
  holoLuzChao.rotation.x=-Math.PI/2;holoLuzChao.position.set(0,.015,.85);holoPortaGrp.add(holoLuzChao);
  holoPortaPivo=new THREE.Group();holoPortaPivo.position.set(-.50,0,0);holoPortaGrp.add(holoPortaPivo);
- const holoFolha=new THREE.Mesh(new THREE.BoxGeometry(1.0,2.24,.06),matPortaClara);
- holoFolha.position.set(.50,1.12,0);holoFolha.userData.acao="hologramaPorta";
+ const holoFolha=new THREE.Mesh(new THREE.BoxGeometry(1.68,2.28,.06),matPortaClara);
+ holoFolha.position.set(.50,1.14,0);holoFolha.userData.acao="hologramaPorta";
  holoPortaPivo.add(holoFolha);interativos.push(holoFolha);
  [[.50,1.62],[.50,.62]].forEach(p=>{const painel=new THREE.Mesh(new THREE.BoxGeometry(.72,.82,.025),matPorta);
   painel.position.set(p[0],p[1],.045);holoPortaPivo.add(painel);
@@ -2510,7 +2545,7 @@ window.__pararSonsSala21=()=>{ // v21: sair da sala para holograma e capsula
 
 
 // ---------- 3) Cantinho da saudade (danca da memoria) ----------
-const saudadeGrp=new THREE.Group();saudadeGrp.position.set(-6.32,0,-.9);saudadeGrp.rotation.y=Math.PI/2;sala.add(saudadeGrp);
+const saudadeGrp=new THREE.Group();saudadeGrp.userData.naoEsconder38=true;saudadeGrp.position.set(-6.32,0,-.9);saudadeGrp.rotation.y=Math.PI/2;sala.add(saudadeGrp);
 const saudadeQuadro=quadro(fotos[2],1.05,1.32);saudadeQuadro.position.y=1.95;saudadeGrp.add(saudadeQuadro);
 saudadeQuadro.userData.img.userData.acao="saudade";interativos.push(saudadeQuadro.userData.img);
 const saudadeLuz=new THREE.PointLight(0xffc98a,11,5.5,1.8);saudadeLuz.position.set(0,2.3,.8);saudadeGrp.add(saudadeLuz);
@@ -2522,10 +2557,10 @@ function aplicarSaudade(url){if(!url)return;dados.saudade_foto=url;
  saudadeQuadro.userData.img.material.map=t;saudadeQuadro.userData.img.material.needsUpdate=true;}
 
 // ---------- 4) Modo 15 anos: castelo, espelho magico, fogos com o nome ----------
-const castelo=new THREE.Group();sala.add(castelo);
+const castelo=new THREE.Group();castelo.userData.naoEsconder38=true;sala.add(castelo);
 const matCastelo=new THREE.MeshStandardMaterial({color:0xe8d8ee,roughness:.8});
 const matTelhado=new THREE.MeshStandardMaterial({color:0x8e4a9a,roughness:.7});
-[-5.7,5.7].forEach(x=>{
+[-6.0,6.0].forEach(x=>{
  const torre=new THREE.Mesh(new THREE.CylinderGeometry(.62,.72,3.9,14),matCastelo);
  torre.position.set(x,1.95,-4.55);castelo.add(torre);
  const telhado=new THREE.Mesh(new THREE.ConeGeometry(.85,1.15,14),matTelhado);
@@ -2538,7 +2573,7 @@ const matTelhado=new THREE.MeshStandardMaterial({color:0x8e4a9a,roughness:.7});
  janela.position.set(x,2.9,-3.92);castelo.add(janela);});
 const arcoCastelo=new THREE.Mesh(new THREE.TorusGeometry(2.35,.16,10,36,Math.PI),matCastelo);
 arcoCastelo.position.set(0,2.1,-4.7);castelo.add(arcoCastelo);
-const espelhoMagico=new THREE.Group();espelhoMagico.position.set(5.55,0,.9);espelhoMagico.rotation.y=-Math.PI/2;sala.add(espelhoMagico);
+const espelhoMagico=new THREE.Group();espelhoMagico.position.set(5.55,0,2.95);espelhoMagico.rotation.y=-Math.PI/2;sala.add(espelhoMagico);
 const moldMag=new THREE.Mesh(new THREE.TorusGeometry(.78,.09,12,40),matOuro);
 moldMag.position.y=1.95;moldMag.scale.y=1.35;espelhoMagico.add(moldMag);
 const vidroMag=new THREE.Mesh(new THREE.CircleGeometry(.74,36),
@@ -2568,7 +2603,7 @@ function fogosComNome(){
 }
 
 // ---------- 5) Modo crianca: caca ao tesouro ----------
-const tesouroGrp=new THREE.Group();sala.add(tesouroGrp);
+const tesouroGrp=new THREE.Group();tesouroGrp.userData.naoEsconder38=true;sala.add(tesouroGrp);
 const pistasPos=[[-4.6,1.5,-4.2],[4.8,1.6,-4.2],[-5.6,1.4,3.4],[5.7,1.5,3.6],[0,2.6,-4.6]];
 const pistas=pistasPos.map((p,i)=>{
  const estrela=new THREE.Mesh(new THREE.OctahedronGeometry(.30),
@@ -2618,7 +2653,7 @@ const corTmp=new THREE.Color(),corTmp2=new THREE.Color();
 
 // ---------- 7) v14: Igreja / Fim de Ano (retrospectiva, versiculo, fogos, contagem) ----------
 const VERSICULO_PADRAO="“Coroas o ano com a tua bondade.” — Salmo 65:11";
-const igrejaGrp=new THREE.Group();sala.add(igrejaGrp);igrejaGrp.visible=false;
+const igrejaGrp=new THREE.Group();igrejaGrp.userData.naoEsconder38=true;sala.add(igrejaGrp);igrejaGrp.visible=false;
 function placaTexto(linhas,largura,altura){
  const cv=document.createElement("canvas");cv.width=1400;cv.height=520;
  const g=cv.getContext("2d");
@@ -2717,7 +2752,7 @@ function viradaPadrao(){
 }
 function presetIgreja(forcar){
  const por=(id,valor)=>{const el=$(id);if(el&&(forcar||!el.value.trim()))el.value=valor;};
- por("inCodigo","biblica-church-fim-de-ano");
+ if(!$("inCodigo").value.trim())por("inCodigo","biblica-church-fim-de-ano");
  por("inTitulo","Bíblica Church");
  por("inNomeFesta","Bíblica Church");
  por("inVersiculo",VERSICULO_PADRAO);
@@ -2863,6 +2898,7 @@ window.__agirV9=(a)=>{
  else if(a==="hologramaPorta")seguro(()=>abrirPortaHolograma(),"abrir porta holograma");
  else if(a==="holograma"){
   if(modoEfetivoHolograma()==="porta"&&!holoPortaAberta)seguro(()=>abrirPortaHolograma(),"abrir porta holograma");
+  else if(!holoEl.paused){holoEl.pause();aviso("💙 Recado pausado. Toque de novo pra continuar.");}
   else{holoEl.muted=false;holoEl.play().catch(()=>{});
    aviso("💙 Um recado de quem não pôde vir, mas veio.");}}
  else if(a==="saudade"){chuvaPetalas();
@@ -2933,7 +2969,8 @@ window.__atualizarV5=(t,dt)=>{
   chuva.material.opacity=Math.max(0,.95-chuvaT/6);
   if(chuvaT>6)chuva.visible=false;}
  // sala mudando de estacao/clima conforme a musica
- if(expLigada("petalas")){
+ const cenVis38=(document.getElementById("inCenarioVisual")||{}).value;
+ if(expLigada("petalas")&&(!cenVis38||cenVis38==="encantada")){
   const est=Math.floor(t/22)%4,prox=(est+1)%4,frac=(t%22)/22;
   corTmp.set(ESTACOES[est]);corTmp2.set(ESTACOES[prox]);
   corTmp.lerp(corTmp2,Math.max(0,frac-.75)/.25);
@@ -3251,7 +3288,8 @@ const moveis17=new THREE.Group();sala.add(moveis17);
 function esconderPerto(cx,cz,raio,soGrupos){
  sala.traverse(o=>{
   if(o===moveis17||moveis17.children.indexOf(o)>=0)return;
-  let p=o;while(p){if(p===moveis17)return;p=p.parent;}
+  let p=o;while(p){if(p===moveis17)return;
+   if(p.userData&&p.userData.naoEsconder38)return;p=p.parent;}
   const wp=new THREE.Vector3();o.getWorldPosition(wp);
   if(Math.hypot(wp.x-cx,wp.z-cz)<raio&&wp.y<2.2){
    if(soGrupos){if(o.isGroup&&o.children.length>3)o.visible=false;}
@@ -3365,7 +3403,7 @@ seguro(()=>{
  const avatarR=fazerRealista();
  avatarR.position.set(-4.95,0,1.8);sala.add(avatarR);
  const reflexoR=fazerRealista();reflexoR.scale.x=-1;
- reflexoR.position.set(-6.85,0,1.8);reflexoR.rotation.y=Math.PI/2;sala.add(reflexoR);
+ reflexoR.position.set(-6.28,0,1.8);reflexoR.rotation.y=Math.PI/2;sala.add(reflexoR);
  const rotR=textoSprite("🪞 Seu avatar","#ffe9a8",1.7);
  rotR.position.set(-4.95,2.15,1.8);sala.add(rotR);
  let tipoAtual="homem";
@@ -4535,7 +4573,7 @@ seguro(()=>{
    if(!o.isMesh||!o.geometry)return;
    const par=o.geometry.parameters||{};
    if(o.geometry.type==="BoxGeometry")o.visible=false; // nenhuma caixa/moldura
-   if(o.geometry.type==="PlaneGeometry"&&Math.abs(par.width-1.24)<.01)
+   if(o.geometry.type==="PlaneGeometry"&&Math.abs(par.width-2.42)<.01)
     o.material=alvoInvisivel(); // era o retangulo claro: vira so alvo de toque
   });
   const brilho=brilhoArco(2.5,3.6,.42);brilho.position.set(0,1.58,.03);p.add(brilho);
@@ -5279,7 +5317,7 @@ function mat25(cor,extra){return new THREE.MeshStandardMaterial(
 function basico25(cor,op){return new THREE.MeshBasicMaterial({color:cor,
  transparent:op!==undefined,opacity:op===undefined?1:op,depthWrite:op===undefined});}
 function grupoDecor25(nome){
- const grp=new THREE.Group();grp.visible=false;sala.add(grp);
+ const grp=new THREE.Group();grp.visible=false;grp.userData.naoEsconder38=true;sala.add(grp);
  decor25[nome]=grp;return grp;
 }
 function luzPacote25(grp,cor,x,y,z){
@@ -5608,6 +5646,7 @@ function aplicarCenarioVisual25(nome,opcoes){
   }
   if(pacoteAtual25==="igreja"){
    const tipo=$25("inTipoEvento");if(tipo)tipo.value="igreja";
+   if(typeof presetIgreja==="function")seguro(()=>presetIgreja(false),"preset igreja cenario v38");
   }
  }
  aplicarTintas25(pac);
@@ -6114,14 +6153,18 @@ async function processarFila26(mostrar){
      tx.objectStore("fila").delete(item.id);
      tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});
     if(mostrar!==false)await mostrarLembranca26(link,item.ehPagina);
-   }catch(e){break;} // continua na fila, tenta de novo depois
+   }catch(e){item.tentativas38=(item.tentativas38||0)+1;
+    if(item.tentativas38>=5){try{const db2=await abrirFila26();
+      await new Promise(res=>{const tx=db2.transaction("fila","readwrite");
+       tx.objectStore("fila").delete(item.id);tx.oncomplete=res;tx.onerror=res;});}catch(_){}}
+    continue;} // item podre nao trava os outros
   }
  }catch(e){}
  subindoFila26=false;
 }
 addEventListener("online",()=>{aviso("Internet voltou ✨ Subindo sua lembrança…");processarFila26(true);});
-setTimeout(()=>processarFila26(true),2500);
-setInterval(()=>processarFila26(true),60000);
+setTimeout(()=>processarFila26(false),2500);
+setInterval(()=>processarFila26(false),60000);
 
 // ---------- montar o videozinho lembranca no aparelho ----------
 function coletarFotos26(){
@@ -6129,7 +6172,7 @@ function coletarFotos26(){
  const add=u=>{if(u&&!vistos.has(u)){vistos.add(u);urls.push(u);}};
  const locais=[];
  if(pendFotoCasal){const u=URL.createObjectURL(pendFotoCasal);locais.push(u);add(u);}
- add(fotoCasalUrl);
+ else add(fotoCasalUrl);
  pendFotos.forEach(f=>{const u=URL.createObjectURL(f);locais.push(u);add(u);});
  fotosUrls.forEach(add);
  return{urls:urls.slice(0,6),locais:locais};
@@ -6305,7 +6348,7 @@ async function gerarLembranca26(){
    arquivo=paginaLembranca26(publicas.length?publicas:(fotoCasalUrl?[fotoCasalUrl]:[]),cen,titulo);
    status("Não deu pra gravar o vídeo neste aparelho: montei a página de lembrança com as fotos 🎁");
   }
-  const codigo=codigoAtual()||"lembranca-mk";
+  const codigo=codigoAtual()||("lembranca-"+Date.now().toString(36));
   try{
    if(!navigator.onLine)throw new Error("offline");
    status("☁️ Subindo sua lembrança pra gerar o QR Code…");
@@ -6598,7 +6641,8 @@ async function encerrarAgora26(){
  const sessao=Object.assign({},sessao26,{fimEm:Date.now(),atualizadoEm:Date.now()});
  aplicarSessao26(sessao,"local");
  aviso("⏱️ Encerrando a experiência — lembrança com QR a caminho 🎁");
- try{await gravarSessao26(sessao);}catch(e){}
+ try{await gravarSessao26(sessao);}
+ catch(e){status("⚠️ Não consegui avisar o Quest pra encerrar (internet?). Confira e tente de novo.");}
  atualizarContagem26();
 }
 async function maisUmMinuto26(){
@@ -6609,7 +6653,8 @@ async function maisUmMinuto26(){
   {fimEm:Math.max(sessao26.fimEm,Date.now())+60000,atualizadoEm:Date.now()});
  aplicarSessao26(sessao,"local");
  aviso("⏱️ +1 minuto pra pessoa aproveitar ✨");
- try{await gravarSessao26(sessao);}catch(e){}
+ try{await gravarSessao26(sessao);}
+ catch(e){status("⚠️ O +1 minuto não chegou no Quest (internet?). Tente de novo.");}
 }
 
 // ---------- controles no administrador (celular da equipe) ----------
@@ -6669,7 +6714,7 @@ seguro(()=>{
   b.addEventListener("click",()=>{
    const s=$26("inTempo26");
    if(s&&parseInt(s.value,10)>0&&(!sessao26||sessao26.estado!=="ativa"))
-    setTimeout(iniciarExperiencia26,600);
+    setTimeout(()=>{if(renderer.xr.isPresenting)iniciarExperiencia26();},900);
   });});
 },"controle tempo v26");
 
@@ -6693,8 +6738,10 @@ seguro(()=>{
   new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.42}));
  const txt=textoSprite("🎁","#ffffff",.2);txt.position.z=.012;
  presente.add(fundo,txt);
- presente.position.set(-.72,-.62,-1.6);
+ presente.position.set(-.72,-.62,-1.6);presente.visible=false;
  camera.add(presente);
+ renderer.xr.addEventListener("sessionstart",()=>{presente.visible=true;});
+ renderer.xr.addEventListener("sessionend",()=>{presente.visible=false;});
  fundo.userData.acao="lembranca26";interativos.push(fundo);
  const agirAntes26=window.__agirV9;
  window.__agirV9=(a,obj,ponto)=>{
@@ -6955,7 +7002,7 @@ for(let i=0;i<2;i++){
  ponta.visible=false;mao.add(ponta);
  mao.addEventListener("connected",e=>{
   const ehMao=!!(e.data&&e.data.hand);
-  linha.visible=ehMao;ponta.visible=ehMao;
+  linha.visible=false;ponta.visible=false; // v38: so o holograma v35
   if(ehMao&&!maoAvisada29){maoAvisada29=true;
    aviso("Mão reconhecida ✋ Aponte e faça pinça pra tocar nas coisas.");}
  });
@@ -7091,8 +7138,7 @@ if(modo29==="quest"){
    if(!r.ok)return;
    const rows=await r.json();if(!rows.length)return;
    const ev=rows[0],carimbo=String(ev.atualizado_em||"");
-   if(!carimbo29){carimbo29=carimbo;return;} // primeira leitura so marca
-   if(carimbo===carimbo29)return;
+   if(carimbo&&carimbo===carimbo29)return; // v38: primeira leitura tambem aplica
    carimbo29=carimbo;
    fotosUrls=Array.isArray(ev.fotos)?ev.fotos:[];
    videosUrls=Array.isArray(ev.videos)?ev.videos:[];
@@ -7639,6 +7685,9 @@ window.__atualizarV5=(t,dt)=>{
   if(placa&&naPorta){const s=1+.04*Math.sin(t*3);placa.scale.set(s,s,1);}
 
   // desenha as maos (esqueleto, ossos, raio e bolinha da pinca)
+  // v38: com a leitura direta v35 ativa, so o holograma dela aparece
+  if(window.__maoRaw38)maos31.forEach(m=>{m.pontos.visible=false;
+   m.ossos.visible=false;m.raio.visible=false;m.bolinha.visible=false;});
   let algumaMao=false;
   maos31.forEach((m,i)=>{
    const juntas=m.mao.joints||{};
@@ -7650,7 +7699,7 @@ window.__atualizarV5=(t,dt)=>{
      m.posPontos[idx*3]=tmp31.x;m.posPontos[idx*3+1]=tmp31.y;m.posPontos[idx*3+2]=tmp31.z;
     }else{m.posPontos[idx*3]=999;m.posPontos[idx*3+1]=999;m.posPontos[idx*3+2]=999;}
    });
-   m.ativa=visiveis>=10;
+   m.ativa=visiveis>=10&&!window.__maoRaw38;
    if(m.ativa){algumaMao=true;maoVista31=true;}
    m.pontos.visible=m.ativa;m.ossos.visible=m.ativa;
    m.raio.visible=m.ativa;m.bolinha.visible=m.ativa;
@@ -7947,6 +7996,7 @@ seguro(()=>{
  }
 },"holograma mao v33");
 function atualizarHolograma33(){
+ if(window.__maoRaw38){maosHolo33.forEach(h=>{h.grp.visible=false;});return;}
  maosHolo33.forEach((h,i)=>{
   const juntas=h.mao.joints||{};let visiveis=0;
   const pos={};
@@ -8278,7 +8328,7 @@ window.__atualizarV5=(t,dt)=>{
 // Mantidos: mao sem controle, sala encaixada, duas abas, QR/tempo, guia.
 (function(){
 window.__fluxo34=true;
-let estado34="mr"; // mr | entrando | sala | saindo
+let estado34="sala"; // mr | entrando | sala | saindo
 let poli34=null,centro34=null,rigBase34=null,eraAR34=true;
 let colocada34=false,sinal34=null,transicao34=null;
 let offset34={x:0,z:0},alvoOffset34=null,alvoCel34=null,sessaoDesde34=0;
@@ -8328,7 +8378,7 @@ function capturarMapeado34(){
    tmp34.set(p.x,0,p.z).applyAxisAngle(new THREE.Vector3(0,1,0),rigBase34.yaw);
    return{x:tmp34.x+rigBase34.x,z:tmp34.z+rigBase34.z};});
  }else{ // sem guardiao: quadrado 3,4 m com a porta no meio, na frente
-  const cx=cam34.x+dir34.x*1.2,cz=cam34.z+dir34.z*1.2;
+  const cx=cam34.x,cz=cam34.z; // v38: mesmo centro do encaixe sem guardiao
   const ux=dir34.z,uz=-dir34.x;
   poli34=[[-1.7,-1.7],[1.7,-1.7],[1.7,1.7],[-1.7,1.7]].map(l=>({
    x:cx+l[0]*ux+l[1]*dir34.x,z:cz+l[0]*uz+l[1]*dir34.z}));
@@ -8489,7 +8539,7 @@ renderer.xr.addEventListener("sessionstart",()=>{
  offset34={x:0,z:0};alvoOffset34=null;sessaoDesde34=performance.now();
 });
 renderer.xr.addEventListener("sessionend",()=>{
- estado34="mr";colocada34=false;poli34=null;transicao34=null;
+ estado34="sala";colocada34=false;poli34=null;transicao34=null;
  offset34={x:0,z:0};alvoOffset34=null;marcador34.material.opacity=0;
  portaMR.scale.set(1,1,1);
 });
@@ -8517,7 +8567,8 @@ window.__atualizarV5=(t,dt)=>{
    eraAR34=(scene.background===null);
    if(estado34==="mr"&&window.__modoMR){portaNoMeio34();
     aviso("🚪 A porta está no meio do seu espaço: passe por ela pra entrar ✨");}
-   else if(estado34==="sala"){capturarMapeado34();portaNoCanto34();}
+   else if(estado34==="sala"){capturarMapeado34();colocada34=true;
+    portaMR.visible=false;} // v38: sem MR, sem porta no canto
   }
   // atravessar a porta andando = entrar (plano da porta, com folga)
   if(estado34==="mr"&&colocada34&&portaMR.visible){
@@ -8558,7 +8609,7 @@ window.__atualizarV5=(t,dt)=>{
   }
   // analogico do controle volta a andar (preso no mapeado)
   const ses=renderer.xr.getSession();
-  if(ses&&poli34){
+  if(ses&&poli34&&window.__salaEncaixada33){
    for(const fonte of ses.inputSources){
     const gp=fonte.gamepad;if(!gp||gp.axes.length<4)continue;
     const ax=gp.axes[2],ay=gp.axes[3];
@@ -8573,7 +8624,9 @@ window.__atualizarV5=(t,dt)=>{
      alvoOffset34=null;marcador34.material.opacity=0;
     }}}
   if(colocada34)portaMR.position.y=0; // porta no chao, sem flutuar
-  rig.position.x+=offset34.x;rig.position.z+=offset34.z;
+  // v38: offset so com sala encaixada (v33 zera o rig antes); sem encaixe,
+  // quem anda e o caminho antigo, sem acumular offset todo quadro
+  if(window.__salaEncaixada33){rig.position.x+=offset34.x;rig.position.z+=offset34.z;}
  }catch(e){if(window.console)console.warn("[galeria] v34",e);}
 };
 })();
@@ -8671,7 +8724,7 @@ const faiscasGuia35=(()=>{const N=42,pos=new Float32Array(N*3);
  p.renderOrder=61;guia35.add(p);return p;})();
 const luzGuia35=new THREE.PointLight(0xffd98a,7,4.5,1.7);
 luzGuia35.position.set(0,.2,.5);guia35.add(luzGuia35);
-const alvoGuia35=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.3),
+const alvoGuia35=new THREE.Mesh(new THREE.PlaneGeometry(.55,.85),
  new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,
   colorWrite:false,side:THREE.DoubleSide}));
 alvoGuia35.position.z=.12;alvoGuia35.userData.acao="guia35";
@@ -8759,7 +8812,7 @@ function atualizarGuia35(t,dt){
   let local,destLocal;
   if(naPraia){local=[1.55,2.0,2.15];destLocal=[2.8,1.5,3.2];}
   else if(tempoSala35<13){local=[1.30,1.9,1.55];destLocal=[0,1.35,.4];}
-  else if(tempoSala35<26){local=[4.35,2.0,2.55];destLocal=[5.05,1.5,3.05];}
+  else if(tempoSala35<26){local=[5.2,2.0,3.6];destLocal=[6.1,1.5,4.3];}
   else{const ciclo=(t*.045)%1,vv=ciclo<.5?ciclo*2:(1-ciclo)*2;
    local=[1.30+vv*3.05,1.95,1.55+vv*1.0];
    destLocal=vv<.5?[0,1.35,.4]:[5.05,1.5,3.05];}
@@ -8813,7 +8866,7 @@ function adaptador35(lado){
 let ultimaPinca35={};
 function pincaGate35(lado){
  const agora=Date.now(),k=lado||"?";
- if(agora-(ultimaPinca35[k]||0)<450)return false;
+ if(agora-(ultimaPinca35[k]||0)<250)return false;
  ultimaPinca35[k]=agora;return true;
 }
 function pincaRaw35(lado){
@@ -9067,6 +9120,7 @@ function loop35(t,frame){
   maos.forEach(f=>{
    const m=lerFonte35(frame,f);
    if(m){vistos.add(f.handedness||"right");
+    window.__maoRaw38=true;
     if(!maoVista35){maoVista35=true;
      aviso("Mão reconhecida ✋ Aponte e faça pinça pra tocar nas coisas.");}}
   });
@@ -9082,7 +9136,7 @@ function loop35(t,frame){
 renderer.xr.addEventListener("sessionstart",()=>{
  sessao35=renderer.xr.getSession();
  inicioSessao35=performance.now();maoVista35=false;
- diagTexto35="";diagAte35=0;snapGuia35=true;
+ diagTexto35="";diagAte35=0;snapGuia35=true;tempoSala35=0;
  maosRaw35.left=null;maosRaw35.right=null;
  if(sessao35){
   sessao35.addEventListener("selectstart",ev=>{
@@ -9185,6 +9239,7 @@ renderer.xr.addEventListener("sessionstart",()=>{
 renderer.xr.addEventListener("sessionend",()=>{
  window.__modoMR=false;
  try{portaMR.visible=false;}catch(e){}
+ naPraia=false;sala.visible=true;praia.visible=false; // comecar = direto na casa, sempre
 });
 // vigia final: mesmo se algum bloco antigo tentar mostrar a porta MR
 // (fluxo v34 colocava ela no canto), ela continua escondida e fora do MR
@@ -9230,6 +9285,7 @@ function entrarVR37(){
   return;
  }
  pedindoVR37=true;
+ setTimeout(()=>{if(!renderer.xr.isPresenting)pedindoVR37=false;},30000);
  try{status("🥽 Abrindo o VR… se o espaço não estiver mapeado, o Quest vai pedir pra mapear onde a casa vai ficar 🏠");}catch(_){}
  let promessa;
  try{
@@ -9252,27 +9308,20 @@ function entrarVR37(){
    try{avisoEl.textContent=msgMapa;avisoEl.style.display="block";
     clearTimeout(avisoT);avisoT=setTimeout(()=>avisoEl.style.display="none",12000);}catch(_){}
   }
- }).catch(async e1=>{
-  // reserva: sessao simples, sem recursos opcionais, caso algum recurso
-  // opcional (mao/espaco mapeado) tenha feito o Quest recusar o pedido
-  try{
-   const sessao=await navigator.xr.requestSession("immersive-vr",
-    {optionalFeatures:["local-floor","local"]});
-   renderer.xr.setReferenceSpaceType("local-floor");
-   await renderer.xr.setSession(sessao);
-   pedindoVR37=false;
+ }).catch(e1=>{
+  // v38: nada de segunda sessao fora do toque (o Quest recusa e entrava
+  // pela metade). Se ja esta apresentando, foi erro depois de entrar:
+  // nao mostra "nao consegui". Senao, proximo toque pede sessao simples.
+  pedindoVR37=false;
+  if(renderer.xr.isPresenting){
    window.__modoMR=false;
    try{portaMR.visible=false;}catch(_){}
-   if(!naPraia){sala.visible=true;praia.visible=false;}
-   scene.background=new THREE.Color((TEMAS[temaAtual]||TEMAS.classica).fundo);
-   renderer.setClearAlpha(1);
-   iniciarEntrada();
-   if(musicaUrl)musicaEl.play().catch(()=>{});
-   try{status("🥽 Entrou no VR (modo simples). Ande com cuidado e toque nas coisas ✨");}catch(_){}
-  }catch(e2){
-   pedindoVR37=false;
-   erroVR37(e2&&e2.name?e2:e1);
+   naPraia=false;sala.visible=true;praia.visible=false;
+   try{iniciarEntrada();}catch(_){}
+   return;
   }
+  window.__vrSimples38=true;
+  erroVR37(e1);
  });
 }
 window.__entrarVR37=entrarVR37;
@@ -9303,6 +9352,106 @@ seguro(()=>{
   tela.appendChild(dica37);
  }
 },"entrar VR direto v37");
+})();
+
+
+// ============ v38: revisao noturna completa (sem voltar realidade mista) ============
+// Auditoria pedida por ele antes de dormir. Correcoes principais:
+// - CRITICO: TEMAS/temaAtual/portaMR viviam dentro do IIFE da v6 e a
+//   v36/v37 usava fora: entrar no VR lancava ReferenceError, caia numa
+//   segunda sessao e mostrava "nao consegui entrar" mesmo tendo entrado.
+//   Agora expostos em window e a reserva so vale no proximo toque.
+// - plaquinhas de cenario da v25 voltam a nascer (mesma causa de escopo).
+// - trocar de codigo nao contamina o evento seguinte; aparelho vazio nao
+//   apaga cenario/tema/guia/avatar nem a sessao de tempo da nuvem.
+// - reserva offline popula o estado; blob: nao entra na reserva.
+// - autosave do controle cobre o painel inteiro e reagenda se ocupado.
+// - guia nao bloqueia clique, chama pra porta certa e recomeca ao entrar.
+// - alvos das portas do tamanho da arte; reflexo no espelho; decoracao
+//   dos cenarios nao some com a planta GLB; album sem foto duplicada.
+(function(){
+const $38=id=>document.getElementById(id);
+
+// fetch com timeout: rede pendurada nao trava salvar/sync pra sempre
+seguro(()=>{
+ if(window.__fetchTimeout38)return;window.__fetchTimeout38=true;
+ const fetchAntes=window.fetch.bind(window);
+ window.fetch=(url,opcoes)=>{
+  opcoes=opcoes||{};
+  if(opcoes.signal||typeof AbortController==="undefined")
+   return fetchAntes(url,opcoes);
+  const ctrl=new AbortController();
+  const ms=String(url).indexOf("/storage/")>=0?90000:20000;
+  const timer=setTimeout(()=>{try{ctrl.abort();}catch(e){}},ms);
+  return fetchAntes(url,Object.assign({},opcoes,{signal:ctrl.signal}))
+   .finally(()=>clearTimeout(timer));
+ };
+},"fetch timeout v38");
+
+// preservar chaves de experiencias da nuvem que este aparelho nao conhece
+// (sessao26, porta30 etc.) ao salvar
+seguro(()=>{
+ const dadosAntes=window.__v9Dados;
+ if(!dadosAntes)return;
+ window.__v9Dados=()=>{
+  const d=dadosAntes();
+  const nuvem=window.__expNuvem38||{};
+  d.experiencias=Object.assign({},nuvem,d.experiencias||{});
+  return d;};
+},"preservar experiencias v38");
+
+// autosave do modo controle: painel inteiro, com reagendamento
+seguro(()=>{
+ const modo=new URLSearchParams(location.search).get("modo");
+ if(modo!=="controle")return;
+ const painel=$38("painel");if(!painel)return;
+ let timer=null,tentativas=0;
+ const subir=()=>{
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+   const cod=codigoAtual();
+   if(!cod)return;
+   if(salvando){if(++tentativas<20)subir();return;}
+   tentativas=0;
+   if(codigoAbertoNestaSessao!==cod){
+    status("📱 Abra o código primeiro (botão Abrir) pra salvar sozinho no Quest ☁️");
+    return;
+   }
+   salvarNuvem();
+  },900);
+ };
+ painel.addEventListener("change",e=>{
+  const id=e.target&&e.target.id;
+  if(!id||id==="inCodigo"||id==="inTempo26"||id==="inGuiaFalaTempo27")return;
+  window.__campoMexido38=id;
+  subir();
+ });
+},"autosave controle v38");
+
+// tempo da experiencia comeca quando a sessao abre (vale pros 3 botoes,
+// inclusive modo=quest), sem reiniciar sessao que o celular ja iniciou
+seguro(()=>{
+ renderer.xr.addEventListener("sessionstart",()=>{
+  setTimeout(()=>{
+   if(!renderer.xr.isPresenting)return;
+   const sel=$38("inTempo26"),btn=$38("btnIniciarExp26");
+   const st=$38("sessaoStatus26");
+   const rodando=st&&(/Faltam|tempo livre|lembrança com QR/.test(st.textContent));
+   if(sel&&btn&&parseInt(sel.value,10)>0&&!rodando)btn.click();
+  },1500);
+ });
+},"timer na sessao v38");
+
+// aviso dentro do VR se entrou sem mapeamento (DOM nao aparece no oculos)
+seguro(()=>{
+ renderer.xr.addEventListener("sessionstart",()=>{
+  setTimeout(()=>{
+   if(!renderer.xr.isPresenting)return;
+   if(window.__xrInfo&&window.__xrInfo.tipo==="bounded-floor")return;
+   aviso("🏠 Espaço não mapeado: saia, mapeie a área da casa no Quest e entre de novo pra andar de verdade.");
+  },2500);
+ });
+},"aviso mapeamento v38");
 })();
 
 window.__galeriaCompleto=true;

@@ -1,8 +1,13 @@
-/* Galeria Virtual MK — Service Worker v37 (rede-primeiro, cache só como reserva)
+/* Galeria Virtual MK — Service Worker v38 (rede-primeiro, cache só como reserva)
    v13: cacheia só a própria página e a biblioteca 3D. NUNCA cacheia Supabase
    (dado do evento tem que vir fresco) nem vídeo/áudio (pesado e com range). */
-var CACHE = "galeria-virtual-v37";
-self.addEventListener("install", function(e){ self.skipWaiting(); });
+var CACHE = "galeria-virtual-v38";
+self.addEventListener("install", function(e){
+  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(function(c){
+    return c.addAll(["./","index.html"]).catch(function(){});
+  }).catch(function(){}));
+});
 self.addEventListener("activate", function(e){
   e.waitUntil(caches.keys().then(function(ks){
     return Promise.all(ks.filter(function(k){return k.indexOf("galeria-virtual-")===0 && k!==CACHE;}).map(function(k){return caches.delete(k);}));
@@ -21,6 +26,7 @@ function podeCachear(req, resp){
 self.addEventListener("fetch", function(e){
   if(e.request.method !== "GET") return;
   e.respondWith(fetch(e.request).then(function(r){
+    if(e.request.mode==="navigate"&&!r.ok)throw new Error("http "+r.status);
     if(podeCachear(e.request, r)){
       var copia = r.clone();
       caches.open(CACHE).then(function(c){ c.put(e.request, copia); }).catch(function(){});
@@ -31,7 +37,19 @@ self.addEventListener("fetch", function(e){
       if(hit) return hit;
       if(e.request.mode === "navigate"){
         return caches.match("index.html").then(function(idx){
-          return idx || caches.match("./");
+          if(idx) return idx;
+          return caches.match("./").then(function(raiz){
+            if(raiz) return raiz;
+            // qualquer navegacao ja cacheada serve (outro codigo/modo)
+            return caches.open(CACHE).then(function(c){
+              return c.keys().then(function(reqs){
+                var nav=reqs.filter(function(q){
+                  return q.url.indexOf("galeria-virtual-mk")>=0 &&
+                         /\.(html)?(\?|$)/.test(new URL(q.url).pathname+"?");});
+                return nav.length?c.match(nav[0]):undefined;
+              });
+            });
+          });
         });
       }
       return hit;
