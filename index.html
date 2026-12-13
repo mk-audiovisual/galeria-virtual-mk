@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v58</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v59</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -16170,6 +16170,45 @@ window.__galeria58={projetos:()=>projetosNuvem58,
  videosSistema:videosDoSistema58,caixaPessoa:()=>caixaPessoa58,
  abrirProjeto:abrirProjeto58,salvarTelaComo:salvarTelaComo58};
 })();
+
+
+// ============ v59: visao lisa, sem quadrado transparente na frente ============
+// Causa: a vinheta de conforto v55 era um plano 2,4x1,55 m a 1,05 m da
+// camera, com gradiente quadrado (canvas 256, alfa .88 nos cantos): as
+// bordas do plano caiam DENTRO do campo de visao do Quest e apareciam como
+// um quadradozinho transparente sempre na frente, pior quando a opacidade
+// nao zerava de vez. Correcao: plano bem maior e mais longe (bordas fora
+// do campo de visao), gradiente eliptico suave em alta resolucao, teto de
+// opacidade baixo e mesh INVISIVEL quando parado (opacidade ~0 nao desenha
+// nada). Conforto no movimento virtual continua, sem quadrado visivel.
+seguro(()=>{
+ const css=document.getElementById("vinheta");
+ if(css)css.style.display="none"; // vinheta CSS da tela plana: fora tambem
+ let alvo=null;
+ camera.traverse(o=>{if(o.isMesh&&o.renderOrder===98)alvo=o;});
+ if(!alvo)return;
+ const cv=document.createElement("canvas");cv.width=1024;cv.height=640;
+ const g=cv.getContext("2d");
+ g.save();g.translate(512,320);g.scale(1,640/1024);
+ const gr=g.createRadialGradient(0,0,300,0,0,560);
+ gr.addColorStop(0,"rgba(0,0,0,0)");
+ gr.addColorStop(.62,"rgba(0,0,0,0)");
+ gr.addColorStop(.85,"rgba(0,0,0,.16)");
+ gr.addColorStop(1,"rgba(0,0,0,.5)");
+ g.fillStyle=gr;g.fillRect(-512,-512,1024,1024);g.restore();
+ const tex=new THREE.CanvasTexture(cv);
+ alvo.material.map=tex;alvo.material.needsUpdate=true;
+ alvo.scale.set(3.4,3.4,1);          // 8,2 x 5,3 m...
+ alvo.position.set(0,0,-2.6);        // ...a 2,6 m: bordas fora da visao
+ let op=0;
+ Object.defineProperty(alvo.material,"opacity",{
+  get:()=>op,
+  set:v=>{op=Math.max(0,Math.min(.34,+v||0));
+   alvo.visible=op>.012;},           // parado = nao desenha plano nenhum
+  configurable:true});
+ alvo.material.opacity=0;
+ window.__vinheta59=alvo;
+},"visao lisa v59");
 
 window.__galeriaCompleto=true;
 </script>
