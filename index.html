@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v36</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v37</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -9196,6 +9196,113 @@ window.__atualizarV5=(t,dt)=>{
   if(portaMR.visible)portaMR.visible=false;
  }catch(e){if(window.console)console.warn("[galeria] v36",e);}
 };
+})();
+
+// ============ v37: clicar entra no VR de verdade (correcao urgente) ============
+// Causa provavel da v36 nao entrar: o botao principal nao pedia a sessao XR
+// direto no toque — ele disparava um clique sintetico num botao escondido
+// (btnVR display:none), e esse caminho ainda esperava isSessionSupported
+// antes do requestSession. O navegador do Quest pode recusar isso como
+// falta de toque real da pessoa. Agora TODOS os botoes de comecar chamam
+// entrarVR37 direto, e o requestSession sai na hora, dentro do toque.
+(function(){
+let pedindoVR37=false;
+function erroVR37(e){
+ const nome=(e&&e.name)?e.name:"erro";
+ const detalhe=(e&&e.message)?e.message:"";
+ let dica="Toque de novo em Começar. Se continuar, feche a aba, abra o link de novo no navegador do Quest e toque outra vez.";
+ if(nome==="NotAllowedError"||/gesture|activation|permission/i.test(detalhe))
+  dica="O Quest bloqueou porque não reconheceu o toque. Toque direto no botão Começar, sem esperar.";
+ else if(nome==="NotSupportedError"||/not supported/i.test(detalhe))
+  dica="Este navegador não liberou o VR aqui. Abra o link no navegador do próprio Quest.";
+ else if(nome==="InvalidStateError")
+  dica="Já havia uma sessão abrindo. Espere um instante e toque de novo.";
+ const msg="⚠️ Não consegui entrar no VR ("+nome+(detalhe?": "+detalhe:"")+"). "+dica;
+ try{status(msg);}catch(_){}
+ try{avisoEl.textContent=msg;avisoEl.style.display="block";
+  clearTimeout(avisoT);avisoT=setTimeout(()=>avisoEl.style.display="none",9000);}catch(_){aviso(msg);}
+ if(window.console)console.warn("[galeria] entrar VR v37",e);
+}
+function entrarVR37(){
+ if(renderer.xr.isPresenting||pedindoVR37)return;
+ if(!navigator.xr){
+  erroVR37({name:"SemXR",message:"este aparelho/navegador não tem VR aqui — abra no navegador do Quest"});
+  return;
+ }
+ pedindoVR37=true;
+ try{status("🥽 Abrindo o VR… se o espaço não estiver mapeado, o Quest vai pedir pra mapear onde a casa vai ficar 🏠");}catch(_){}
+ let promessa;
+ try{
+  // requestSession IMEDIATO, ainda dentro do toque (sem await antes,
+  // sem clique sintetico em outro botao)
+  promessa=pedirSessaoXR("immersive-vr");
+ }catch(e){pedindoVR37=false;erroVR37(e);return;}
+ promessa.then(()=>{
+  pedindoVR37=false;
+  window.__modoMR=false;
+  try{portaMR.visible=false;}catch(_){}
+  if(!naPraia){sala.visible=true;praia.visible=false;}
+  scene.background=new THREE.Color((TEMAS[temaAtual]||TEMAS.classica).fundo);
+  renderer.setClearAlpha(1);
+  iniciarEntrada();
+  if(musicaUrl)musicaEl.play().catch(()=>{});
+  if(!window.__xrInfo||window.__xrInfo.tipo!=="bounded-floor"){
+   const msgMapa="🏠 Espaço não mapeado ainda: saia do VR, mapeie no Quest a área onde a casa vai ficar (desenhe o limite no chão e confirme) e toque em Começar de novo pra andar de verdade dentro da casa.";
+   try{status(msgMapa);}catch(_){}
+   try{avisoEl.textContent=msgMapa;avisoEl.style.display="block";
+    clearTimeout(avisoT);avisoT=setTimeout(()=>avisoEl.style.display="none",12000);}catch(_){}
+  }
+ }).catch(async e1=>{
+  // reserva: sessao simples, sem recursos opcionais, caso algum recurso
+  // opcional (mao/espaco mapeado) tenha feito o Quest recusar o pedido
+  try{
+   const sessao=await navigator.xr.requestSession("immersive-vr",
+    {optionalFeatures:["local-floor","local"]});
+   renderer.xr.setReferenceSpaceType("local-floor");
+   await renderer.xr.setSession(sessao);
+   pedindoVR37=false;
+   window.__modoMR=false;
+   try{portaMR.visible=false;}catch(_){}
+   if(!naPraia){sala.visible=true;praia.visible=false;}
+   scene.background=new THREE.Color((TEMAS[temaAtual]||TEMAS.classica).fundo);
+   renderer.setClearAlpha(1);
+   iniciarEntrada();
+   if(musicaUrl)musicaEl.play().catch(()=>{});
+   try{status("🥽 Entrou no VR (modo simples). Ande com cuidado e toque nas coisas ✨");}catch(_){}
+  }catch(e2){
+   pedindoVR37=false;
+   erroVR37(e2&&e2.name?e2:e1);
+  }
+ });
+}
+window.__entrarVR37=entrarVR37;
+seguro(()=>{
+ const btnMR=document.getElementById("btnMR");
+ const btnVR=document.getElementById("btnVR");
+ if(btnMR){
+  btnMR.textContent="🥽 Começar: entrar direto na casa";
+  btnMR.onclick=entrarVR37; // direto no toque, sem btnVR.click()
+ }
+ if(btnVR){
+  // reserva visivel: se o principal falhar, este tambem pede direto
+  btnVR.style.display="";
+  btnVR.textContent="🥽 Entrar no VR";
+  btnVR.onclick=entrarVR37;
+ }
+ const tela=document.getElementById("telaQuest29");
+ if(tela){
+  tela.querySelectorAll("button").forEach(b=>{
+   if(b.textContent.indexOf("Começar")>=0){
+    b.textContent="🥽 Começar: entrar direto na casa";
+    b.onclick=entrarVR37; // sem passar por btnMR.click()
+   }
+  });
+  const dica37=document.createElement("div");
+  dica37.style.cssText="color:#ffe9a8;font-size:15px;max-width:520px;line-height:1.45";
+  dica37.textContent="🏠 Se o espaço ainda não estiver mapeado, o Quest vai pedir pra mapear onde a casa vai ficar: siga o desenho no chão, marque a área livre e confirme. Depois volte aqui e toque em Começar de novo.";
+  tela.appendChild(dica37);
+ }
+},"entrar VR direto v37");
 })();
 
 window.__galeriaCompleto=true;
