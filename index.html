@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v33</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v34</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -4700,7 +4700,7 @@ window.__atualizarV5=(t,dt)=>{
   if(guiaGrp23)guiaGrp23.children.filter(c=>c.isGroup).slice(0,4)
    .forEach(g=>{if(g.visible)g.visible=false;});
   if(portaMR.visible&&window.__modoMR){
-   if(!portaEstavaVisivel23)posicionarPortaNaFrente23(); // surge na frente dela
+   if(!portaEstavaVisivel23&&!window.__fluxo34)posicionarPortaNaFrente23(); // surge na frente dela
    // a porta desce suave ate o chao e fica flutuando de leve
    descida23=Math.min(1,descida23+dt*.55);
    const e=1-Math.pow(1-descida23,3);
@@ -7215,7 +7215,7 @@ seguro(()=>{
 // botao no controle do celular: manda o pedido pelo codigo do evento
 // (experiencias.porta30, sem coluna nova) e o Quest obedece em segundos
 async function pedirPortaCelular30(){
- if(portaMR.visible&&window.__modoMR)trazerPorta30(true); // mesmo aparelho
+ if(portaMR.visible&&window.__modoMR)(window.__trazerPorta30||trazerPorta30)(true); // mesmo aparelho
  const cod=codigoAtual();
  if(!cod){aviso("🚪 Abra o código do evento pra mandar o pedido pro Quest.");return;}
  const comando={id:"p"+Date.now()+"-"+Math.random().toString(36).slice(2,7),
@@ -7271,7 +7271,7 @@ setInterval(async()=>{
   ultimoComando30=comando;
   const idade=Date.now()-(comando.pedidoEm||0);
   if(idade>120000||idade<-300000)return; // pedido velho nao mexe na porta
-  if(renderer.xr.isPresenting&&trazerPorta30(true))
+  if(renderer.xr.isPresenting&&(window.__trazerPorta30||trazerPorta30)(true))
    aviso("🚪 Porta trazida pra sua frente pelo controle ✨");
  }catch(e){}
 },2500);
@@ -7289,6 +7289,7 @@ window.__atualizarV5=(t,dt)=>{
  try{
   const naPorta=!!(portaMR.visible&&window.__modoMR);
   plaquinha30.visible=naPorta&&renderer.xr.isPresenting;
+  if(window.__fluxo34)return; // v34: porta no meio, sem acompanhar a pessoa
   if(!naPorta){estavaVisivel30=false;alvo30=null;return;}
   if(!estavaVisivel30){
    // nasceu: direto na frente, perto e alcancavel (nada de 2,3 m)
@@ -7751,6 +7752,7 @@ window.__atualizarV5=(t,dt)=>{
  if(atualizarAntes32)seguro(()=>atualizarAntes32(t,dt),"atualizar v31");
  try{
   const naPorta=!!(window.__modoMR&&renderer.xr.isPresenting);
+  if(window.__fluxo34)return; // v34: quem cuida da porta e o fluxo novo
   if(!naPorta){estavaNaPorta32=false;ruimDesde32=0;return;}
   const agora=performance.now();
   if(!estavaNaPorta32){estavaNaPorta32=true;portaDesde32=agora;ruimDesde32=0;}
@@ -8247,6 +8249,330 @@ window.__atualizarV5=(t,dt)=>{
   converterAcompanhantes33();
   atualizarHolograma33();
  }catch(e){if(window.console)console.warn("[galeria] v33",e);}
+};
+})();
+
+
+// ============ v34: fluxo da porta do jeito dele + auditoria geral ============
+// Fluxo dele: porta no MEIO do mapeamento, com espaco pra passar por ela;
+// entrando, a porta FECHA e a pessoa fica dentro da sala andando no
+// mapeamento inteiro; a porta fica no CANTO, clicar/abrir nela volta pra
+// realidade mista (que e so pra entrar na sala). Apontar pra um lugar e ir
+// (teleporte suave apontando pro chao) volta JUNTO com andar fisico.
+// Auditoria v34 (o que estava errado e foi consertado aqui):
+// - porta nascia na frente pelo olhar (1,45-1,8 m) e podia ficar FORA do
+//   mapeado / colada na borda: andar ate ela batia no guardiao e a pessoa
+//   nao entrava na sala dos quadros. Agora nasce no meio do mapeado.
+// - vigia v32 + acompanhamento v30 puxavam a porta pra frente da pessoa
+//   o tempo todo, brigando com o fluxo: desligados no fluxo v34.
+// - apontar-e-ir e analogico foram DESLIGADOS na v33 (sala encaixada):
+//   restaurados, com alvo preso dentro do poligono mapeado.
+// - chao do cenario (praia/cenarios) nao era clicavel: apontar-e-ir la
+//   nao funcionava. Agora e.
+// - clicar na porta de dentro nao fazia nada (entrar31 exige modoMR):
+//   agora abre e volta pra realidade mista.
+// - desvio do album no andar usava coordenada nativa (0, .4): com a sala
+//   encaixada/girada o desvio era no lugar errado. Agora usa o mundo real.
+// Mantidos: mao sem controle, sala encaixada, duas abas, QR/tempo, guia.
+(function(){
+window.__fluxo34=true;
+let estado34="mr"; // mr | entrando | sala | saindo
+let poli34=null,centro34=null,rigBase34=null,eraAR34=true;
+let colocada34=false,sinal34=null,transicao34=null;
+let offset34={x:0,z:0},alvoOffset34=null,alvoCel34=null,sessaoDesde34=0;
+const cam34=new THREE.Vector3(),tmp34=new THREE.Vector3(),dir34=new THREE.Vector3();
+
+// ---------- geometria do mapeado (testavel fora do aparelho) ----------
+function dentro34(x,z,pts){
+ let dentro=false;
+ for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+  const xi=pts[i].x,zi=pts[i].z,xj=pts[j].x,zj=pts[j].z;
+  if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi))dentro=!dentro;}
+ return dentro;
+}
+function distBorda34(x,z,pts){
+ let menor=1e9;
+ for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+  const ax=pts[j].x,az=pts[j].z,bx=pts[i].x,bz=pts[i].z;
+  const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1e-9;
+  let u=((x-ax)*dx+(z-az)*dz)/L2;u=Math.max(0,Math.min(1,u));
+  menor=Math.min(menor,Math.hypot(x-(ax+dx*u),z-(az+dz*u)));}
+ return menor;
+}
+function prender34(x,z,margem){
+ // prende o ponto dentro do mapeado, com margem da borda
+ if(!poli34)return{x:x,z:z};
+ if(dentro34(x,z,poli34)&&distBorda34(x,z,poli34)>=margem)return{x:x,z:z};
+ let melhor={x:centro34.x,z:centro34.z},melhorD=1e18;
+ for(let k=0;k<=20;k++){
+  const f=k/20,px=centro34.x+(x-centro34.x)*f,pz=centro34.z+(z-centro34.z)*f;
+  if(dentro34(px,pz,poli34)&&distBorda34(px,pz,poli34)>=margem*.6){
+   const d=Math.hypot(px-x,pz-z);
+   if(d<melhorD){melhorD=d;melhor={x:px,z:pz};}}}
+ return melhor;
+}
+window.__fluxo34Geo={dentro:dentro34,distBorda:distBorda34,prender:prender34,
+ estado:()=>estado34};
+
+function capturarMapeado34(){
+ const info=window.__xrInfo||{};
+ camera.getWorldPosition(cam34);camera.getWorldDirection(dir34);dir34.y=0;
+ if(dir34.lengthSq()<.001)dir34.set(0,0,-1);dir34.normalize();
+ // base do rig sem o nosso offset (apontar-e-ir mexe no rig por cima)
+ rigBase34={x:rig.position.x-offset34.x,y:rig.position.y,
+  z:rig.position.z-offset34.z,yaw:rig.rotation.y};
+ if(info.bounds&&info.bounds.length>=3){
+  poli34=info.bounds.map(p=>{
+   tmp34.set(p.x,0,p.z).applyAxisAngle(new THREE.Vector3(0,1,0),rigBase34.yaw);
+   return{x:tmp34.x+rigBase34.x,z:tmp34.z+rigBase34.z};});
+ }else{ // sem guardiao: quadrado 3,4 m com a porta no meio, na frente
+  const cx=cam34.x+dir34.x*1.2,cz=cam34.z+dir34.z*1.2;
+  const ux=dir34.z,uz=-dir34.x;
+  poli34=[[-1.7,-1.7],[1.7,-1.7],[1.7,1.7],[-1.7,1.7]].map(l=>({
+   x:cx+l[0]*ux+l[1]*dir34.x,z:cz+l[0]*uz+l[1]*dir34.z}));
+ }
+ centro34=poli34.reduce((a,p)=>({x:a.x+p.x/poli34.length,
+  z:a.z+p.z/poli34.length}),{x:0,z:0});
+ if(!dentro34(centro34.x,centro34.z,poli34))
+  centro34=prender34(centro34.x,centro34.z,.3);
+}
+
+// plaquinha dinamica Entrar/Sair (a antiga fica escondida no fluxo v34)
+let placa34=null,placaTex34=null;
+seguro(()=>{
+ const cv=document.createElement("canvas");cv.width=640;cv.height=220;
+ placaTex34=new THREE.CanvasTexture(cv);placaTex34.colorSpace=THREE.SRGBColorSpace;
+ placaTex34.userData={cv:cv};
+ const fundo=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.46),
+  new THREE.MeshBasicMaterial({map:placaTex34,transparent:true,
+   side:THREE.DoubleSide}));
+ fundo.userData.acao="entrarMR";
+ placa34=new THREE.Group();placa34.position.set(0,1.02,.44);
+ placa34.add(fundo);portaMR.add(placa34);interativos.push(fundo);
+ if(portaMR.userData.placaEntrar31)portaMR.userData.placaEntrar31.visible=false;
+},"placa entrar sair v34");
+function desenharPlaca34(texto){
+ if(!placaTex34)return;
+ const cv=placaTex34.userData.cv,g=cv.getContext("2d");
+ g.clearRect(0,0,640,220);
+ g.fillStyle="#d4af37";
+ g.beginPath();if(g.roundRect)g.roundRect(6,6,628,208,42);else g.rect(6,6,628,208);
+ g.fill();g.strokeStyle="#fff3cf";g.lineWidth=6;g.stroke();
+ g.fillStyle="#1a1200";g.textAlign="center";g.textBaseline="middle";
+ g.font="bold 74px Georgia,serif";g.fillText(texto,320,114);
+ placaTex34.needsUpdate=true;
+}
+function enfeitesPorta34(mostrar){
+ // plaquinhas de cenario + letreiro so na fase da porta (realidade mista)
+ portaMR.children.forEach(o=>{if(o.position&&o.position.y>3.15)o.visible=mostrar;});
+ if(portaMR.userData.placaEntrar31)portaMR.userData.placaEntrar31.visible=false;
+}
+function portaNoMeio34(){
+ capturarMapeado34();
+ camera.getWorldPosition(cam34);
+ let px=centro34.x,pz=centro34.z;
+ const d=Math.hypot(cam34.x-px,cam34.z-pz);
+ if(d<.9){ // pessoa no meio: porta um passo pra frente, ainda no meio
+  camera.getWorldDirection(dir34);dir34.y=0;
+  if(dir34.lengthSq()<.001)dir34.set(0,0,-1);dir34.normalize();
+  const p=prender34(px+dir34.x*.95,pz+dir34.z*.95,.45);px=p.x;pz=p.z;
+ }
+ portaMR.scale.set(1,1,1);
+ portaMR.position.set(px,0,pz);
+ portaMR.rotation.y=Math.atan2(cam34.x-px,cam34.z-pz);
+ portaMR.visible=true;
+ if(portaMR.userData.dentro)portaMR.userData.dentro.material.opacity=.28;
+ desenharPlaca34("✨ Entrar");enfeitesPorta34(true);
+ sinal34=null;colocada34=true;
+}
+function portaNoCanto34(){
+ if(!poli34)capturarMapeado34();
+ camera.getWorldPosition(cam34);
+ let canto=poli34[0],maior=-1;
+ poli34.forEach(p=>{
+  const d=Math.hypot(cam34.x-p.x,cam34.z-p.z);
+  if(d>maior){maior=d;canto=p;}});
+ const p=prender34(canto.x+(centro34.x-canto.x)*.22,
+                   canto.z+(centro34.z-canto.z)*.22,.35);
+ portaMR.scale.set(.72,.72,.72);
+ portaMR.position.set(p.x,0,p.z);
+ portaMR.rotation.y=Math.atan2(centro34.x-p.x,centro34.z-p.z);
+ portaMR.visible=true;
+ if(portaMR.userData.dentro)portaMR.userData.dentro.material.opacity=.10;
+ desenharPlaca34("🚪 Sair");enfeitesPorta34(false);
+ colocada34=true;
+}
+function entrar34(){
+ if(estado34!=="mr"||transicao34)return;
+ estado34="entrando";
+ if(window.__somPortal33)seguro(()=>window.__somPortal33(false),"som entrar v34");
+ sala.visible=true;praia.visible=false;naPraia=false;
+ iniciarEntrada();
+ transicao34={desde:performance.now(),paraSala:true};
+ aviso("Bem-vindo à galeria ✨ A porta fechou atrás de você: ande no espaço inteiro 🚶");
+}
+function sair34(){
+ if(estado34!=="sala"||transicao34)return;
+ estado34="saindo";
+ if(window.__somPortal33)seguro(()=>window.__somPortal33(true),"som sair v34");
+ transicao34={desde:performance.now(),paraSala:false};
+ aviso("Abrindo a porta pra realidade mista 🚪✨");
+}
+// clique/pinca na porta: fora entra, dentro abre pra sair
+window.__entrarPelaPortaMR=()=>{
+ if(estado34==="mr")entrar34();
+ else if(estado34==="sala")sair34();
+};
+seguro(()=>{
+ const segurarAntes34=window.__portaSegurar29;
+ const soltarAntes34=window.__portaSoltar29;
+ window.__portaSegurar29=(fonte,ponto)=>{
+  if(estado34==="sala"&&portaMR.visible){sair34();return;}
+  if(segurarAntes34)segurarAntes34(fonte,ponto);
+ };
+ window.__portaSoltar29=(fonte)=>{
+  if(estado34==="sala")return;
+  if(soltarAntes34)soltarAntes34(fonte);
+ };
+ // "trazer a porta" agora = porta de volta pro meio do mapeamento
+ window.__trazerPorta30=()=>{
+  if(estado34!=="mr"||!portaMR.visible)return false;
+  portaNoMeio34();return true;
+ };
+ const agirAntes34=window.__agirV9;
+ window.__agirV9=(a,obj,ponto)=>{
+  if(a==="trazerPorta30"){
+   if(estado34==="mr"){portaNoMeio34();
+    aviso("🚪 Porta no meio do seu espaço: passe por ela pra entrar ✨");}
+   return;}
+  if(agirAntes34)agirAntes34(a,obj,ponto);
+ };
+ // chao do cenario clicavel (apontar-e-ir na praia/cenarios)
+ praia.traverse(o=>{
+  if(o.isMesh&&o.geometry&&o.geometry.type==="CircleGeometry"&&
+     o.geometry.parameters.radius>=17&&!o.userData.acao){
+   o.userData.acao="chao";interativos.push(o);}});
+},"cliques porta e chao v34");
+
+// ---------- apontar-e-ir + analogico, presos no mapeado ----------
+const marcador34=new THREE.Mesh(new THREE.RingGeometry(.20,.28,28),
+ new THREE.MeshBasicMaterial({color:0xf3d27a,transparent:true,opacity:0,
+  side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+marcador34.rotation.x=-Math.PI/2;marcador34.position.y=.04;scene.add(marcador34);
+window.__andarPara=(ponto)=>{
+ if(!ponto)return;
+ if(!renderer.xr.isPresenting){ // celular: desliza ate o ponto tocado
+  const lim=naPraia?11:5.4;
+  alvoCel34={x:Math.max(-lim,Math.min(lim,ponto.x)),
+   z:Math.max(naPraia?-11:-4.2,Math.min(naPraia?11:4.9,ponto.z))};
+  marcador34.position.set(alvoCel34.x,.04,alvoCel34.z);
+  marcador34.material.opacity=.95;return;}
+ if(!poli34)capturarMapeado34();
+ let alvo=prender34(ponto.x,ponto.z,.32);
+ if(sala.visible&&!naPraia){ // desvio do album no mundo real (sala encaixada)
+  albumGrp.getWorldPosition(tmp34);
+  const raio=Math.max(.42,1.05*(window.__escalaSala33||1));
+  const d=Math.hypot(alvo.x-tmp34.x,alvo.z-tmp34.z);
+  if(d<raio){
+   const a=Math.atan2(alvo.z-tmp34.z,alvo.x-tmp34.x||.01);
+   alvo=prender34(tmp34.x+Math.cos(a)*raio,tmp34.z+Math.sin(a)*raio,.32);}}
+ camera.getWorldPosition(cam34);
+ alvoOffset34={x:offset34.x+(alvo.x-cam34.x),z:offset34.z+(alvo.z-cam34.z)};
+ marcador34.position.set(alvo.x,.04,alvo.z);marcador34.material.opacity=.95;
+};
+
+renderer.xr.addEventListener("sessionstart",()=>{
+ estado34=window.__modoMR?"mr":"sala";
+ colocada34=false;poli34=null;sinal34=null;transicao34=null;
+ offset34={x:0,z:0};alvoOffset34=null;sessaoDesde34=performance.now();
+});
+renderer.xr.addEventListener("sessionend",()=>{
+ estado34="mr";colocada34=false;poli34=null;transicao34=null;
+ offset34={x:0,z:0};alvoOffset34=null;marcador34.material.opacity=0;
+ portaMR.scale.set(1,1,1);
+});
+
+const atualizarAntes34=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes34)seguro(()=>atualizarAntes34(t,dt),"atualizar v33");
+ try{
+  const apresentando=renderer.xr.isPresenting;
+  if(!apresentando){
+   if(alvoCel34){
+    const dx=alvoCel34.x-rig.position.x,dz=alvoCel34.z-rig.position.z;
+    const d=Math.hypot(dx,dz),passo=dt*2.6;
+    if(d<.06){alvoCel34=null;marcador34.material.opacity=0;}
+    else{rig.position.x+=dx/d*Math.min(d,passo);
+         rig.position.z+=dz/d*Math.min(d,passo);}}
+   return;}
+  // estado segue o modo real (botao MR x VR direto)
+  if(!transicao34){
+   if(window.__modoMR&&estado34==="sala")estado34="mr";
+   if(!window.__modoMR&&estado34==="mr"&&colocada34&&sala.visible)estado34="sala";
+  }
+  // coloca a porta depois da calibracao/encaixe assentarem
+  if(!colocada34&&performance.now()-sessaoDesde34>900){
+   eraAR34=(scene.background===null);
+   if(estado34==="mr"&&window.__modoMR){portaNoMeio34();
+    aviso("🚪 A porta está no meio do seu espaço: passe por ela pra entrar ✨");}
+   else if(estado34==="sala"){capturarMapeado34();portaNoCanto34();}
+  }
+  // atravessar a porta andando = entrar (plano da porta, com folga)
+  if(estado34==="mr"&&colocada34&&portaMR.visible){
+   camera.getWorldPosition(cam34);
+   const nx=Math.sin(portaMR.rotation.y),nz=Math.cos(portaMR.rotation.y);
+   const rx=cam34.x-portaMR.position.x,rz=cam34.z-portaMR.position.z;
+   const sinal=rx*nx+rz*nz,lateral=Math.abs(rx*nz-rz*nx);
+   if(sinal34!==null&&Math.sign(sinal)!==Math.sign(sinal34)&&
+      Math.abs(sinal)<.6&&lateral<.85)entrar34();
+   sinal34=sinal;
+   portaMR.position.y=0;
+  }
+  // transicao suave porta fechando / abrindo
+  if(transicao34){
+   const k=Math.min(1,(performance.now()-transicao34.desde)/850);
+   const e=k*k*(3-2*k);
+   if(transicao34.paraSala){
+    scene.background=null;renderer.setClearColor(0x1a120e,e);
+    if(k>=1){transicao34=null;estado34="sala";window.__modoMR=false;
+     scene.background=new THREE.Color(0x1a120e);renderer.setClearAlpha(1);
+     portaNoCanto34();}
+   }else{
+    if(eraAR34){scene.background=null;renderer.setClearColor(0x000000,1-e);}
+    if(k>=1){transicao34=null;estado34="mr";window.__modoMR=true;
+     sala.visible=false;praia.visible=false;naPraia=false;
+     if(eraAR34){scene.background=null;renderer.setClearAlpha(0);}
+     else{scene.background=new THREE.Color(0x100c18);renderer.setClearAlpha(1);}
+     portaNoMeio34();}
+   }
+  }
+  // apontar-e-ir: desliza o rig por cima da trava da v33
+  if(alvoOffset34){
+   const dx=alvoOffset34.x-offset34.x,dz=alvoOffset34.z-offset34.z;
+   const d=Math.hypot(dx,dz),passo=dt*2.3;
+   if(d<.05){offset34={x:alvoOffset34.x,z:alvoOffset34.z};
+    alvoOffset34=null;marcador34.material.opacity=0;}
+   else{offset34.x+=dx/d*Math.min(d,passo);offset34.z+=dz/d*Math.min(d,passo);}
+  }
+  // analogico do controle volta a andar (preso no mapeado)
+  const ses=renderer.xr.getSession();
+  if(ses&&poli34){
+   for(const fonte of ses.inputSources){
+    const gp=fonte.gamepad;if(!gp||gp.axes.length<4)continue;
+    const ax=gp.axes[2],ay=gp.axes[3];
+    if(Math.abs(ax)>.18||Math.abs(ay)>.18){
+     camera.getWorldDirection(dir34);dir34.y=0;dir34.normalize();
+     const ladoX=-dir34.z,ladoZ=dir34.x;
+     camera.getWorldPosition(cam34);
+     const nx=cam34.x+(dir34.x*-ay+ladoX*ax)*dt*1.6;
+     const nz=cam34.z+(dir34.z*-ay+ladoZ*ax)*dt*1.6;
+     const preso=prender34(nx,nz,.30);
+     offset34.x+=preso.x-cam34.x;offset34.z+=preso.z-cam34.z;
+     alvoOffset34=null;marcador34.material.opacity=0;
+    }}}
+  if(colocada34)portaMR.position.y=0; // porta no chao, sem flutuar
+  rig.position.x+=offset34.x;rig.position.z+=offset34.z;
+ }catch(e){if(window.console)console.warn("[galeria] v34",e);}
 };
 })();
 
