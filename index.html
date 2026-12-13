@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v42</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v43</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -8981,7 +8981,7 @@ function desenharDiag35(titulo,linha2,linha3,ok){
  g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
  g.fillText(linha2,512,190);g.fillText(linha3,512,268);
  g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
- g.fillText("Galeria Virtual MK · v35",512,338);
+ g.fillText("Galeria Virtual MK · v43",512,338);
  diagTex35.needsUpdate=true;
 }
 function atualizarDiag35(fontes,maos){
@@ -9800,6 +9800,629 @@ seguro(()=>{
  const explica=document.getElementById("explicaPorta23");
  if(explica)explica.innerHTML="🚪 <b>É assim que entra:</b> rastreie o espaço da sala antes, toque em começar e o ambiente se enquadra no seu rastreamento — porta na parede de entrada, guia do lado chamando. Passe pela porta e ande toda a sala normal, em tamanho real ✨";
 },"textos v42");
+})();
+
+
+// ============ v43: mao que funciona + fada 3D + luz sem estouro ============
+// Relato dele testando a v42: 1) controle por mao nao funciona (rastreamento
+// ligado, usa nos jogos); 2) fada parece foto recortada, nao avatar de
+// verdade interagindo; 3) luzes atrapalham a visibilidade (foto: album no
+// pedestal dourado com brilho estourado em volta, chao claro demais) e o
+// album afundado dentro do pedestal.
+// Mao: sistema proprio por cima do v35, sem depender dele — leitura direta
+// do WebXR + reserva pelas articulacoes do three.js, pinca com limiar
+// folgado (3 cm) e histerese, TOQUE DE PERTO (dedo encostando no objeto
+// toca, sem precisar acertar o raio), raio com anel no alvo, holograma
+// maior e solido, diagnostico na tela dizendo o que o Quest entregou.
+// Fada: personagem 3D procedural (corpo, vestido, cabeca que olha pra
+// pessoa, bracos que chamam/acenam, asas que batem, varinha com estrela,
+// sombra no chao, luz propria suave) seguindo o guia; a foto chapada some
+// quando a guia e a fada (outros guias continuam como estavam).
+// Luz: teto de exposicao e de intensidade, feixes/halos/reflexos bem mais
+// fracos, album sobe e pedestal baixa (album apoiado em cima, sem afundar).
+(function(){
+
+// ---------- 0) album apoiado em cima do pedestal, sem afundar ----------
+seguro(()=>{
+ if(window.__pedestal24)window.__pedestal24.scale.y=.86; // pedestal mais baixo
+ livro.position.y=1.36; // album sobe: borda de baixo acima do tampo
+ const halo=window.__pedestal24&&window.__pedestal24.userData.halo;
+ if(halo){halo.material.opacity=.10;halo.scale.set(.8,.8,1);}
+},"album no pedestal v43");
+
+// ---------- 1) luz sem estouro: exposicao, lampadas, feixes, halos ----------
+let quadrosLuz43=0;
+function domarLuz43(){
+ renderer.toneMappingExposure=Math.min(renderer.toneMappingExposure,1.06);
+ scene.traverse(o=>{
+  if(o.isHemisphereLight)o.intensity=Math.min(o.intensity,.8);
+  else if(o.isDirectionalLight)o.intensity=Math.min(o.intensity,.65);
+  else if(o.isPointLight){
+   // lampada forte do teto/lustre/album: metade ou menos, clima fica
+   o.intensity=Math.min(o.intensity,o.intensity>20?16:(o.intensity>9?7:4.5));
+  }
+  if(o.isMesh&&o.material&&o.renderOrder<89){
+   const ms=Array.isArray(o.material)?o.material:[o.material];
+   ms.forEach(m=>{
+    if(m.blending===THREE.AdditiveBlending&&m.transparent&&
+       typeof m.opacity==="number"&&m.opacity>.16)
+     m.opacity=.16; // halo/feixe/reflexo: brilho discreto, sem estourar
+    if(typeof m.emissiveIntensity==="number"&&m.emissiveIntensity>.3)
+     m.emissiveIntensity=.3;
+    if(typeof m.envMapIntensity==="number"&&m.envMapIntensity>.85)
+     m.envMapIntensity=.85; // ouro/marmore sem reflexo estourado
+   });
+  }
+  if(o.isPoints&&o.material&&o.renderOrder<89&&
+     o.material.blending===THREE.AdditiveBlending&&o.material.opacity>.55)
+   o.material.opacity=.55; // poeira/faiscas/cristais mais discretos
+ });
+}
+seguro(domarLuz43,"domar luz v43");
+
+// ---------- 2) fada 3D de verdade (sem foto recortada) ----------
+// acha o grupo do guia v35 pelo alvo de toque "guia35"
+let guiaGrp43=null,spriteGuia43=null,brilhoGuia43=null;
+seguro(()=>{
+ scene.traverse(o=>{
+  if(!guiaGrp43&&o.isMesh&&o.userData&&o.userData.acao==="guia35")
+   guiaGrp43=o.parent;
+ });
+ if(guiaGrp43)guiaGrp43.children.forEach(c=>{
+  if(c.isMesh&&c.renderOrder===60)spriteGuia43=c;
+  if(c.isMesh&&c.renderOrder===59)brilhoGuia43=c;
+  if(c.isPointLight)c.intensity=Math.min(c.intensity,3.5);
+ });
+},"acha guia v43");
+
+const fada43=new THREE.Group();fada43.visible=false;scene.add(fada43);
+let asaEsq43,asaDir43,bracoEsq43,bracoDir43,cabeca43,corpo43,varinha43;
+seguro(()=>{
+ const pele=new THREE.MeshStandardMaterial({color:0xf6c9a0,roughness:.55});
+ const vestido=new THREE.MeshStandardMaterial({color:0xf3d27a,roughness:.35,
+  metalness:.25,emissive:0x8a5a10,emissiveIntensity:.18,
+  side:THREE.DoubleSide});
+ const cabeloM=new THREE.MeshStandardMaterial({color:0x6b3a16,roughness:.7});
+ corpo43=new THREE.Group();fada43.add(corpo43);
+ // vestido rodado (cone com volume, nao plano)
+ const saia=new THREE.Mesh(new THREE.ConeGeometry(.30,.72,28,1,true),vestido);
+ saia.position.y=-.28;corpo43.add(saia);
+ const cintura=new THREE.Mesh(new THREE.SphereGeometry(.145,20,14),vestido);
+ cintura.scale.set(1,1.25,.82);cintura.position.y=.10;corpo43.add(cintura);
+ const peito=new THREE.Mesh(new THREE.SphereGeometry(.155,20,14),vestido);
+ peito.scale.set(1.05,1.1,.8);peito.position.y=.30;corpo43.add(peito);
+ // perninhas e sapatilhas aparecendo embaixo do vestido
+ [-1,1].forEach(lado=>{
+  const perna=new THREE.Mesh(new THREE.CylinderGeometry(.038,.045,.34,12),pele);
+  perna.position.set(lado*.085,-.72,0);perna.rotation.z=lado*.10;corpo43.add(perna);
+  const pe=new THREE.Mesh(new THREE.SphereGeometry(.055,12,10),
+   new THREE.MeshStandardMaterial({color:0xd4af37,roughness:.3,metalness:.5}));
+  pe.scale.set(.8,.55,1.5);pe.position.set(lado*.10,-.90,.045);corpo43.add(pe);
+ });
+ // cabeca que olha pra pessoa (olhos, bochechas, sorriso, cabelo com coque)
+ cabeca43=new THREE.Group();cabeca43.position.y=.56;corpo43.add(cabeca43);
+ const rosto=new THREE.Mesh(new THREE.SphereGeometry(.165,26,20),pele);
+ rosto.scale.set(.92,1.05,.95);cabeca43.add(rosto);
+ const cabelo=new THREE.Mesh(new THREE.SphereGeometry(.175,26,20),cabeloM);
+ cabelo.scale.set(.98,1.02,.98);cabelo.position.set(0,.045,-.035);
+ cabeca43.add(cabelo);
+ const rostoFrente=new THREE.Mesh(new THREE.SphereGeometry(.158,26,20),pele);
+ rostoFrente.scale.set(.88,1.0,.9);rostoFrente.position.set(0,-.012,.028);
+ cabeca43.add(rostoFrente);
+ const coque=new THREE.Mesh(new THREE.SphereGeometry(.085,16,12),cabeloM);
+ coque.position.set(0,.20,-.05);cabeca43.add(coque);
+ const coroa=new THREE.Mesh(new THREE.TorusGeometry(.085,.016,8,24),
+  new THREE.MeshStandardMaterial({color:0xffd98a,roughness:.25,metalness:.7,
+   emissive:0x8a5a10,emissiveIntensity:.25}));
+ coroa.rotation.x=Math.PI/2.4;coroa.position.set(0,.185,.01);cabeca43.add(coroa);
+ [-1,1].forEach(lado=>{
+  const olho=new THREE.Mesh(new THREE.SphereGeometry(.020,10,8),
+   new THREE.MeshBasicMaterial({color:0x241610}));
+  olho.position.set(lado*.055,.015,.148);cabeca43.add(olho);
+  const brilhoOlho=new THREE.Mesh(new THREE.SphereGeometry(.007,8,6),
+   new THREE.MeshBasicMaterial({color:0xffffff}));
+  brilhoOlho.position.set(lado*.048,.028,.164);cabeca43.add(brilhoOlho);
+  const bochecha=new THREE.Mesh(new THREE.SphereGeometry(.032,10,8),
+   new THREE.MeshBasicMaterial({color:0xf2a0a8,transparent:true,opacity:.65}));
+  bochecha.scale.set(1,.65,.35);bochecha.position.set(lado*.095,-.045,.125);
+  cabeca43.add(bochecha);
+ });
+ const nariz=new THREE.Mesh(new THREE.SphereGeometry(.016,8,6),pele);
+ nariz.position.set(0,-.018,.160);cabeca43.add(nariz);
+ const sorriso=new THREE.Mesh(new THREE.TorusGeometry(.042,.007,8,20,Math.PI),
+  new THREE.MeshBasicMaterial({color:0xa34a52}));
+ sorriso.rotation.z=Math.PI;sorriso.position.set(0,-.052,.148);cabeca43.add(sorriso);
+ // bracos articulados no ombro (chamam, acenam, seguram a varinha)
+ function braco(lado){
+  const ombro=new THREE.Group();ombro.position.set(lado*.165,.40,0);
+  corpo43.add(ombro);
+  const manga=new THREE.Mesh(new THREE.SphereGeometry(.075,14,10),vestido);
+  manga.scale.set(1,1.25,1);ombro.add(manga);
+  const ante=new THREE.Mesh(new THREE.CylinderGeometry(.034,.040,.34,12),pele);
+  ante.position.y=-.20;ombro.add(ante);
+  const mao=new THREE.Mesh(new THREE.SphereGeometry(.048,12,10),pele);
+  mao.scale.set(.8,1.15,.45);mao.position.y=-.40;ombro.add(mao);
+  ombro.rotation.z=lado*.55;
+  return ombro;
+ }
+ bracoEsq43=braco(-1);bracoDir43=braco(1);
+ // varinha com estrela na mao direita
+ varinha43=new THREE.Group();varinha43.position.set(0,-.42,.02);
+ bracoDir43.add(varinha43);
+ const cabo=new THREE.Mesh(new THREE.CylinderGeometry(.010,.013,.34,8),
+  new THREE.MeshStandardMaterial({color:0x8a5a10,roughness:.4,metalness:.4}));
+ cabo.position.y=.12;varinha43.add(cabo);
+ const estrela=new THREE.Mesh(new THREE.OctahedronGeometry(.055),
+  new THREE.MeshStandardMaterial({color:0xffe9a8,roughness:.2,metalness:.3,
+   emissive:0xffc94d,emissiveIntensity:.55}));
+ estrela.scale.y=1.7;estrela.position.y=.34;varinha43.add(estrela);
+ const luzVarinha=new THREE.PointLight(0xffd98a,2.2,2.6,1.8);
+ luzVarinha.position.y=.34;varinha43.add(luzVarinha);
+ // asas grandes translucidas que batem (forma de asa, nao retangulo)
+ function asa(lado){
+  const forma=new THREE.Shape();
+  forma.moveTo(0,0);
+  forma.bezierCurveTo(lado*.34,.42,lado*.78,.55,lado*.92,.34);
+  forma.bezierCurveTo(lado*1.02,.16,lado*.72,-.05,lado*.40,-.02);
+  forma.bezierCurveTo(lado*.66,-.20,lado*.60,-.48,lado*.34,-.44);
+  forma.bezierCurveTo(lado*.14,-.40,lado*.03,-.18,0,0);
+  const geo=new THREE.ShapeGeometry(forma,18);
+  const mat=new THREE.MeshPhysicalMaterial({color:0xbfe6ff,transparent:true,
+   opacity:.42,roughness:.15,metalness:0,side:THREE.DoubleSide,
+   emissive:0x6fb7ff,emissiveIntensity:.16,depthWrite:false});
+  const pivo=new THREE.Group();pivo.position.set(lado*.07,.38,-.13);
+  const malha=new THREE.Mesh(geo,mat);malha.renderOrder=58;
+  pivo.add(malha);corpo43.add(pivo);
+  // veios dourados da asa
+  const veios=new THREE.LineSegments(
+   new THREE.EdgesGeometry(geo,24),
+   new THREE.LineBasicMaterial({color:0xf3d27a,transparent:true,opacity:.55}));
+  veios.renderOrder=58;pivo.add(veios);
+  return pivo;
+ }
+ asaEsq43=asa(-1);asaDir43=asa(1);
+ // brilho suave proprio (discreto) + luz quente fraca
+ const brilho=new THREE.Sprite(new THREE.SpriteMaterial({map:texLuz,
+  color:0xffe9a8,transparent:true,opacity:.20,depthWrite:false,
+  blending:THREE.AdditiveBlending}));
+ brilho.scale.set(1.5,1.9,1);brilho.position.y=.05;fada43.add(brilho);
+ const luzFada=new THREE.PointLight(0xffd98a,3.2,3.6,1.8);
+ luzFada.position.set(0,.25,.35);fada43.add(luzFada);
+},"monta fada 3d v43");
+// sombra macia no chao embaixo da fada (presenca no ambiente)
+const sombraFada43=new THREE.Mesh(new THREE.PlaneGeometry(1,1),
+ new THREE.MeshBasicMaterial({map:texLuz,color:0x000000,transparent:true,
+  opacity:.34,depthWrite:false}));
+sombraFada43.rotation.x=-Math.PI/2;sombraFada43.position.y=.018;
+sombraFada43.visible=false;scene.add(sombraFada43);
+// faisquinhas orbitando a fada (poucas, discretas)
+const faiscas43=(()=>{const N=26,pos=new Float32Array(N*3);
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+ const p=new THREE.Points(geo,new THREE.PointsMaterial({color:0xffe9a8,
+  size:.035,map:texLuz,transparent:true,opacity:.8,
+  blending:THREE.AdditiveBlending,depthWrite:false}));
+ p.frustumCulled=false;p.visible=false;scene.add(p);return p;})();
+
+const cam43=new THREE.Vector3(),tmp43=new THREE.Vector3(),
+      tmp43b=new THREE.Vector3();
+let fadaPos43=new THREE.Vector3(1.35,1.75,1.55),fadaInit43=false;
+function atualizarFada43(t,dt){
+ const sel=document.getElementById("inPersonagem");
+ const ehFada=sel&&sel.value==="fada"&&guiaGrp43&&guiaGrp43.visible;
+ fada43.visible=!!ehFada;sombraFada43.visible=!!ehFada;
+ faiscas43.visible=!!ehFada;
+ if(spriteGuia43)spriteGuia43.visible=!ehFada; // foto chapada some
+ if(brilhoGuia43)brilhoGuia43.material.opacity=ehFada?.10:.16;
+ if(!ehFada)return;
+ // segue o guia (porta -> album -> patrulha), flutuando com balanco
+ guiaGrp43.getWorldPosition(tmp43);
+ if(!fadaInit43){fadaPos43.copy(tmp43);fadaInit43=true;}
+ fadaPos43.lerp(tmp43,Math.min(1,dt*3.4));
+ fada43.position.copy(fadaPos43);
+ fada43.position.y+=Math.sin(t*2.1)*.055; // voa, nao flutua chapada
+ camera.getWorldPosition(cam43);
+ // corpo vira pra pessoa com atraso suave; inclina pra frente voando
+ tmp43b.copy(cam43).sub(fada43.position);tmp43b.y=0;
+ if(tmp43b.lengthSq()>.001){
+  const yawAlvo=Math.atan2(tmp43b.x,tmp43b.z);
+  let d=yawAlvo-fada43.rotation.y;
+  while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;
+  fada43.rotation.y+=d*Math.min(1,dt*3.2);
+ }
+ fada43.rotation.x=.06+Math.sin(t*1.7)*.025;
+ fada43.rotation.z=Math.sin(t*1.3)*.035;
+ const dist=cam43.distanceTo(fada43.position);
+ const perto=dist<3.2;
+ // cabeca olha pra pessoa de verdade (clamp pra nao girar o pescoco todo)
+ if(cabeca43){
+  tmp43.copy(cam43);fada43.worldToLocal(tmp43);
+  const yawCab=Math.max(-.65,Math.min(.65,Math.atan2(tmp43.x,tmp43.z)));
+  const pitchCab=Math.max(-.4,Math.min(.45,
+   -Math.atan2(tmp43.y-.56,Math.hypot(tmp43.x,tmp43.z))));
+  cabeca43.rotation.y+=(yawCab-cabeca43.rotation.y)*Math.min(1,dt*5);
+  cabeca43.rotation.x+=(pitchCab-cabeca43.rotation.x)*Math.min(1,dt*5);
+ }
+ // asas batendo (rapido de perto, suave longe)
+ const bater=Math.sin(t*(perto?13:8.5))*.55;
+ if(asaEsq43)asaEsq43.rotation.y=-.35-bater;
+ if(asaDir43)asaDir43.rotation.y=.35+bater;
+ // bracos: um chama a pessoa, outro segura a varinha e acena de perto
+ if(bracoEsq43){
+  bracoEsq43.rotation.z=-.95+Math.sin(t*2.6)*.22;      // chamando: vem!
+  bracoEsq43.rotation.x=-.55+Math.sin(t*2.6+1.2)*.30;
+ }
+ if(bracoDir43){
+  bracoDir43.rotation.z=perto?2.45+Math.sin(t*6.5)*.38:.85+Math.sin(t*1.8)*.14;
+  bracoDir43.rotation.x=perto?-.25:-.45+Math.sin(t*1.8)*.12;
+ }
+ if(varinha43)varinha43.rotation.z=Math.sin(t*3.1)*.18;
+ // faiscas orbitando + sombra acompanhando no chao
+ const pos=faiscas43.geometry.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  const a=t*(.9+(i%5)*.13)+i*2.4,r=.42+(i%4)*.09;
+  pos.setXYZ(i,fada43.position.x+Math.cos(a)*r,
+   fada43.position.y-.55+((i*37)%100)/100*1.25+Math.sin(t*2+i)*.05,
+   fada43.position.z+Math.sin(a)*r);
+ }
+ pos.needsUpdate=true;
+ sombraFada43.position.x=fada43.position.x;
+ sombraFada43.position.z=fada43.position.z;
+ const alt=Math.max(.4,fada43.position.y-.9);
+ const escS=Math.max(.55,1.25-alt*.22);
+ sombraFada43.scale.set(escS,escS,1);
+ sombraFada43.material.opacity=Math.max(.12,.36-alt*.09);
+}
+
+// ---------- 3) mao que funciona: leitura propria + toque de perto ----------
+const NOMES43=["wrist","thumb-metacarpal","thumb-phalanx-proximal",
+ "thumb-phalanx-distal","thumb-tip",
+ "index-finger-metacarpal","index-finger-phalanx-proximal",
+ "index-finger-phalanx-intermediate","index-finger-phalanx-distal","index-finger-tip",
+ "middle-finger-metacarpal","middle-finger-phalanx-proximal",
+ "middle-finger-phalanx-intermediate","middle-finger-phalanx-distal","middle-finger-tip",
+ "ring-finger-metacarpal","ring-finger-phalanx-proximal",
+ "ring-finger-phalanx-intermediate","ring-finger-phalanx-distal","ring-finger-tip",
+ "pinky-finger-metacarpal","pinky-finger-phalanx-proximal",
+ "pinky-finger-phalanx-intermediate","pinky-finger-phalanx-distal","pinky-finger-tip"];
+const OSSOS43=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[8,9],
+ [0,10],[10,11],[11,12],[12,13],[13,14],[0,15],[15,16],[16,17],[17,18],
+ [18,19],[0,20],[20,21],[21,22],[22,23],[23,24],[5,10],[10,15],[15,20]];
+const maos43={left:null,right:null};
+const estado43={sessao:null,inicio:0,vista:false,diagAte:0,
+ fontes:0,maos:0,controles:0,juntas:0,liberada:null,ultimaPinca:0};
+// trava anti clique-duplo entre v35/v43/controle na mesma acao
+const agirAntes43=agir;let ultimaAcao43={a:"",quando:0};
+agir=function(obj,ponto){
+ const a=obj&&obj.userData?obj.userData.acao:"";
+ const agora=Date.now();
+ if(a&&a===ultimaAcao43.a&&agora-ultimaAcao43.quando<650)return;
+ ultimaAcao43={a:a,quando:agora};
+ return agirAntes43(obj,ponto);
+};
+const adapt43={};
+function adaptador43(lado){
+ if(adapt43[lado])return adapt43[lado];
+ const ad={handedness:lado,joints:{}};
+ ["index-finger-tip","wrist","thumb-tip"].forEach(nome=>{
+  ad.joints[nome]={visible:true,getWorldPosition:(v)=>{
+   const m=maos43[lado],p=m&&m.pos[nome];
+   if(p)v.copy(p);return v;}};
+ });
+ adapt43[lado]=ad;return ad;
+}
+function alvoDaMao43(m){
+ // 1) raio da ponta do dedo; 2) toque de perto: objeto a <16 cm do dedo;
+ // 3) objeto quase no raio (cone folgado) — pinca nao pode "nao pegar"
+ ray.ray.origin.copy(m.pos["index-finger-tip"]);
+ ray.ray.direction.copy(m.dir);
+ const candidatos=interativos.filter(visivel);
+ const hits=ray.intersectObjects(candidatos,false);
+ if(hits.length)return hits[0];
+ const dedo=m.pos["index-finger-tip"];
+ let melhor=null,melhorNota=1e9;
+ candidatos.forEach(o=>{
+  o.getWorldPosition(tmp43);
+  const d=dedo.distanceTo(tmp43);
+  if(d<.16&&d<melhorNota){melhorNota=d;
+   melhor={object:o,point:tmp43.clone(),distance:d};return;}
+  tmp43b.copy(tmp43).sub(dedo);
+  const along=tmp43b.dot(m.dir);
+  if(along>.25&&along<7){
+   const perp=tmp43b.addScaledVector(m.dir,-along).length();
+   const nota=perp/Math.max(along,.001);
+   if(nota<.085&&nota<melhorNota){melhorNota=nota;
+    melhor={object:o,point:o.getWorldPosition(new THREE.Vector3()),
+     distance:along};}
+  }
+ });
+ return melhor;
+}
+function pinca43(lado){
+ const m=maos43[lado];
+ if(!m||!m.pos["index-finger-tip"])return;
+ const agora=Date.now();
+ if(agora-(m.ultimaPinca||0)<320)return;
+ m.ultimaPinca=agora;estado43.ultimaPinca=agora;
+ if(musicaUrl&&musicaEl.paused)musicaEl.play().catch(()=>{});
+ if(window.__tocarVideoImersivo)window.__tocarVideoImersivo();
+ const hit=alvoDaMao43(m);
+ if(!hit)return;
+ const a=hit.object.userData.acao;
+ if(a==="albumProx"||a==="albumAnt"){
+  if(comecarFolha(a==="albumProx"?1:-1)){
+   folha.arrastando=true;folha.ctrl=adaptador43(lado);
+   folha.ctrlJoint=adaptador43(lado).joints["index-finger-tip"];
+   folha.ctrlLado35=lado;}
+ }else if(a==="entrarMR"){
+  if(window.__portaSegurar29)
+   window.__portaSegurar29(adaptador43(lado),hit.point);
+ }else agir(hit.object,hit.point);
+}
+function soltar43(lado){
+ if(window.__portaSoltar29)window.__portaSoltar29(adaptador43(lado));
+ if(folha&&folha.ctrlLado35===lado){
+  if(folha.angulo<.06){folha.alvo=Math.PI;folha.arrastando=false;
+   folha.ctrl=null;folha.ctrlJoint=null;}
+  else soltarFolha();
+ }
+}
+// holograma da mao: esferas maiores e solidas + palma + raio + anel no alvo
+const holo43={};
+["left","right"].forEach(lado=>{
+ const grp=new THREE.Group();grp.visible=false;scene.add(grp);
+ const mat=new THREE.MeshStandardMaterial({color:0x9fe8ff,roughness:.35,
+  transparent:true,opacity:.92,emissive:0x1c5a78,emissiveIntensity:.5,
+  depthTest:false});
+ const matPonta=new THREE.MeshStandardMaterial({color:0xffe9a8,roughness:.3,
+  transparent:true,opacity:.98,emissive:0x8a5a10,emissiveIntensity:.6,
+  depthTest:false});
+ const esferas=NOMES43.map(nome=>{
+  const m=new THREE.Mesh(new THREE.SphereGeometry(
+   nome.indexOf("tip")>0?.020:.016,12,10),
+   nome.indexOf("tip")>0?matPonta:mat);
+  m.renderOrder=94;m.frustumCulled=false;grp.add(m);return m;});
+ const palma=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),mat);
+ palma.scale.set(1.15,.45,1.35);palma.renderOrder=93;
+ palma.frustumCulled=false;grp.add(palma);
+ const posOssos=new Float32Array(OSSOS43.length*6);
+ const geoOssos=new THREE.BufferGeometry();
+ geoOssos.setAttribute("position",new THREE.BufferAttribute(posOssos,3));
+ const ossos=new THREE.LineSegments(geoOssos,new THREE.LineBasicMaterial({
+  color:0xf3d27a,transparent:true,opacity:.95,depthTest:false}));
+ ossos.frustumCulled=false;ossos.renderOrder=92;grp.add(ossos);
+ const posRaio=new Float32Array(6);
+ const geoRaio=new THREE.BufferGeometry();
+ geoRaio.setAttribute("position",new THREE.BufferAttribute(posRaio,3));
+ const raio=new THREE.Line(geoRaio,new THREE.LineBasicMaterial({
+  color:0xffe9a8,transparent:true,opacity:.95,depthTest:false}));
+ raio.frustumCulled=false;raio.renderOrder=92;grp.add(raio);
+ const anel=new THREE.Mesh(new THREE.TorusGeometry(.055,.008,8,28),
+  new THREE.MeshBasicMaterial({color:0x7affa8,transparent:true,opacity:.98,
+   depthTest:false}));
+ anel.renderOrder=95;anel.visible=false;grp.add(anel);
+ holo43[lado]={grp:grp,esferas:esferas,palma:palma,ossos:ossos,
+  posOssos:posOssos,raio:raio,posRaio:posRaio,anel:anel};
+});
+function atualizarHolo43(t){
+ ["left","right"].forEach(lado=>{
+  const h=holo43[lado],m=maos43[lado];
+  const ativa=!!(m&&performance.now()-m.quando<600&&m.juntas>=8);
+  h.grp.visible=ativa;
+  if(!ativa)return;
+  NOMES43.forEach((nome,idx)=>{
+   const p=m.pos[nome];
+   h.esferas[idx].visible=!!p;
+   if(p)h.esferas[idx].position.copy(p);
+  });
+  OSSOS43.forEach((osso,idx)=>{
+   const a=m.pos[NOMES43[osso[0]]],b=m.pos[NOMES43[osso[1]]];
+   const base=idx*6;
+   if(a&&b){h.posOssos[base]=a.x;h.posOssos[base+1]=a.y;h.posOssos[base+2]=a.z;
+    h.posOssos[base+3]=b.x;h.posOssos[base+4]=b.y;h.posOssos[base+5]=b.z;}
+   else for(let k=0;k<6;k++)h.posOssos[base+k]=999;
+  });
+  h.ossos.geometry.attributes.position.needsUpdate=true;
+  const pulso=m.pos["wrist"],meio=m.pos["middle-finger-metacarpal"];
+  if(pulso&&meio)h.palma.position.copy(pulso).lerp(meio,.55);
+  const dedo=m.pos["index-finger-tip"];
+  if(dedo){
+   const hit=alvoDaMao43(m);
+   const fim=hit?hit.point:tmp43.copy(dedo).addScaledVector(m.dir,3.2);
+   h.posRaio[0]=dedo.x;h.posRaio[1]=dedo.y;h.posRaio[2]=dedo.z;
+   h.posRaio[3]=fim.x;h.posRaio[4]=fim.y;h.posRaio[5]=fim.z;
+   h.raio.geometry.attributes.position.needsUpdate=true;
+   h.anel.visible=!!hit;
+   if(hit){h.anel.position.copy(hit.point);
+    camera.getWorldPosition(cam43);h.anel.lookAt(cam43);
+    const s=m.pincando?1.35:1+.15*Math.sin(t*6);
+    h.anel.scale.set(s,s,s);
+    h.anel.material.color.set(m.pincando?0xffe9a8:0x7affa8);}
+  }
+ });
+}
+// diagnostico na tela: o que o Quest entregou, em portugues
+const diagCv43=document.createElement("canvas");
+diagCv43.width=1024;diagCv43.height=380;
+const diagTex43=new THREE.CanvasTexture(diagCv43);
+diagTex43.colorSpace=THREE.SRGBColorSpace;
+const placaDiag43=new THREE.Mesh(new THREE.PlaneGeometry(.92,.34),
+ new THREE.MeshBasicMaterial({map:diagTex43,transparent:true,depthTest:false}));
+placaDiag43.position.set(0,-.52,-1.55);placaDiag43.renderOrder=97;
+placaDiag43.visible=false;camera.add(placaDiag43);
+let diagTexto43="";
+function atualizarDiag43(){
+ const agora=performance.now();
+ if(estado43.vista&&!estado43.diagAte)estado43.diagAte=agora+5000;
+ placaDiag43.visible=!!estado43.sessao&&agora-estado43.inicio<25000&&
+  (!estado43.vista||agora<estado43.diagAte);
+ if(!placaDiag43.visible)return;
+ let titulo,linha2,linha3,ok=false;
+ if(estado43.maos>0){
+  ok=true;titulo="✋ Mão funcionando ✓";
+  linha2=estado43.maos+" mão(s) · "+estado43.juntas+" articulações";
+  linha3="Pinça ou encoste o dedo pra tocar ✨";
+ }else if(estado43.liberada===false){
+  titulo="✋ Mão não liberada neste site";
+  linha2="O navegador não liberou hand-tracking aqui.";
+  linha3="Permita mãos pro site; controle funciona 🎮";
+ }else{
+  titulo="✋ Procurando suas mãos…";
+  linha2="Largue os controles e levante as mãos.";
+  linha3=estado43.controles+" controle(s) ligado(s) agora.";
+ }
+ const texto=titulo+"|"+linha2+"|"+linha3;
+ if(texto===diagTexto43)return;diagTexto43=texto;
+ const g=diagCv43.getContext("2d");g.clearRect(0,0,1024,380);
+ g.fillStyle="rgba(10,10,16,.90)";g.beginPath();
+ if(g.roundRect)g.roundRect(6,6,1012,368,36);else g.rect(6,6,1012,368);
+ g.fill();g.strokeStyle=ok?"rgba(122,255,168,.85)":"rgba(212,175,55,.85)";
+ g.lineWidth=4;g.stroke();g.textAlign="center";
+ g.fillStyle=ok?"#7affa8":"#f3d27a";
+ g.font="bold 56px system-ui,sans-serif";g.fillText(titulo,512,96);
+ g.fillStyle="#f0ead8";g.font="42px system-ui,sans-serif";
+ g.fillText(linha2,512,190);g.fillText(linha3,512,268);
+ g.fillStyle="rgba(255,255,255,.65)";g.font="34px system-ui,sans-serif";
+ g.fillText("Galeria Virtual MK · v43",512,338);
+ diagTex43.needsUpdate=true;
+ status(titulo+" — "+linha2);
+}
+function lerMao43(frame,fonte){
+ if(!fonte||!fonte.hand)return null;
+ const ref=renderer.xr.getReferenceSpace();if(!ref)return null;
+ rig.updateWorldMatrix(true,false);
+ const pos={};let n=0;
+ for(const nome of NOMES43){
+  let pose=null;
+  try{const joint=fonte.hand.get(nome);
+   if(joint)pose=frame.getJointPose?frame.getJointPose(joint,ref)
+                                   :frame.getPose(joint,ref);
+  }catch(e){}
+  if(pose&&pose.transform){
+   tmp43.set(pose.transform.position.x,pose.transform.position.y,
+             pose.transform.position.z);
+   pos[nome]=rig.localToWorld(tmp43.clone());n++;
+  }
+ }
+ if(!n)return null;
+ let dir=null;
+ try{const pose=frame.getPose(fonte.targetRaySpace,ref);
+  if(pose&&pose.transform){
+   const q=pose.transform.orientation;
+   dir=new THREE.Vector3(0,0,-1).applyQuaternion(
+    new THREE.Quaternion(q.x,q.y,q.z,q.w));
+   dir.applyQuaternion(rig.getWorldQuaternion(new THREE.Quaternion()));
+  }
+ }catch(e){}
+ if(!dir||dir.lengthSq()<.001){
+  if(pos["wrist"]&&pos["index-finger-metacarpal"])
+   dir=pos["index-finger-metacarpal"].clone().sub(pos["wrist"]);
+ }
+ if(!dir||dir.lengthSq()<.001)dir=new THREE.Vector3(0,0,-1);
+ dir.normalize();
+ const lado=fonte.handedness==="left"?"left":"right";
+ const anterior=maos43[lado];
+ const m={pos:pos,dir:dir,quando:performance.now(),juntas:n,
+  pincando:anterior?anterior.pincando:false,
+  ultimaPinca:anterior?anterior.ultimaPinca||0:0,
+  bloqueioAte:anterior?anterior.bloqueioAte||0:0};
+ maos43[lado]=m;
+ // pinca folgada: encostou os dedos (3 cm) toca; soltou (4,5 cm) libera
+ const dedo=pos["index-finger-tip"],polegar=pos["thumb-tip"];
+ if(dedo&&polegar){
+  const d=dedo.distanceTo(polegar),agora=Date.now();
+  if(!m.pincando&&d<.030&&agora>m.bloqueioAte){
+   m.pincando=true;pinca43(lado);
+  }else if(m.pincando&&d>.045){
+   m.pincando=false;m.bloqueioAte=agora+350;soltar43(lado);
+  }
+ }
+ return m;
+}
+function loop43(t,frame){
+ if(!estado43.sessao)return;
+ estado43.sessao.requestAnimationFrame(loop43);
+ try{
+  const fontes=Array.from(estado43.sessao.inputSources||[]);
+  const maos=fontes.filter(f=>f.hand);
+  estado43.fontes=fontes.length;estado43.maos=maos.length;
+  estado43.controles=fontes.length-maos.length;
+  estado43.juntas=0;
+  const vistos=new Set();
+  maos.forEach(f=>{
+   const m=lerMao43(frame,f);
+   if(m){vistos.add(f.handedness==="left"?"left":"right");
+    estado43.juntas=Math.max(estado43.juntas,m.juntas);
+    if(!estado43.vista){estado43.vista=true;
+     aviso("Mão reconhecida ✋ Pinça ou encoste o dedo pra tocar nas coisas.");}}
+  });
+  ["left","right"].forEach(lado=>{
+   if(!vistos.has(lado)&&maos43[lado]&&
+      performance.now()-maos43[lado].quando>600){
+    if(maos43[lado].pincando)soltar43(lado);
+    maos43[lado]=null;
+   }});
+  atualizarDiag43();
+ }catch(e){if(window.console)console.warn("[galeria] mao v43",e);}
+}
+renderer.xr.addEventListener("sessionstart",()=>{
+ estado43.sessao=renderer.xr.getSession();
+ estado43.inicio=performance.now();estado43.vista=false;
+ estado43.diagAte=0;diagTexto43="";
+ estado43.liberada=(window.__maoPedido35&&window.__maoPedido35.liberadas)
+  ?window.__maoPedido35.liberadas.indexOf("hand-tracking")>=0:null;
+ maos43.left=null;maos43.right=null;
+ if(estado43.sessao){
+  estado43.sessao.addEventListener("selectstart",ev=>{
+   if(ev.inputSource&&ev.inputSource.hand){
+    if(ev.frame)lerMao43(ev.frame,ev.inputSource);
+    pinca43(ev.inputSource.handedness==="left"?"left":"right");
+   }});
+  estado43.sessao.addEventListener("selectend",ev=>{
+   if(ev.inputSource&&ev.inputSource.hand){
+    const lado=ev.inputSource.handedness==="left"?"left":"right";
+    const m=maos43[lado];
+    if(m){m.pincando=false;m.bloqueioAte=Date.now()+450;}
+    soltar43(lado);
+   }});
+  estado43.sessao.requestAnimationFrame(loop43);
+ }
+});
+renderer.xr.addEventListener("sessionend",()=>{
+ estado43.sessao=null;placaDiag43.visible=false;
+ maos43.left=null;maos43.right=null;
+});
+
+// holograma/diagnostico da v35: some (quem desenha agora e a v43, maior)
+const gruposMao35=[];
+seguro(()=>{
+ scene.children.forEach(o=>{
+  if(o.isGroup&&o.children.some(c=>c.renderOrder===89))
+   gruposMao35.push(o);
+ });
+},"acha holograma v35");
+
+// ---------- loop v43 ----------
+const atualizarAntes43=window.__atualizarV5;
+window.__atualizarV5=(t,dt)=>{
+ if(atualizarAntes43)seguro(()=>atualizarAntes43(t,dt),"atualizar v42");
+ try{
+  if((quadrosLuz43++%30)===0)domarLuz43(); // luz nova nao estoura
+  if(window.__pedestal24&&window.__pedestal24.scale.y!==.86)
+   window.__pedestal24.scale.y=.86;
+  if(livro.position.y<1.36)livro.position.y=1.36;
+  gruposMao35.forEach(g=>{g.visible=false;});
+  camera.children.forEach(c=>{
+   if(c!==placaDiag43&&c.isMesh&&c.geometry&&
+      c.geometry.type==="PlaneGeometry"&&
+      Math.abs(c.geometry.parameters.width-.92)<.01&&
+      Math.abs(c.geometry.parameters.height-.34)<.01)
+    c.visible=false; // diagnostico antigo da v35, no mesmo lugar
+  });
+  atualizarFada43(t,dt);
+  atualizarHolo43(t);
+ }catch(e){if(window.console)console.warn("[galeria] v43",e);}
+};
 })();
 
 window.__galeriaCompleto=true;
