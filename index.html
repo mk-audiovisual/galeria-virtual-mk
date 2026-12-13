@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v39</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v40</div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -227,7 +227,7 @@ async function pedirSessaoXR(modo){
  window.__xrInfo={tipo:tipo,largura:larg,profundidade:prof,roomScale:tipo!=="local",bounds:bounds};
  calibrarXR=true;quadrosXR=0; // ancora a sala no primeiro quadro (cabeca no ponto de entrada, de frente pro album)
  if(tipo==="bounded-floor")
-  status("Andar de verdade liberado 🚶 Seu espaço mapeado tem "+larg.toFixed(1)+" × "+prof.toFixed(1)+" m. A sala vai se encaixar dentro dele: ande normal, como num quarto.");
+  status("Andar de verdade liberado 🚶 Seu espaço mapeado tem "+larg.toFixed(1)+" × "+prof.toFixed(1)+" m. Você já nasce dentro da casa, em tamanho real: ande normal, como num quarto.");
  else if(tipo==="local-floor")
   status("Andar de verdade liberado 🚶 (sem o limite do guardião neste navegador). Ande com cuidado; toque no chão pra ir mais longe.");
  else
@@ -8093,93 +8093,28 @@ function cantosDentro33(cx,cz,yaw,escala,pts){
   return dentroPoligono33(x,z,pts);});
 }
 function encaixarSala33(){
- const info=window.__xrInfo||{};
- let pts=null,ret=null,comGuardian=false;
- if(info.bounds&&info.bounds.length>=3){
-  comGuardian=true;
-  pts=info.bounds.map(p=>{
-   tmpA33.set(p.x,0,p.z).applyAxisAngle(new THREE.Vector3(0,1,0),rig.rotation.y);
-   return{x:tmpA33.x+rig.position.x,z:tmpA33.z+rig.position.z};});
-  ret=retanguloMin33(pts);
- }
- camera.getWorldPosition(tmpA33);camera.getWorldDirection(tmpB33);tmpB33.y=0;
- if(tmpB33.lengthSq()<.001)tmpB33.set(0,0,-1);tmpB33.normalize();
- if(!ret){ // sem limite do guardiao: quadrado conservador ao redor da pessoa
-  const ang=Math.atan2(tmpB33.z,tmpB33.x);
-  ret={larg:3.4,prof:3.4,ang:ang,cx:tmpA33.x,cz:tmpA33.z,
-   ux:Math.cos(ang),uz:Math.sin(ang),vx:-Math.sin(ang),vz:Math.cos(ang)};
-  pts=[[-1.7,-1.7],[1.7,-1.7],[1.7,1.7],[-1.7,1.7]].map(l=>({
-   x:ret.cx+l[0]*ret.ux+l[1]*ret.vx,z:ret.cz+l[0]*ret.uz+l[1]*ret.vz}));
- }
- const margem=.24; // respiro total nas bordas do mapeado
- const candidatos=[];
- [false,true].forEach(trocado=>{
-  const largUtil=(trocado?ret.prof:ret.larg)-margem;
-  const profUtil=(trocado?ret.larg:ret.prof)-margem;
-  if(largUtil<.5||profUtil<.5)return;
-  let escala=Math.min(largUtil/NAT33.larg,profUtil/NAT33.prof,1);
-  // eixo X local da sala alinhado ao eixo escolhido do retangulo mapeado
-  const eixo=trocado?{x:ret.vx,z:ret.vz}:{x:ret.ux,z:ret.uz};
-  let yawBase=Math.atan2(-eixo.z,eixo.x); // local +X -> eixo (rotacao Y)
-  [0,Math.PI].forEach(giro=>{
-   const yaw=yawBase+giro;
-   // direcao do album (local -Z) no mundo
-   const dirAlbum={x:-Math.sin(yaw),z:-Math.cos(yaw)};
-   const frente=dirAlbum.x*tmpB33.x+dirAlbum.z*tmpB33.z;
-   candidatos.push({yaw:yaw,escala:escala,frente:frente,trocado:trocado});
-  });
- });
- if(!candidatos.length)return false;
- candidatos.sort((a,b)=>(b.frente-a.frente)||(b.escala-a.escala));
- // centro: retangulo, centroide do mapeado ou onde a pessoa esta;
- // encolhe de leve ate os cantos caberem no poligono real (forma em L etc.)
- const centroide=pts.reduce((a,p)=>({x:a.x+p.x/pts.length,z:a.z+p.z/pts.length}),{x:0,z:0});
- const centros=[{x:ret.cx,z:ret.cz},centroide,{x:tmpA33.x,z:tmpA33.z}];
- pts.forEach((p,i)=>{
-  const q=pts[(i+1)%pts.length];
-  centros.push({x:p.x+(centroide.x-p.x)*.38,z:p.z+(centroide.z-p.z)*.38});
-  centros.push({x:(p.x+q.x)/2+(centroide.x-(p.x+q.x)/2)*.28,
-                z:(p.z+q.z)/2+(centroide.z-(p.z+q.z)/2)*.28});
- });
- let escolhido=null;
- for(const cand of candidatos){
-  for(const centro of centros){
-   let escala=cand.escala;
-   for(let k=0;k<24&&escala>.03;k++){
-    if(cantosDentro33(centro.x,centro.z,cand.yaw,escala,pts)){
-     const pontos=escala+cand.frente*.015; // tamanho manda, frente desempata
-     if(!escolhido||pontos>escolhido.pontos)
-      escolhido={yaw:cand.yaw,escala:escala,cx:centro.x,cz:centro.z,pontos:pontos};
-     break;}
-    escala*=.94;
-   }
-  }
- }
- if(!escolhido)return false;
- escala33=escolhido.escala;
- const cos=Math.cos(escolhido.yaw),sen=Math.sin(escolhido.yaw);
- const ncx=NAT33.cx*escala33,ncz=NAT33.cz*escala33;
- const posX=escolhido.cx-(ncx*cos+ncz*sen);
- const posZ=escolhido.cz-(-ncx*sen+ncz*cos);
+ // v40: NUNCA encolher a casa pra caber no mapeado (v33-v39 virava
+ // maquete/miniatura no chao e a pessoa nascia fora, olhando de cima).
+ // Sala sempre em tamanho real de pessoa (escala 1), na posicao nativa:
+ // a calibracao ja coloca a cabeca dentro dela (x=0, z=3,6, de frente pro
+ // album, olho na altura real, chao da casa no chao real). Mapeado
+ // pequeno nao muda o tamanho da casa: a pessoa anda no espaco real dela
+ // e aponta/analogico pra alcancar o resto da sala.
+ escala33=1;
  [sala,praia].forEach(grp=>{
-  grp.scale.set(escala33,escala33,escala33);
-  grp.rotation.y=escolhido.yaw;
-  grp.position.set(posX,0,posZ);
-  grp.updateMatrixWorld(true);
- });
+  grp.scale.set(1,1,1);grp.rotation.y=0;grp.position.set(0,0,0);
+  grp.updateMatrixWorld(true);});
  encaixada33=true;fitFeito33=true;
- window.__salaEncaixada33=true;window.__escalaSala33=escala33;
- window.__encaixe33={largura:ret.larg,profundidade:ret.prof,escala:escala33,
-  yaw:escolhido.yaw,centro:{x:escolhido.cx,z:escolhido.cz},guardian:comGuardian};
+ window.__salaEncaixada33=true;window.__escalaSala33=1;
+ const info=window.__xrInfo||{};
+ window.__encaixe33={largura:info.largura||0,profundidade:info.profundidade||0,
+  escala:1,yaw:0,centro:{x:0,z:.25},
+  guardian:!!(info.bounds&&info.bounds.length>=3)};
  rigBase33={x:rig.position.x,y:rig.position.y,z:rig.position.z,yaw:rig.rotation.y};
- if(scene.fog){scene.fog.near=2+7*escala33;scene.fog.far=6+20*escala33;}
+ if(scene.fog){scene.fog.near=11;scene.fog.far=26;}
  if(!avisouEncaixe33){avisouEncaixe33=true;
-  aviso("🚶 Sala encaixada no seu espaço mapeado ("+ret.larg.toFixed(1)+" × "+
-   ret.prof.toFixed(1)+" m). Ande normal, como num quarto ✨");
-  status(comGuardian
-   ?"🚶 Sala encaixada dentro do espaço mapeado ("+ret.larg.toFixed(1)+" × "+
-    ret.prof.toFixed(1)+" m), sem sair dele. Ande de verdade, clique com a mão (pinça) e mexa no livro."
-   :"🚶 Sem o limite do guardião neste navegador: sala encaixada em 3,4 × 3,4 m ao redor de você. Ande com cuidado e clique com a mão (pinça).");}
+  aviso("🏠 Você já está dentro da casa, em tamanho real. Ande normal e aponte pro chão pra ir mais longe ✨");
+  status("🏠 Dentro da casa em tamanho real (nada de miniatura). Ande de verdade no seu espaço, aponte pro chão ou use o analógico pra alcançar o resto da sala, clique com a mão (pinça) e mexa no livro.");}
  return true;
 }
 function desfazerEncaixe33(){
@@ -8521,14 +8456,19 @@ window.__andarPara=(ponto)=>{
   marcador34.position.set(alvoCel34.x,.04,alvoCel34.z);
   marcador34.material.opacity=.95;return;}
  if(!poli34)capturarMapeado34();
- let alvo=prender34(ponto.x,ponto.z,.32);
+ // v40: sala em tamanho real — apontar alcanca a sala inteira, mesmo com
+ // mapeado pequeno (antes prendia no mapeado e nao saia do lugar)
+ const limX40=naPraia?11:5.9,limZmin40=naPraia?-11:-4.5,limZmax40=naPraia?11:5.0;
+ let alvo={x:Math.max(-limX40,Math.min(limX40,ponto.x)),
+           z:Math.max(limZmin40,Math.min(limZmax40,ponto.z))};
  if(sala.visible&&!naPraia){ // desvio do album no mundo real (sala encaixada)
   albumGrp.getWorldPosition(tmp34);
   const raio=Math.max(.42,1.05*(window.__escalaSala33||1));
   const d=Math.hypot(alvo.x-tmp34.x,alvo.z-tmp34.z);
   if(d<raio){
    const a=Math.atan2(alvo.z-tmp34.z,alvo.x-tmp34.x||.01);
-   alvo=prender34(tmp34.x+Math.cos(a)*raio,tmp34.z+Math.sin(a)*raio,.32);}}
+   alvo={x:Math.max(-limX40,Math.min(limX40,tmp34.x+Math.cos(a)*raio)),
+         z:Math.max(limZmin40,Math.min(limZmax40,tmp34.z+Math.sin(a)*raio))};}}
  camera.getWorldPosition(cam34);
  alvoOffset34={x:offset34.x+(alvo.x-cam34.x),z:offset34.z+(alvo.z-cam34.z)};
  marcador34.position.set(alvo.x,.04,alvo.z);marcador34.material.opacity=.95;
@@ -8620,7 +8560,8 @@ window.__atualizarV5=(t,dt)=>{
      camera.getWorldPosition(cam34);
      const nx=cam34.x+(dir34.x*-ay+ladoX*ax)*dt*1.6;
      const nz=cam34.z+(dir34.z*-ay+ladoZ*ax)*dt*1.6;
-     const preso=prender34(nx,nz,.30);
+     const preso={x:Math.max(naPraia?-11:-5.9,Math.min(naPraia?11:5.9,nx)),
+                  z:Math.max(naPraia?-11:-4.5,Math.min(naPraia?11:5.0,nz))}; // v40: sala real
      offset34.x+=preso.x-cam34.x;offset34.z+=preso.z-cam34.z;
      alvoOffset34=null;marcador34.material.opacity=0;
     }}}
