@@ -106,7 +106,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v63</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v64</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -16287,6 +16287,162 @@ window.__galeriaCompleto=true;
 function mostra(){if(document.getElementById("travaCentral"))return;var d=document.createElement("div");d.id="travaCentral";d.style.cssText="position:fixed;inset:0;background:#111;color:#fff;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-family:sans-serif";d.innerHTML="<div style='font-size:54px'>⛔</div><b style='font-size:22px'>Sistema travado</b><span>O administrador travou a Galeria Virtual na Central.<br>Ninguém consegue abrir até ele destravar.</span>";document.body.appendChild(d);}
 try{if(localStorage.getItem("galeria-virtual-travado")==="1")mostra();}catch(e){}
 fetch(SB_URL+"/rest/v1/sistemas?codigo=eq.galeria-virtual&select=travado",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}}).then(function(r){return r.json();}).then(function(a){var t=!!(a&&a[0]&&a[0].travado);try{localStorage.setItem("galeria-virtual-travado",t?"1":"0");}catch(e){}if(t)mostra();else{var d=document.getElementById("travaCentral");if(d)d.remove();}}).catch(function(){});})();</script>
+<script>
+/* ============ v64: tempo real no painel/controle (celular) ============
+   Causa: o Quest ja relia a nuvem a cada 3s (v46), mas o painel do
+   celular (modo controle/normal) NUNCA puxava mudanca de outro
+   aparelho: sincronizar46 so roda em modo=quest ou apresentando.
+   Agora o painel confere atualizado_em a cada 4s com a tela visivel
+   (e ao focar/voltar/online) e aplica sozinho, sem recarregar.
+   Protecao: com alteracao local pendente (digitou/mexeu, arquivo
+   esperando subir ou salvando) NAO aplica por cima — espera salvar
+   (autosave/fila existentes) e so entao puxa. Offline: a alteracao
+   fica pendente e o salvamento e tentado de novo quando a internet
+   volta (online + conferencia periodica). Quest/apresentando: quem
+   manda continua a v46 (3s), aqui so o indicador nao aparece. */
+(function(){
+try{
+ var modo64=new URLSearchParams(location.search).get("modo");
+ var codBase64="",carimbo64=null,conferindo64=false,pendente64=false,precisaSalvar64=false,pendenteDesde64=0;
+ var ultimoSalvar64=0,ultimoOk64=0;
+ function hora64(){var h=new Date();return ("0"+h.getHours()).slice(-2)+":"+
+  ("0"+h.getMinutes()).slice(-2)+":"+("0"+h.getSeconds()).slice(-2);}
+ function indicador64(){
+  var el=document.getElementById("sync64Status");
+  if(!el){
+   var painel=document.getElementById("painel");if(!painel)return null;
+   el=document.createElement("div");el.id="sync64Status";
+   el.style.cssText="border:1px solid rgba(212,175,55,.45);border-radius:10px;"+
+    "padding:8px 10px;margin:8px 0;font-size:13.5px;color:#ffe9a8;"+
+    "background:rgba(0,0,0,.30);line-height:1.45";
+   painel.insertBefore(el,painel.children[1]||null);
+  }
+  return el;
+ }
+ function mostrar64(txt){var el=indicador64();
+  if(el&&el.textContent!==txt)el.textContent=txt;}
+ function temPendente64(){
+  return pendente64||salvando||pendFotos.length||pendVideos.length||
+   !!pendFotoCasal||!!pendMusica||!!window.__pendAvatar||!!window.__pendVideoImersivo;
+ }
+ // mexida no painel = alteracao local pendente ate salvar com sucesso
+ seguro(function(){
+  var painel=document.getElementById("painel");if(!painel)return;
+  ["input","change","click"].forEach(function(tipo){
+   painel.addEventListener(tipo,function(e){
+    var t=e.target;
+    if(t&&t.closest&&t.closest("#projetos58,#sync64Status"))return;
+    if(t&&t.id==="inCodigo")return;
+    pendente64=true;pendenteDesde64=Date.now();
+    if(tipo!=="click")precisaSalvar64=true; /* clique sozinho nao forca salvar por cima de outro aparelho */
+   },true);
+  });
+ },"pendente local v64");
+ // salvar com sucesso limpa o pendente e fixa o carimbo (o que subiu e nosso)
+ var salvarAntes64=salvarNuvem;
+ salvarNuvem=async function(){
+  ultimoSalvar64=Date.now();
+  var ok=false;
+  try{ok=await salvarAntes64();}catch(e){ok=false;}
+  if(ok){
+   pendente64=false;precisaSalvar64=false;ultimoOk64=Date.now();
+   mostrar64("✅ Sincronizado às "+hora64()+" — mudança de outro aparelho aparece sozinha aqui.");
+   try{
+    var cod=codigoAtual();
+    if(cod){
+     var r=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+      encodeURIComponent(cod)+"&select=atualizado_em",{headers:SB_H});
+     if(r.ok){var rows=await r.json();
+      if(rows.length){codBase64=cod;carimbo64=String(rows[0].atualizado_em||"");}}
+    }
+   }catch(e){}
+  }else if(pendente64){
+   mostrar64(navigator.onLine===false
+    ?"📶 Sem internet — alteração guardada neste aparelho, sobe sozinha quando a internet voltar."
+    :"⏳ Alteração ainda não subiu — tentando de novo sozinho, nada se perde.");
+  }
+  return ok;
+ };
+ // abrir projeto: tela nova vira a base (sem reaplicar por cima)
+ var abrirAntes64=abrirCodigo;
+ abrirCodigo=async function(silencioso){
+  var r=await abrirAntes64(silencioso);
+  pendente64=false;precisaSalvar64=false;codBase64="";carimbo64=null;
+  setTimeout(function(){conferir64();},300);
+  return r;
+ };
+ async function conferir64(){
+  if(conferindo64||document.hidden)return;
+  if(modo64==="quest"||(typeof renderer!=="undefined"&&renderer.xr&&renderer.xr.isPresenting))return;
+  var cod=codigoAtual();
+  if(!cod||cod!==codigoAbertoNestaSessao)return; /* so o projeto aberto */
+  if(navigator.onLine===false){
+   mostrar64(temPendente64()
+    ?"📶 Sem internet — alteração guardada neste aparelho, sobe sozinha quando a internet voltar."
+    :"📶 Sem internet — mostrando o que esta neste aparelho.");
+   return;
+  }
+  if(temPendente64()){
+   /* clique sem mexida de verdade expira: nao trava o pull pra sempre */
+   if(pendente64&&!precisaSalvar64&&!pendFotos.length&&!pendVideos.length&&
+      !pendFotoCasal&&!pendMusica&&!salvando&&Date.now()-pendenteDesde64>20000)
+    pendente64=false;
+   else{
+    /* nao sobrescreve o local: se o autosave nao pegou (ex.: voltou a
+       internet), tenta salvar de novo, no maximo a cada 12s */
+    mostrar64("⏳ Alteração neste aparelho aguardando subir — depois eu puxo as novidades, sem apagar nada seu.");
+    if(precisaSalvar64&&!salvando&&Date.now()-ultimoSalvar64>12000){ultimoSalvar64=Date.now();salvarNuvem();}
+    return;
+   }
+  }
+  conferindo64=true;
+  try{
+   var r=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+    encodeURIComponent(cod)+"&select=atualizado_em",{headers:SB_H});
+   if(!r.ok)return;
+   var rows=await r.json();if(!rows.length)return;
+   var carimbo=String(rows[0].atualizado_em||"");
+   if(codBase64!==cod||carimbo64===null){codBase64=cod;carimbo64=carimbo;
+    ultimoOk64=Date.now();
+    mostrar64("✅ Sincronizado às "+hora64()+" — mudança de outro aparelho aparece sozinha aqui.");
+    return;}
+   if(carimbo===carimbo64){
+    mostrar64("✅ Sincronizado às "+hora64()+" — mudança de outro aparelho aparece sozinha aqui.");
+    return;}
+   /* mudou em outro aparelho: busca inteiro e aplica (sem pendente local) */
+   var r2=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+    encodeURIComponent(cod)+"&select=*",{headers:SB_H});
+   if(!r2.ok)return;
+   var rows2=await r2.json();if(!rows2.length)return;
+   if(temPendente64()||codigoAtual()!==cod)return; /* mexeu no meio: nao atropela */
+   var ev=rows2[0];
+   carimbo64=String(ev.atualizado_em||carimbo);codBase64=cod;
+   fotosUrls=Array.isArray(ev.fotos)?ev.fotos.slice():[];
+   videosUrls=Array.isArray(ev.videos)?ev.videos.slice():[];
+   mudarTitulo(ev.titulo||"Galeria do Evento");
+   aplicarFotos(fotosUrls);aplicarVideos(videosUrls);
+   aplicarFotoCasal(ev.foto_casal||"");
+   aplicarMusica(ev.musica||"",false);
+   if(window.__aplicarExtras)seguro(function(){window.__aplicarExtras(ev);},"sync painel v64");
+   ultimoOk64=Date.now();
+   mostrar64("✅ Atualizado de outro aparelho às "+hora64()+" — "+fotosUrls.length+" foto(s), "+videosUrls.length+" vídeo(s).");
+   status("Atualizado de outro aparelho 📱✨ "+fotosUrls.length+" foto(s) e "+videosUrls.length+" vídeo(s).");
+  }catch(e){}finally{conferindo64=false;}
+ }
+ setInterval(conferir64,4000);
+ setTimeout(conferir64,800);
+ document.addEventListener("visibilitychange",function(){
+  if(!document.hidden)conferir64();});
+ window.addEventListener("focus",conferir64);
+ window.addEventListener("pageshow",conferir64);
+ window.addEventListener("online",function(){
+  if(temPendente64()&&!salvando){ultimoSalvar64=Date.now();salvarNuvem();}
+  else conferir64();
+ });
+ window.addEventListener("offline",function(){conferir64();});
+}catch(e){if(window.console)console.warn("[galeria] v64 tempo real",e);}
+})();
+</script>
 </body>
 </html>
 
