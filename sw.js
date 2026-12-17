@@ -1,11 +1,11 @@
-/* Galeria Virtual MK — Service Worker v59 (rede-primeiro, cache só como reserva)
+/* Galeria Virtual MK — Service Worker v60 (rede-primeiro, cache só como reserva)
    v13: cacheia só a própria página e a biblioteca 3D. NUNCA cacheia Supabase
    (dado do evento tem que vir fresco) nem vídeo/áudio (pesado e com range). */
-var CACHE = "galeria-virtual-v59";
+var CACHE = "galeria-virtual-v60";
 self.addEventListener("install", function(e){
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function(c){
-    return c.addAll(["./","index.html"]).catch(function(){});
+    return c.addAll(["./","index.html","tutorial-galeria.mp4"]).catch(function(){});
   }).catch(function(){}));
 });
 self.addEventListener("activate", function(e){
@@ -19,7 +19,7 @@ function podeCachear(req, resp){
     if(req.headers && req.headers.get("range")) return false;
     var u = new URL(req.url);
     if(u.hostname.indexOf("supabase.co") >= 0) return false;
-    if(/\.(mp4|webm|mov|mp3|wav|ogg|m4a)$/i.test(u.pathname)) return false;
+    if(/\.(mp4|webm|mov|mp3|wav|ogg|m4a)$/i.test(u.pathname) && !/tutorial-galeria\.mp4$/i.test(u.pathname)) return false;
     return u.origin === self.location.origin || u.hostname === "unpkg.com";
   }catch(e){ return false; }
 }

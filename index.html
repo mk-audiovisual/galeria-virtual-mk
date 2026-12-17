@@ -39,7 +39,7 @@ button:active{transform:scale(.97)}button.destaque{background:linear-gradient(18
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div id="versao">v59</div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v60</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -16212,6 +16212,14 @@ seguro(()=>{
 
 window.__galeriaCompleto=true;
 </script>
+<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
+<script>/* Tutorial Galeria v60: somente painel/celular; nao aparece no Quest */
+(function(){var q=new URLSearchParams(location.search).get("modo")==="quest";var b=document.getElementById("btnTutorialGaleria"),m=document.getElementById("tutorialGaleria"),v=document.getElementById("videoTutorialGaleria"),f=document.getElementById("fecharTutorialGaleria");if(!b||!m||!v||!f)return;if(q){b.style.display="none";return;}function abrir(){m.style.display="flex";v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}function fechar(){v.pause();m.style.display="none";}b.addEventListener("click",abrir);f.addEventListener("click",fechar);m.addEventListener("click",function(e){if(e.target===m)fechar();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&m.style.display!=="none")fechar();});})();</script>
+<script>/* Trava da Central (v60): lê sistemas.travado codigo galeria-virtual */
+(function(){var SB_URL="https://pxgseazqbdsiqinrosio.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+function mostra(){if(document.getElementById("travaCentral"))return;var d=document.createElement("div");d.id="travaCentral";d.style.cssText="position:fixed;inset:0;background:#111;color:#fff;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-family:sans-serif";d.innerHTML="<div style='font-size:54px'>⛔</div><b style='font-size:22px'>Sistema travado</b><span>O administrador travou a Galeria Virtual na Central.<br>Ninguém consegue abrir até ele destravar.</span>";document.body.appendChild(d);}
+try{if(localStorage.getItem("galeria-virtual-travado")==="1")mostra();}catch(e){}
+fetch(SB_URL+"/rest/v1/sistemas?codigo=eq.galeria-virtual&select=travado",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}}).then(function(r){return r.json();}).then(function(a){var t=!!(a&&a[0]&&a[0].travado);try{localStorage.setItem("galeria-virtual-travado",t?"1":"0");}catch(e){}if(t)mostra();else{var d=document.getElementById("travaCentral");if(d)d.remove();}}).catch(function(){});})();</script>
 </body>
 </html>
 
