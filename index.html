@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK</title>
+<title>Galeria Virtual MK v66</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0b0b10">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23000'/%3E%3Ctext x='96' y='122' font-family='Georgia' font-size='74' font-weight='bold' fill='%23d4af37' text-anchor='middle'%3EMK%3C/text%3E%3C/svg%3E">
 <style>
@@ -106,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v65</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v66</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -1540,7 +1543,7 @@ videoImEl.onerror=()=>{avisoVideo.visible=true;
 window.__tocarVideoImersivo=()=>{if(cenarioAtual==="video"&&videoImEl.src&&videoImEl.paused)videoImEl.play().catch(()=>{});};
 window.__pararVideoImersivo21=()=>{try{videoImEl.pause();}catch(e){}}; // v21: sair do cenario para o som
 function aplicarVideoImersivo(url){
- if(!url)return;window.__videoImersivoUrl=url;
+ if(!url){window.__videoImersivoUrl="";try{videoImEl.pause();videoImEl.removeAttribute("src");videoImEl.load();}catch(e){}esferaVideo.visible=false;telaCurva.visible=false;return;}window.__videoImersivoUrl=url;
  videoImEl.src=url;
  videoImEl.onloadedmetadata=()=>{
   const prop=videoImEl.videoWidth/Math.max(1,videoImEl.videoHeight);
@@ -1728,7 +1731,7 @@ avatarEspelho.position.set(.55,0,-.75);avatarEspelho.rotation.y=Math.PI;espelhoG
 // v13: v8/v9 rodam em outro escopo — expoe avatar/fabrica pra nao dar ReferenceError
 window.__avatar=avatar;window.__avatarEspelho=avatarEspelho;window.__fazerAvatar=fazerAvatar;
 function aplicarRosto(url){
- if(!url)return;window.__avatarUrl=url;
+ if(!url){window.__avatarUrl="";window.__rostoTex=null;[avatar,avatarEspelho].forEach(a=>{if(a.userData.rosto.material.map)a.userData.rosto.material.map.dispose();a.userData.rosto.material.map=null;a.userData.rosto.material.needsUpdate=true;});return;}window.__avatarUrl=url;
  const img=new Image();img.crossOrigin="anonymous";
  img.onload=()=>{const cv=document.createElement("canvas");cv.width=cv.height=512;
   const g=cv.getContext("2d");const lado=Math.min(img.width,img.height);
@@ -1798,17 +1801,20 @@ window.__atualizarV5=(t,dt)=>{
   soltarFogos.pts.material.opacity=Math.max(0,1-fogosT/1.6);
   if(fogosT>=1.6)soltarFogos.pts.visible=false;}
  // andar suave ate o alvo do teleporte
- if(alvoAndar&&!renderer.xr.isPresenting){ // v56: no Quest nada desliza sozinhoconst d=new THREE.Vector3().subVectors(alvoAndar,rig.position);d.y=0;
+ if(alvoAndar&&!renderer.xr.isPresenting){ // v66: no Quest nada desliza sozinho
+  const d=new THREE.Vector3().subVectors(alvoAndar,rig.position);d.y=0;
   if(d.length()<.06){alvoAndar=null;marcador.material.opacity=0;}
   else rig.position.addScaledVector(d.normalize(),Math.min(d.length(),dt*.55));}
  // analogico do controle (Quest)
  const ses=renderer.xr.getSession();
  if(ses&&!(window.__salaEncaixada33&&renderer.xr.isPresenting)){for(const fonte of ses.inputSources){
    if(fonte.hand)continue; // mao/olhar nunca andam sozinhos
-   const gp=fonte.gamepad;if(!gp||gp.axes.length<4)continue;
-   let ax=gp.axes[2],ay=gp.axes[3];const mag=Math.hypot(ax,ay);
-   if(mag>.58){ // v56: zona morta grande, deriva nao anda
-    const forca=Math.min(1,(mag-.58)/.42);const curva=forca*forca*.38;
+   const gp=fonte.gamepad;if(!gp||gp.axes.length<2)continue;
+   let ax=gp.axes[2],ay=gp.axes[3];
+   if(Math.hypot(gp.axes[0]||0,gp.axes[1]||0)>Math.hypot(ax,ay)){ax=gp.axes[0];ay=gp.axes[1];}
+   const mag=Math.hypot(ax,ay);
+   if(mag>.45){ // v66: zona morta anti-deriva, sem exigir empurrar ate o fim
+    const forca=Math.min(1,(mag-.45)/.55);const curva=forca*forca*.38;
     ax=ax/mag*curva;ay=ay/mag*curva;
     const dir=new THREE.Vector3();camera.getWorldDirection(dir);dir.y=0;dir.normalize();
     const lado=new THREE.Vector3(-dir.z,0,dir.x);
@@ -2279,7 +2285,7 @@ function falarGuia(txt){
  if(!jaTocou||!("speechSynthesis" in window))return;
  try{
   if(speechSynthesis.paused)speechSynthesis.resume();
-  if(speechSynthesis.speaking)return;
+  if(speechSynthesis.speaking)speechSynthesis.cancel(); // v66: fala do estado atual, nao a atrasada
   const u=new SpeechSynthesisUtterance(txt.replace(/[✨📖🚪💛]/g,""));
   u.lang="pt-BR";u.rate=1.04;u.pitch=1.35;u.volume=.9;
   const voz=speechSynthesis.getVoices().find(v=>/pt[-_]BR/i.test(v.lang))||
@@ -2328,8 +2334,8 @@ window.__atualizarV5=(t,dt)=>{
  if(personagemAtual==="nenhum")return;
  guiaT+=dt;
  const noMR=!!window.__modoMR, noVR=renderer.xr.isPresenting;
- if(noMR&&!estavaMR)jaTocou=true;
- if(noVR&&!estavaVR)jaTocou=true;
+ if(noMR&&!estavaMR){jaTocou=true;estadoGuia="";guiaT=0;}
+ if(noVR&&!estavaVR){jaTocou=true;estadoGuia="";guiaT=0;} // v66: guia comeca do album ao entrar, nao em patrulha
  if(naPraia!==estavaPraia)estadoGuia="";
  estavaMR=noMR;estavaVR=noVR;estavaPraia=naPraia;
  if(noMR){
@@ -2502,7 +2508,7 @@ const holoAmostraCtx=holoAmostra.getContext("2d",{willReadFrequently:true});
 let holoRecortado=false,holoCorFundo=null,holoUltimoQuadro=0,holoUltimaAnalise=0,holoAvisouRecorte=false;
 function analisarFundoHolograma(){
  try{
-  holoAmostraCtx.drawImage(holoEl,0,0,72,106);
+  {const _p=Math.max(72/holoEl.videoWidth,106/holoEl.videoHeight),_w=72/_p,_h=106/_p;holoAmostraCtx.drawImage(holoEl,(holoEl.videoWidth-_w)/2,(holoEl.videoHeight-_h)/2,_w,_h,0,0,72,106);}
   const d=holoAmostraCtx.getImageData(0,0,72,106).data;
   let r=0,g=0,b=0,n=0;const bordas=[];
   for(let x=0;x<72;x+=3){bordas.push(x);bordas.push(105*72+x);}
@@ -2518,6 +2524,7 @@ function analisarFundoHolograma(){
  }catch(e){holoCorFundo=null;return false;}
 }
 function processarHolograma(t){
+ if(typeof holoGrp!=="undefined"&&!holoGrp.visible)return; // v66: nao gastar CPU do Quest com holograma escondido
  const querRecortar=!$("inHoloRecortar")||$("inHoloRecortar").checked;
  if(!querRecortar||holoEl.readyState<2||!holoEl.videoWidth){
   if(holoRecortado){holoRecortado=false;holoTela.material.map=holoTex;holoTela.material.needsUpdate=true;}
@@ -2528,10 +2535,10 @@ function processarHolograma(t){
   if(holoRecortado){holoRecortado=false;holoTela.material.map=holoTex;holoTela.material.needsUpdate=true;}
   return;
  }
- if(t-holoUltimoQuadro<1/14)return;
+ if(t-holoUltimoQuadro<1/10)return;
  holoUltimoQuadro=t;
  try{
-  holoCtx.drawImage(holoEl,0,0,288,426);
+  {const _p=Math.max(288/holoEl.videoWidth,426/holoEl.videoHeight),_w=288/_p,_h=426/_p;holoCtx.drawImage(holoEl,(holoEl.videoWidth-_w)/2,(holoEl.videoHeight-_h)/2,_w,_h,0,0,288,426);} // v66: cover, pessoa nao estica
   const img=holoCtx.getImageData(0,0,288,426),d=img.data;
   const tol=Number(($("inHoloTol")||{}).value||45);
   const dentro=tol*.55,fora=tol*1.45,kr=holoCorFundo[0],kg=holoCorFundo[1],kb=holoCorFundo[2];
@@ -16279,9 +16286,9 @@ seguro(()=>{
 
 window.__galeriaCompleto=true;
 </script>
-<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
+<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=66" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
 <script>/* Tutorial Galeria v60: somente painel/celular; nao aparece no Quest */
-(function(){var q=new URLSearchParams(location.search).get("modo")==="quest";var b=document.getElementById("btnTutorialGaleria"),m=document.getElementById("tutorialGaleria"),v=document.getElementById("videoTutorialGaleria"),f=document.getElementById("fecharTutorialGaleria");if(!b||!m||!v||!f)return;if(q){b.style.display="none";return;}function abrir(){m.style.display="flex";v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}function fechar(){v.pause();m.style.display="none";}b.addEventListener("click",abrir);f.addEventListener("click",fechar);m.addEventListener("click",function(e){if(e.target===m)fechar();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&m.style.display!=="none")fechar();});})();</script>
+(function(){var q=new URLSearchParams(location.search).get("modo")==="quest"||/Quest|Oculus/i.test(navigator.userAgent);var b=document.getElementById("btnTutorialGaleria"),m=document.getElementById("tutorialGaleria"),v=document.getElementById("videoTutorialGaleria"),f=document.getElementById("fecharTutorialGaleria");if(!b||!m||!v||!f)return;if(q){b.style.display="none";return;}function abrir(){m.style.display="flex";v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}function fechar(){v.pause();m.style.display="none";}b.addEventListener("click",abrir);f.addEventListener("click",fechar);m.addEventListener("click",function(e){if(e.target===m)fechar();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&m.style.display!=="none")fechar();});})();</script>
 <script>/* Trava da Central (v60): lê sistemas.travado codigo galeria-virtual */
 (function(){var SB_URL="https://pxgseazqbdsiqinrosio.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
 function mostra(){if(document.getElementById("travaCentral"))return;var d=document.createElement("div");d.id="travaCentral";d.style.cssText="position:fixed;inset:0;background:#111;color:#fff;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-family:sans-serif";d.innerHTML="<div style='font-size:54px'>⛔</div><b style='font-size:22px'>Sistema travado</b><span>O administrador travou a Galeria Virtual na Central.<br>Ninguém consegue abrir até ele destravar.</span>";document.body.appendChild(d);}
@@ -16443,6 +16450,16 @@ try{
 }catch(e){if(window.console)console.warn("[galeria] v64 tempo real",e);}
 })();
 </script>
+<script>/* v66 PWA: pede instalar na 1a abertura; instalado nao pede */
+(function(){var standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+if(standalone||/Quest|Oculus/i.test(navigator.userAgent))return;var prompt=null;
+var b=document.createElement("button");b.textContent="📲 Instalar app";b.style.cssText="position:fixed;right:12px;top:64px;z-index:60;display:none;background:linear-gradient(180deg,#e8c65a,#b98a1e);color:#1a1200;font-weight:700";
+document.body.appendChild(b);
+addEventListener("beforeinstallprompt",function(e){e.preventDefault();prompt=e;b.style.display="block";});
+b.onclick=function(){if(prompt){prompt.prompt();prompt.userChoice.then(function(){b.style.display="none";});}
+else alert("Para instalar: menu ⋮ do navegador → Instalar aplicativo. No iPhone: Compartilhar → Adicionar à Tela de Início.");};
+addEventListener("appinstalled",function(){b.style.display="none";});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});})();</script>
 </body>
 </html>
 
