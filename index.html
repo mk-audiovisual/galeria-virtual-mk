@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v69</title>
+<title>Galeria Virtual MK v70</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v69</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v70</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -2790,17 +2790,17 @@ window.__aplicarSaudade55=aplicarSaudade;
 const castelo=new THREE.Group();castelo.userData.naoEsconder38=true;sala.add(castelo);
 const matCastelo=new THREE.MeshStandardMaterial({color:0xe8d8ee,roughness:.8});
 const matTelhado=new THREE.MeshStandardMaterial({color:0x8e4a9a,roughness:.7});
-[-6.0,6.0].forEach(x=>{
- const torre=new THREE.Mesh(new THREE.CylinderGeometry(.62,.72,3.9,14),matCastelo);
+[-6.05,6.05].forEach(x=>{ // v70: torre no canto, sem tampar quadro
+ const torre=new THREE.Mesh(new THREE.CylinderGeometry(.46,.54,3.9,14),matCastelo);
  torre.position.set(x,1.95,-4.55);castelo.add(torre);
- const telhado=new THREE.Mesh(new THREE.ConeGeometry(.85,1.15,14),matTelhado);
+ const telhado=new THREE.Mesh(new THREE.ConeGeometry(.64,1.15,14),matTelhado);
  telhado.position.set(x,4.45,-4.55);castelo.add(telhado);
  const bandeira=new THREE.Mesh(new THREE.PlaneGeometry(.55,.32),
   new THREE.MeshBasicMaterial({color:0xff8ac2,side:THREE.DoubleSide}));
- bandeira.position.set(x+.3,5.05,-4.55);castelo.add(bandeira);
+ bandeira.position.set(x+(x<0?.3:-.3),5.05,-4.55);castelo.add(bandeira);
  const janela=new THREE.Mesh(new THREE.PlaneGeometry(.34,.55),
   new THREE.MeshBasicMaterial({color:0xffe9a8}));
- janela.position.set(x,2.9,-3.92);castelo.add(janela);});
+ janela.position.set(x,2.9,-4.07);castelo.add(janela);});
 const arcoCastelo=new THREE.Mesh(new THREE.TorusGeometry(2.35,.16,10,36,Math.PI),matCastelo);
 arcoCastelo.position.set(0,2.1,-4.7);castelo.add(arcoCastelo);
 const espelhoMagico=new THREE.Group();espelhoMagico.position.set(5.55,0,2.95);espelhoMagico.rotation.y=-Math.PI/2;sala.add(espelhoMagico);
@@ -5589,8 +5589,10 @@ seguro(()=>{ // --- SUPER-HEROI: skyline, holofotes, emblema ---
 seguro(()=>{ // --- PRINCESA: torres, coroa, arco de rosas, guirlandas ---
  const grp=grupoDecor25("princesa");
  const rosa=mat25(0xf2c4d8),rosaEsc=mat25(0xd97aa8),ouro=mat25(0xe3b94e,{metalness:.9,roughness:.25});
- [[-5.85,-4.35],[5.85,-4.35]].forEach(p=>{
-  const torre=new THREE.Group();torre.position.set(p[0],0,p[1]);grp.add(torre);
+ // v70: torre rosa menor e encostada no canto (antes tampava o quadro)
+ [[-6.08,-4.60],[6.08,-4.60]].forEach(p=>{
+  const torre=new THREE.Group();torre.position.set(p[0],0,p[1]);
+  torre.scale.set(.70,.70,.70);grp.add(torre);
   const corpo=new THREE.Mesh(new THREE.CylinderGeometry(.46,.55,3.1,18),rosa);
   corpo.position.y=1.55;torre.add(corpo);
   const telhado=new THREE.Mesh(new THREE.ConeGeometry(.68,1.05,18),rosaEsc);
@@ -6744,6 +6746,9 @@ async function gravarSessao26(sessao){
 }
 function aplicarSessao26(sessao,origem){
  if(!sessao||!sessao.id)return;
+ // v70: tempo livre sem limite — sessao antiga com contagem perde o fim
+ if(sessao.estado==="ativa"&&!sessao.manual70&&(sessao.fimEm||sessao.duracaoSeg||sessao.guiaFalaTempo))
+  sessao=Object.assign({},sessao,{fimEm:0,duracaoSeg:0,guiaFalaTempo:false});
  const mudou=!sessao26||sessao26.id!==sessao.id||
   sessao26.fimEm!==sessao.fimEm||sessao26.estado!==sessao.estado;
  sessao26=sessao;
@@ -6780,7 +6785,7 @@ function atualizarContagem26(){
  const el=$26("sessaoStatus26");
  if(!sessao26||sessao26.estado==="encerrada"){
   contagemVR26.mesh.visible=false;
-  if(el)el.textContent="⏱️ Nenhuma experiência rodando agora.";
+  if(el)el.textContent="♾️ Tempo livre, sem limite. Nenhuma experiência rodando agora.";
   return;
  }
  if(sessao26.estado==="lembranca"){
@@ -6790,7 +6795,7 @@ function atualizarContagem26(){
  }
  if(!sessao26.fimEm){
   contagemVR26.mesh.visible=false;
-  if(el)el.textContent="⏱️ Experiência rodando (tempo livre). Encerre quando quiser.";
+  if(el)el.textContent="♾️ Experiência rodando — tempo livre, sem limite. Encerre quando quiser.";
   return;
  }
  const falta=sessao26.fimEm-Date.now();
@@ -6847,22 +6852,21 @@ async function fazerFim26(){
   mostrarObrigado26(false);
 }
 async function iniciarExperiencia26(){
- const sel=$26("inTempo26");
- const minutos=sel?parseInt(sel.value,10):0;
+ const minutos=0; // v70: tempo livre, sem limite nem contagem
  const agora=Date.now();
  const chkGuia27=$26("inGuiaFalaTempo27");
  const sessao={id:"s"+agora+"-"+Math.random().toString(36).slice(2,7),
   estado:"ativa",duracaoSeg:minutos>0?minutos*60:0,inicioEm:agora,
   fimEm:minutos>0?agora+minutos*60*1000:0,atualizadoEm:agora,
-  guiaFalaTempo:!!(chkGuia27&&chkGuia27.checked)};
+  guiaFalaTempo:false}; // v70: guia nao avisa tempo (nao ha tempo)
  iniciouLocal26=true;avisou30_26="";fimFeito26="";avisosGuia27={};
  aplicarSessao26(sessao,"local");
- aviso(minutos>0?"⏱️ Experiência de "+minutos+" min iniciada!":"⏱️ Experiência iniciada (tempo livre)");
+ aviso("♾️ Experiência iniciada — tempo livre, sem limite");
  try{
   const ok=await gravarSessao26(sessao);
-  if(!ok)status("⏱️ Tempo valendo neste aparelho. Pra o Quest obedecer, salve o evento na nuvem com o código ☁️");
-  else status("⏱️ Experiência iniciada e sincronizada — o Quest já obedece ao tempo.");
- }catch(e){status("⏱️ Tempo valendo neste aparelho (não consegui sincronizar agora).");}
+  if(!ok)status("♾️ Tempo livre neste aparelho. Pra valer no Quest, salve o evento na nuvem com o código ☁️");
+  else status("♾️ Experiência iniciada e sincronizada — tempo livre no Quest, sem contagem.");
+ }catch(e){status("♾️ Tempo livre neste aparelho (não consegui sincronizar agora).");}
 }
 async function encerrarAgora26(){
  if(!sessao26||sessao26.estado!=="ativa"){
@@ -6870,7 +6874,7 @@ async function encerrarAgora26(){
   await conferirSessao26();
   if(!sessao26||sessao26.estado!=="ativa"){aviso("Nenhuma experiência rodando agora ⏱️");return;}
  }
- const sessao=Object.assign({},sessao26,{fimEm:Date.now(),atualizadoEm:Date.now()});
+ const sessao=Object.assign({},sessao26,{fimEm:Date.now(),manual70:true,atualizadoEm:Date.now()}); // v70: fim so manual
  aplicarSessao26(sessao,"local");
  aviso("⏱️ Encerrando a experiência — lembrança com QR a caminho 🎁");
  try{await gravarSessao26(sessao);}
@@ -6896,15 +6900,13 @@ seguro(()=>{
  const destino=secoes[secoes.length-1]||painel;
  if(!destino)return;
  const titulo=document.createElement("div");titulo.className="ajuda-titulo";
- titulo.textContent="⏱️ Tempo da experiência (controle pelo celular)";
+ titulo.textContent="♾️ Tempo da experiência: livre, sem limite";
  const explica=document.createElement("p");explica.className="explica";
- explica.textContent="Escolha o tempo por pessoa e toque em Iniciar quando ela entrar. O Quest obedece pelo código do evento: faltando 1 minuto e 30s avisa a pessoa com gentileza, e no fim mostra a lembrança com QR Code e a tela de obrigado.";
+ explica.textContent="Sem contagem e sem limite: a pessoa fica na galeria o tempo que quiser. Toque em Iniciar quando ela entrar e em Encerrar agora só quando a equipe quiser mostrar a lembrança com QR Code e a tela de obrigado.";
  const rotulo=document.createElement("label");
  rotulo.textContent="Tempo por pessoa";
  const sel=document.createElement("select");sel.id="inTempo26";
- sel.innerHTML="<option value=\"2\">2 minutos</option><option value=\"3\" selected>3 minutos</option>"+
-  "<option value=\"5\">5 minutos</option><option value=\"10\">10 minutos</option>"+
-  "<option value=\"0\">Livre (sem contagem)</option>";
+ sel.innerHTML="<option value=\"0\" selected>Livre (sem limite)</option>"; // v70
  const btnIniciar=document.createElement("button");
  btnIniciar.id="btnIniciarExp26";btnIniciar.className="destaque";
  btnIniciar.textContent="▶️ Iniciar experiência";
@@ -6934,11 +6936,11 @@ seguro(()=>{
   }
  });
  const st=document.createElement("p");st.className="explica";st.id="sessaoStatus26";
- st.textContent="⏱️ Nenhuma experiência rodando agora.";
+ st.textContent="♾️ Tempo livre, sem limite. Nenhuma experiência rodando agora.";
  destino.appendChild(titulo);destino.appendChild(explica);
- destino.appendChild(rotulo);destino.appendChild(sel);
- destino.appendChild(btnIniciar);destino.appendChild(btnMais);
- destino.appendChild(btnEncerrar);destino.appendChild(rotGuia27);
+ // v70: seletor de minutos, +1 minuto e aviso de tempo do guia fora da tela
+ destino.appendChild(btnIniciar);
+ destino.appendChild(btnEncerrar);
  destino.appendChild(st);
  // entrar no VR/realidade mista ja inicia a contagem (se tiver tempo escolhido)
  ["btnMR","btnVR"].forEach(id=>{
@@ -14009,7 +14011,7 @@ seguro(()=>{
  renomear(secExp,"6 · 💛 Experiências",
   "Ligue só o que quiser: cápsula, saudade, 15 anos, tesouro, pétalas e igreja.");
  renomear(secSalvar,"7 · 🥽 Entrar, conforto e salvar",
-  "Porta no mundo real, sensibilidade bem suave, tempo por pessoa e salvar tudo.");
+  "Porta no mundo real, sensibilidade bem suave, tempo livre e salvar tudo.");
  function titulo55(sec,texto){
   const d=document.createElement("div");d.className="ajuda-titulo";
   d.textContent=texto;sec.appendChild(d);return d;}
@@ -14058,7 +14060,7 @@ seguro(()=>{
   titulo55(secSalvar,"7.2 · 🚪 Entrar na experiência");
   mover55(secSalvar,"btnMR");mover55(secSalvar,"btnVR");
   mover55(secSalvar,"dicaMao45");mover55(secSalvar,"btnTrazerPorta30");
-  titulo55(secSalvar,"7.3 · ⏱️ Tempo por pessoa e lembrança");
+  titulo55(secSalvar,"7.3 · ♾️ Tempo livre e lembrança");
   const titTempo=[...secSalvar.querySelectorAll(".ajuda-titulo")]
    .find(d=>d.textContent.indexOf("Tempo da experiência")>=0);
   if(titTempo){secSalvar.appendChild(titTempo);
@@ -16864,7 +16866,7 @@ seguro(()=>{
 
 window.__galeriaCompleto=true;
 </script>
-<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=69" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
+<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=70" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
 <script>/* Tutorial Galeria v60: somente painel/celular; nao aparece no Quest */
 (function(){var q=new URLSearchParams(location.search).get("modo")==="quest"||/Quest|Oculus/i.test(navigator.userAgent);var b=document.getElementById("btnTutorialGaleria"),m=document.getElementById("tutorialGaleria"),v=document.getElementById("videoTutorialGaleria"),f=document.getElementById("fecharTutorialGaleria");if(!b||!m||!v||!f)return;if(q){b.style.display="none";return;}function abrir(){m.style.display="flex";v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}function fechar(){v.pause();m.style.display="none";}b.addEventListener("click",abrir);f.addEventListener("click",fechar);m.addEventListener("click",function(e){if(e.target===m)fechar();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&m.style.display!=="none")fechar();});})();</script>
 <script>/* Trava da Central (v60): lê sistemas.travado codigo galeria-virtual */
