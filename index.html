@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v70</title>
+<title>Galeria Virtual MK v71</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v70</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v71</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -16864,9 +16864,891 @@ seguro(()=>{
  window.__menuSimples69={alternar:alternar69,atualizar:atualizarAtual69};
 },"menu simples v69");
 
+
+
+// ============ v71: abrir/editar/excluir evento + controle pelo celular ============
+// Pedido dele (22/12): melhorar a parte de abrir eventos, botao de editar e
+// de excluir (excluir total), QR Code da lembranca no celular, sistema
+// controlado pelo celular (apertar no celular e a porta abrir no Quest),
+// acompanhar o que a pessoa esta fazendo e gravacao mista (dentro + fora).
+// Limites honestos (escritos na tela): o navegador nao deixa o celular
+// iniciar o XR sozinho (a primeira entrada pede um toque no oculos) e nao
+// libera a camera do passthrough do Quest. Entao: dentro = tela virtual do
+// Quest (experimental), fora = camera do celular, e o sistema junta os
+// dois lado a lado e gera o QR da lembranca mista.
+seguro(()=>{
+ const $71=id=>document.getElementById(id);
+ const ehQuest71=new URLSearchParams(location.search).get("modo")==="quest"||
+  /Quest|Oculus/i.test(navigator.userAgent);
+ const CEN71={todos:"✨ Todos (escolher na porta)",praia:"🏖️ Praia",
+  jardim:"🌸 Jardim florido",salao:"💎 Salão de festa luxo",
+  anime:"🌸 Desenho / anime",montanha:"🌄 Pôr do sol na montanha",
+  castelo:"🏰 Castelo encantado",video:"🎬 Vídeo imersivo do ensaio"};
+ const GUIA71={portaMR:"na porta encantada",album:"vendo o álbum",
+  portaCenario:"indo pra porta do cenário",cenario:"dentro do cenário",
+  patrulha:"passeando pela galeria"};
+ const esc71=s=>String(s==null?"":s).replace(/&/g,"&amp;")
+  .replace(/</g,"&lt;").replace(/"/g,"&quot;");
+ const espera71=ms=>new Promise(r=>setTimeout(r,ms));
+
+ // ---------- nuvem leve do controle (JSON no bucket do evento) ----------
+ const urlPublica71=caminho=>SB_URL+"/storage/v1/object/public/galeria-virtual/"+
+  caminho.split("/").map(encodeURIComponent).join("/");
+ async function gravarJson71(cod,nome,obj){
+  try{
+   const caminho=cod+"/controle/"+nome;
+   const url=SB_URL+"/storage/v1/object/galeria-virtual/"+
+    caminho.split("/").map(encodeURIComponent).join("/");
+   const corpo=JSON.stringify(obj);
+   let r=await fetch(url,{method:"POST",
+    headers:{...SB_H,"Content-Type":"application/json","x-upsert":"true"},
+    body:corpo});
+   if(r.ok)return true;
+   // reserva: apaga o JSON velho e sobe de novo (se o upsert for recusado)
+   try{await fetch(url,{method:"DELETE",headers:SB_H});}catch(e){}
+   r=await fetch(url,{method:"POST",
+    headers:{...SB_H,"Content-Type":"application/json"},body:corpo});
+   return r.ok;
+  }catch(e){return false;}
+ }
+ async function lerJson71(cod,nome){
+  try{
+   const r=await fetch(urlPublica71(cod+"/controle/"+nome)+"?t="+Date.now(),
+    {cache:"no-store"});
+   if(!r.ok)return null;
+   return await r.json();
+  }catch(e){return null;}
+ }
+ async function enviarComando71(acao){
+  const cod=codigoAtual();
+  if(!cod){aviso("Abra um evento primeiro 🎉");return false;}
+  const cmd={id:"c"+Date.now()+"-"+Math.random().toString(36).slice(2,7),
+   acao:acao,criadoEm:Date.now()};
+  const ok=await gravarJson71(cod,"comando71.json",cmd);
+  if(!ok)status("⚠️ Não consegui mandar o comando pro Quest (internet?). Confira e tente de novo.");
+  return ok;
+ }
+ async function metaGravacao71(cod,mudanca){
+  const atual=(await lerJson71(cod,"gravacao71.json"))||{};
+  const novo=Object.assign({},atual,mudanca||{},{atualizadoEm:Date.now()});
+  if(mudanca)await gravarJson71(cod,"gravacao71.json",novo);
+  return novo;
+ }
+ function mimeVideo71(){
+  const lista=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4",
+   "video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  return lista.find(m=>{try{return typeof MediaRecorder!=="undefined"&&
+   MediaRecorder.isTypeSupported(m);}catch(e){return false;}})||"";
+ }
+
+ // ---------- QR proprio (lembranca mista / gravacoes) ----------
+ let qrLib71=null;
+ function carregarQr71(){
+  if(window.QRCode)return Promise.resolve(true);
+  if(qrLib71)return qrLib71;
+  qrLib71=new Promise(res=>{
+   const s=document.createElement("script");s.src="assets/qrcode.min.js";
+   s.onload=()=>res(!!window.QRCode);
+   s.onerror=()=>{const s2=document.createElement("script");
+    s2.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+    s2.onload=()=>res(!!window.QRCode);s2.onerror=()=>res(false);
+    document.head.appendChild(s2);};
+   document.head.appendChild(s);});
+  return qrLib71;
+ }
+ const qrOverlay71=document.createElement("div");qrOverlay71.id="qr71";
+ qrOverlay71.style.cssText="position:fixed;inset:0;z-index:9500;display:none;"+
+  "align-items:center;justify-content:center;background:rgba(5,4,10,.85);"+
+  "backdrop-filter:blur(5px);padding:16px";
+ qrOverlay71.innerHTML="<div style='background:linear-gradient(180deg,#1c1830,#100d1c);"+
+  "border:2px solid rgba(212,175,55,.7);border-radius:22px;padding:20px;"+
+  "max-width:min(94vw,430px);text-align:center;color:#fff'>"+
+  "<h2 id='qrTitulo71' style='margin:0 0 4px;font-family:Georgia,serif;color:#f3d27a;font-size:24px'>🎁 Lembrança pronta!</h2>"+
+  "<p style='margin:5px 0;color:#f0ead8;font-size:14.5px;line-height:1.45'>Aponte a câmera do celular pra esse QR Code e leve pra casa 💛</p>"+
+  "<canvas id='qrCanvas71' width='512' height='512' style='display:block;margin:12px auto;background:#fff;border-radius:14px;max-width:78vw;height:auto'></canvas>"+
+  "<p id='qrLink71' style='word-break:break-all;font-size:12px;color:#ffe9a8'></p>"+
+  "<div style='display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px'>"+
+  "<button type='button' id='qrCompartilhar71' class='destaque'>📲 Compartilhar link</button>"+
+  "<button type='button' id='qrCopiar71'>📋 Copiar link</button>"+
+  "<button type='button' id='qrFechar71'>✕ Fechar</button></div></div>";
+ document.body.appendChild(qrOverlay71);
+ let ultimoQr71="";
+ $71("qrFechar71").onclick=()=>{qrOverlay71.style.display="none";};
+ $71("qrCopiar71").onclick=async()=>{if(!ultimoQr71)return;
+  try{await navigator.clipboard.writeText(ultimoQr71);aviso("Link copiado 🎁");}
+  catch(e){status("Link da lembrança: "+ultimoQr71);}};
+ $71("qrCompartilhar71").onclick=async()=>{if(!ultimoQr71)return;
+  try{if(navigator.share)await navigator.share(
+    {title:"Minha lembrança — Galeria Virtual MK",url:ultimoQr71});
+   else{await navigator.clipboard.writeText(ultimoQr71);aviso("Link copiado 🎁");}}
+  catch(e){}};
+ async function mostrarQr71(link,titulo){
+  ultimoQr71=link;
+  if(titulo)$71("qrTitulo71").textContent=titulo;
+  $71("qrLink71").textContent=link;
+  const alvo=$71("qrCanvas71"),g=alvo.getContext("2d");
+  g.fillStyle="#fff";g.fillRect(0,0,512,512);
+  let desenhou=false;
+  if(await carregarQr71()){
+   const tmp=document.createElement("div");
+   tmp.style.cssText="position:fixed;left:-9999px;top:0;background:#fff";
+   document.body.appendChild(tmp);
+   try{
+    new window.QRCode(tmp,{text:link,width:512,height:512,
+     correctLevel:window.QRCode.CorrectLevel.M});
+    await espera71(80);
+    const fonte=tmp.querySelector("canvas")||tmp.querySelector("img");
+    if(fonte){
+     if(fonte.tagName==="IMG"&&!fonte.complete)
+      await new Promise(r=>{fonte.onload=r;fonte.onerror=r;setTimeout(r,800);});
+     g.imageSmoothingEnabled=false;g.drawImage(fonte,16,16,480,480);
+     desenhou=true;}
+   }catch(e){}
+   tmp.remove();
+  }
+  if(!desenhou){g.fillStyle="#14102c";g.font="bold 30px system-ui";
+   g.textAlign="center";g.fillText("Use o link abaixo 👇",256,256);}
+  qrOverlay71.style.display="flex";
+  status("🎁 Lembrança pronta! QR Code na tela: "+link);
+  aviso("🎁 Lembrança pronta! Escaneie o QR Code 💛");
+ }
+
+ // ---------- gravar DENTRO do Quest (tela virtual, experimental) ----------
+ let recDentro71=null,pedacosDentro71=[],streamDentro71=null,timerDentro71=null;
+ async function pararGravDentro71(){
+  if(!recDentro71)return;
+  const rec=recDentro71;recDentro71=null;
+  clearTimeout(timerDentro71);
+  try{rec.stop();}catch(e){}
+ }
+ async function finalizarGravDentro71(mime){
+  const cod=codigoAtual();
+  try{
+   if(streamDentro71)streamDentro71.getTracks().forEach(t=>t.stop());
+   const blob=new Blob(pedacosDentro71,{type:(mime||"video/webm").split(";")[0]});
+   pedacosDentro71=[];
+   if(blob.size<20000){
+    status("⚠️ A gravação de dentro do Quest saiu vazia neste navegador. Use a gravação de fora pelo celular 🎥");
+    aviso("⚠️ Gravação de dentro não saiu aqui");
+    if(cod)await metaGravacao71(cod,{dentroErro:"vazia",dentroEm:Date.now()});
+    return;}
+   const ext=blob.type.indexOf("mp4")>=0?"mp4":"webm";
+   const arquivo=new File([blob],"dentro-do-quest."+ext,{type:blob.type});
+   status("☁️ Subindo a gravação de dentro do Quest…");
+   const link=await subirArquivo(cod,arquivo,"gravacoes");
+   await metaGravacao71(cod,{dentroUrl:link,dentroEm:Date.now(),dentroErro:""});
+   status("✅ Gravação de dentro pronta: "+link);
+   aviso("✅ Vídeo de dentro pronto 🎥");
+  }catch(e){
+   status("⚠️ Não consegui guardar a gravação de dentro (internet?). Tente de novo 🎥");
+  }
+ }
+ function iniciarGravDentro71(){
+  if(recDentro71){aviso("🎥 Já está gravando dentro do Quest");return;}
+  const cv=renderer.domElement;
+  if(!cv.captureStream||typeof MediaRecorder==="undefined"){
+   aviso("⚠️ Este navegador não grava a tela do Quest");
+   status("⚠️ O navegador do Quest não liberou gravar a tela virtual aqui. Grave de fora pelo celular 🎥");
+   return;}
+  try{
+   streamDentro71=cv.captureStream(30);
+   const mime=mimeVideo71();
+   recDentro71=new MediaRecorder(streamDentro71,
+    mime?{mimeType:mime,videoBitsPerSecond:5000000}:{videoBitsPerSecond:5000000});
+   pedacosDentro71=[];
+   recDentro71.ondataavailable=e=>{if(e.data&&e.data.size)pedacosDentro71.push(e.data);};
+   recDentro71.onstop=()=>finalizarGravDentro71(mime);
+   recDentro71.start(500);
+   timerDentro71=setTimeout(()=>pararGravDentro71(),180000); // teto 3 min
+   aviso("🎥 Gravando dentro do Quest…");
+   status("🎥 Gravando o que a pessoa vê dentro do Quest (até 3 min). Pare pelo celular.");
+  }catch(e){
+   recDentro71=null;
+   aviso("⚠️ Não deu pra gravar dentro do Quest aqui");
+  }
+ }
+
+ // ---------- Quest: recebe comandos + manda acompanhamento ----------
+ const nasceu71=Date.now();
+ let ultimoCmd71="",ultimoEstado71="";
+ function mostrarPorta71(){
+  window.__modoMR=true;
+  sala.visible=false;praia.visible=false;naPraia=false;
+  portaMR.position.set(0,0,rig.position.z-2.3);portaMR.rotation.y=0;
+  portaMR.visible=true;
+  aviso("🚪 A equipe abriu a porta — toque nela pra entrar ✨");
+ }
+ function pedirToqueQuest71(){
+  let caixa=$71("toqueQuest71");
+  if(!caixa){
+   caixa=document.createElement("div");caixa.id="toqueQuest71";
+   caixa.style.cssText="position:fixed;left:12px;right:12px;top:74px;z-index:9400;"+
+    "background:linear-gradient(180deg,#2a2140,#14102c);color:#fff;"+
+    "border:2px solid rgba(212,175,55,.85);border-radius:18px;padding:16px;"+
+    "text-align:center;font-size:18px;line-height:1.45;box-shadow:0 18px 50px rgba(0,0,0,.6)";
+   caixa.innerHTML="🚪 <b>A equipe abriu a porta pra você!</b><br>"+
+    "Toque no botão dourado <b>Começar: porta encantada</b> aqui no óculos pra entrar ✨<br>"+
+    "<small style='color:#ffe9a8'>(o navegador pede esse toque uma vez; depois a equipe comanda pelo celular)</small>";
+   document.body.appendChild(caixa);
+  }
+  caixa.style.display="block";
+  const b=$71("btnMR");
+  if(b){b.scrollIntoView({behavior:"smooth",block:"center"});
+   b.style.outline="4px solid #f3d27a";b.style.outlineOffset="3px";}
+  aviso("🚪 Toque em Começar: porta encantada ✨");
+  setTimeout(()=>{if(caixa)caixa.style.display="none";
+   if(b)b.style.outline="";},25000);
+ }
+ async function executarComando71(cmd){
+  const acao=cmd.acao;
+  if(acao==="abrir_porta"){
+   if(renderer.xr.isPresenting)mostrarPorta71();
+   else pedirToqueQuest71();
+  }else if(acao==="entrar_galeria"){
+   if(renderer.xr.isPresenting){
+    if(window.__modoMR&&portaMR.visible&&window.__entrarPelaPortaMR)
+     window.__entrarPelaPortaMR();
+    else{sala.visible=true;praia.visible=false;naPraia=false;
+     portaMR.visible=false;window.__modoMR=false;iniciarEntrada();
+     aviso("✨ Bem-vindo à galeria!");}
+   }else pedirToqueQuest71();
+  }else if(acao==="iniciar"){
+   const b=$71("btnIniciarExp26");if(b)b.click();
+  }else if(acao==="encerrar_qr"){
+   const b=$71("btnEncerrarExp26");
+   if(b)b.click();
+   else{const l=$71("btnLembranca26");if(l)l.click();}
+  }else if(acao==="qr_lembranca"){
+   const l=$71("btnLembranca26");if(l)l.click();
+  }else if(acao==="gravar_dentro"){
+   iniciarGravDentro71();
+  }else if(acao==="parar_dentro"){
+   pararGravDentro71();
+  }
+  ultimoEstado71=acao;
+  mandarAcompanhamento71();
+ }
+ async function conferirComando71(){
+  if(!ehQuest71&&!renderer.xr.isPresenting)return;
+  const cod=codigoAtual();if(!cod)return;
+  const cmd=await lerJson71(cod,"comando71.json");
+  if(!cmd||!cmd.id||cmd.id===ultimoCmd71)return;
+  const primeira=!ultimoCmd71;
+  ultimoCmd71=cmd.id;
+  // comando velho (antes desta pagina abrir) nao executa sozinho
+  if(primeira&&cmd.criadoEm<nasceu71-5000)return;
+  if(Date.now()-cmd.criadoEm>10*60*1000)return;
+  executarComando71(cmd);
+ }
+ async function mandarAcompanhamento71(){
+  if(!ehQuest71)return;
+  const cod=codigoAtual();if(!cod)return;
+  const pos=new THREE.Vector3();camera.getWorldPosition(pos);
+  const apresentando=!!renderer.xr.isPresenting;
+  const onde=!apresentando?"aguardando toque no óculos"
+   :window.__modoMR?"na porta encantada"
+   :naPraia?("no cenário "+(CEN71[cenarioAtual]||cenarioAtual))
+   :"dentro da galeria";
+  await gravarJson71(cod,"acompanhamento71.json",{
+   atualizadoEm:Date.now(),apresentando:apresentando,
+   modoMR:!!window.__modoMR,naPraia:!!naPraia,cenario:cenarioAtual,
+   portaVisivel:!!portaMR.visible,guia:estadoGuia||"",onde:onde,
+   gravandoDentro:!!recDentro71,ultimoComando:ultimoEstado71,
+   pos:{x:Math.round(pos.x*100)/100,z:Math.round(pos.z*100)/100}});
+ }
+ if(ehQuest71){
+  setInterval(conferirComando71,2000);
+  setTimeout(conferirComando71,900);
+  setInterval(mandarAcompanhamento71,3000);
+  setTimeout(mandarAcompanhamento71,1200);
+  renderer.xr.addEventListener("sessionstart",()=>{
+   const caixa=$71("toqueQuest71");if(caixa)caixa.style.display="none";
+   mandarAcompanhamento71();});
+  renderer.xr.addEventListener("sessionend",()=>{
+   pararGravDentro71();mandarAcompanhamento71();});
+ }
+
+ // ---------- celular: painel de controle + acompanhamento ----------
+ if(!ehQuest71){
+  const menu71=$71("menuSimples69");
+  if(menu71&&!$71("controle71")){
+   const css71=document.createElement("style");css71.id="cssControle71";
+   css71.textContent=
+    "#controle71{margin-top:9px;padding:12px;border:1px solid rgba(243,210,122,.35);"+
+    "border-radius:17px;background:rgba(243,210,122,.06)}"+
+    "#controle71 h3{margin:0 0 4px;font-family:Georgia,serif;font-size:17px;color:#f3d27a}"+
+    "#controle71 p{margin:0 0 8px;font-size:12.5px;line-height:1.45;color:#d9d1ba}"+
+    "#btnPorta71{width:100%;min-height:52px;border:0;border-radius:16px;"+
+    "background:linear-gradient(180deg,#f0d06c,#bd8d1d);color:#211600;"+
+    "font-size:16.5px;font-weight:800;margin:2px 0 8px}"+
+    "#btnMisto71{width:100%;min-height:48px;margin-top:8px;border-radius:14px;"+
+    "font-size:15px;font-weight:750}"+
+    "#acompanha71,#gravacao71Status{margin-top:8px;padding:9px 10px;border-radius:12px;"+
+    "background:rgba(0,0,0,.30);color:#ffe9a8;font-size:12.5px;line-height:1.5}"+
+    "#gravacao71Status a{color:#ffe9a8;word-break:break-all}"+
+    "#previewFora71{width:100%;border-radius:14px;margin-top:8px;background:#000;display:none}"+
+    ".linha71{display:flex;gap:8px;margin-top:8px}"+
+    ".linha71 button{flex:1;min-height:44px;border-radius:12px;font-size:14px}"+
+    "#editar71{display:none;margin-top:9px;padding:12px;border:1px solid rgba(243,210,122,.35);"+
+    "border-radius:15px;background:rgba(255,255,255,.05)}"+
+    "#editar71.aberto71{display:block}"+
+    "#busca71{width:100%;padding:11px 12px;border-radius:12px;"+
+    "border:1px solid rgba(243,210,122,.38);background:#12121c;color:#fff;"+
+    "font-size:15px;margin:2px 0 6px}"+
+    ".acoesCard71{display:flex;gap:8px;margin-top:8px}"+
+    ".acoesCard71 button{flex:1;min-height:44px;border-radius:12px;font-size:14px}"+
+    ".acoesCard71 .excluir71{border-color:rgba(255,120,110,.65);color:#ffb3a8}";
+   document.head.appendChild(css71);
+
+   const caixa=document.createElement("section");caixa.id="controle71";
+   caixa.innerHTML=
+    "<h3>📱 Controle pelo celular</h3>"+
+    "<p>Com o link do Quest aberto no óculos, você comanda daqui: abre a porta, "+
+    "inicia, encerra com QR e acompanha onde a pessoa está. Na primeira entrada "+
+    "o navegador pede um toque no óculos — depois é tudo pelo celular.</p>"+
+    "<button type='button' id='btnPorta71'>🚪 Entrar no evento — abrir a porta no Quest</button>"+
+    "<div class='grade69'>"+
+    "<button type='button' id='btnIniciar71'><span class='ico69'>▶️</span>Iniciar experiência</button>"+
+    "<button type='button' id='btnEntrar71'><span class='ico69'>✨</span>Fazer entrar na galeria</button>"+
+    "<button type='button' id='btnQr71'><span class='ico69'>🎁</span>QR da lembrança</button>"+
+    "<button type='button' id='btnEncerrar71'><span class='ico69'>⏹️</span>Encerrar e mostrar QR</button>"+
+    "<button type='button' id='btnFora71'><span class='ico69'>🎥</span>Gravar de fora</button>"+
+    "<button type='button' id='btnDentro71'><span class='ico69'>🥽</span>Gravar dentro do Quest</button>"+
+    "</div>"+
+    "<button type='button' id='btnMisto71' class='destaque'>🎬 Montar vídeo misto (dentro + fora) e gerar QR</button>"+
+    "<video id='previewFora71' muted playsinline></video>"+
+    "<div id='acompanha71'>🥽 Aguardando o Quest responder… abra o link do Quest no óculos e deixe a página aberta.</div>"+
+    "<div id='gravacao71Status'>🎬 Gravação mista: grave <b>de fora</b> com a câmera deste celular e "+
+    "<b>dentro</b> pela tela do Quest; depois monte o vídeo com os dois lados. "+
+    "O navegador não libera a câmera do passthrough do Quest, por isso são duas gravações juntas.</div>";
+   const subNovo71=$71("painelNovo69");
+   if(subNovo71)menu71.insertBefore(caixa,subNovo71);
+   else menu71.appendChild(caixa);
+
+   const clicar71=id=>{const b=$71(id);if(b)b.click();};
+   function precisaEvento71(){
+    if(codigoAtual())return true;
+    aviso("Abra ou crie um evento primeiro 🎉");
+    status("Abra um evento na lista (📂 Abrir evento) pra comandar o Quest 📱🥽");
+    return false;
+   }
+   $71("btnPorta71").onclick=async()=>{
+    if(!precisaEvento71())return;
+    clicar71("btnIniciarExp26"); // sessao tempo livre sincronizada
+    if(await enviarComando71("abrir_porta"))
+     status("🚪 Comando enviado: a porta vai abrir no Quest. Se ela ainda não entrou no óculos, aparece o aviso pra tocar em Começar uma vez ✨");
+   };
+   $71("btnIniciar71").onclick=async()=>{
+    if(!precisaEvento71())return;
+    clicar71("btnIniciarExp26");
+    await enviarComando71("iniciar");
+   };
+   $71("btnEntrar71").onclick=async()=>{
+    if(!precisaEvento71())return;
+    if(await enviarComando71("entrar_galeria"))
+     status("✨ Comando enviado: ela entra na galeria agora.");
+   };
+   $71("btnQr71").onclick=()=>{
+    if(!precisaEvento71())return;
+    clicar71("btnLembranca26"); // QR da lembranca aqui no celular
+   };
+   $71("btnEncerrar71").onclick=async()=>{
+    if(!precisaEvento71())return;
+    clicar71("btnEncerrarExp26"); // fim manual: Quest mostra QR + obrigado
+    await enviarComando71("encerrar_qr");
+    status("⏹️ Encerrando no Quest com QR da lembrança 🎁 Se quiser o QR aqui também, toque em 🎁 QR da lembrança.");
+   };
+
+   // ----- gravar de fora (camera do celular) -----
+   let recFora71=null,streamFora71=null,pedacosFora71=[],timerFora71=null;
+   const btnFora71=$71("btnFora71"),preview71=$71("previewFora71");
+   async function pararFora71(){
+    if(!recFora71)return;
+    const rec=recFora71;recFora71=null;
+    clearTimeout(timerFora71);
+    try{rec.stop();}catch(e){}
+   }
+   btnFora71.onclick=async()=>{
+    if(recFora71){pararFora71();return;}
+    if(!precisaEvento71())return;
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||
+       typeof MediaRecorder==="undefined"){
+     aviso("⚠️ Este celular não liberou gravar pela câmera aqui");
+     return;}
+    try{
+     try{streamFora71=await navigator.mediaDevices.getUserMedia(
+       {video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720}},
+        audio:true});}
+     catch(e){streamFora71=await navigator.mediaDevices.getUserMedia(
+       {video:{facingMode:"environment"},audio:false});}
+     preview71.srcObject=streamFora71;preview71.style.display="block";
+     preview71.play().catch(()=>{});
+     const mime=mimeVideo71();
+     recFora71=new MediaRecorder(streamFora71,
+      mime?{mimeType:mime,videoBitsPerSecond:5000000}:{videoBitsPerSecond:5000000});
+     pedacosFora71=[];
+     recFora71.ondataavailable=e=>{if(e.data&&e.data.size)pedacosFora71.push(e.data);};
+     recFora71.onstop=async()=>{
+      btnFora71.innerHTML="<span class='ico69'>🎥</span>Gravar de fora";
+      preview71.style.display="none";
+      if(streamFora71)streamFora71.getTracks().forEach(t=>t.stop());
+      streamFora71=null;
+      const cod=codigoAtual();
+      const blob=new Blob(pedacosFora71,
+       {type:(mime||"video/webm").split(";")[0]});
+      pedacosFora71=[];
+      if(blob.size<20000){status("⚠️ A gravação de fora saiu vazia. Tente de novo 🎥");return;}
+      try{
+       status("☁️ Subindo a gravação de fora…");
+       const ext=blob.type.indexOf("mp4")>=0?"mp4":"webm";
+       const link=await subirArquivo(cod,
+        new File([blob],"fora-do-quest."+ext,{type:blob.type}),"gravacoes");
+       await metaGravacao71(cod,{foraUrl:link,foraEm:Date.now()});
+       status("✅ Gravação de fora pronta: "+link);
+       aviso("✅ Vídeo de fora pronto 🎥");
+       atualizarAcompanhamento71();
+      }catch(e){status("⚠️ Não consegui subir a gravação de fora (internet?). Tente de novo 🎥");}
+     };
+     recFora71.start(500);
+     timerFora71=setTimeout(()=>pararFora71(),180000);
+     btnFora71.innerHTML="<span class='ico69'>⏹️</span>Parar gravação de fora";
+     status("🎥 Gravando de fora: aponte o celular pra pessoa com o óculos (até 3 min). Toque em parar quando terminar.");
+     aviso("🎥 Gravando de fora…");
+    }catch(e){
+     aviso("⚠️ Câmera não liberada neste celular");
+     status("⚠️ Não consegui abrir a câmera: libere a permissão da câmera pra este site e tente de novo 🎥");
+    }
+   };
+
+   // ----- gravar dentro (comando pro Quest) -----
+   let dentroLigado71=false;
+   const btnDentro71=$71("btnDentro71");
+   btnDentro71.onclick=async()=>{
+    if(!precisaEvento71())return;
+    dentroLigado71=!dentroLigado71;
+    btnDentro71.innerHTML=dentroLigado71
+     ?"<span class='ico69'>⏹️</span>Parar gravação de dentro"
+     :"<span class='ico69'>🥽</span>Gravar dentro do Quest";
+    const ok=await enviarComando71(dentroLigado71?"gravar_dentro":"parar_dentro");
+    if(ok)status(dentroLigado71
+     ?"🥽 Comando enviado: gravando a tela virtual dentro do Quest (experimental). Pare por aqui quando terminar."
+     :"⏹️ Parando a gravação de dentro e subindo pra nuvem…");
+    else dentroLigado71=!dentroLigado71;
+   };
+
+   // ----- montar video misto (dentro + fora lado a lado) + QR -----
+   function carregarVideo71(url){
+    return new Promise((res,rej)=>{
+     const v=document.createElement("video");
+     v.crossOrigin="anonymous";v.muted=true;v.playsInline=true;
+     v.preload="auto";v.src=url;
+     v.onloadedmetadata=()=>res(v);
+     v.onerror=()=>rej(new Error("video nao carregou"));
+     setTimeout(()=>{if(v.readyState>=1)res(v);},15000);
+    });
+   }
+   function desenharCobrir71(g,v,x,y,w,h){
+    const vw=v.videoWidth||16,vh=v.videoHeight||9;
+    const esc=Math.max(w/vw,h/vh);
+    const dw=vw*esc,dh=vh*esc;
+    g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+    g.drawImage(v,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.restore();
+   }
+   let montando71=false;
+   $71("btnMisto71").onclick=async()=>{
+    if(montando71){aviso("🎬 Já estou montando o vídeo misto…");return;}
+    if(!precisaEvento71())return;
+    const cod=codigoAtual();
+    const meta=await metaGravacao71(cod,null);
+    if(meta.mistaUrl&&!meta.dentroUrl&&!meta.foraUrl){
+     mostrarQr71(meta.mistaUrl,"🎬 Sua lembrança mista!");return;}
+    if(!meta.dentroUrl||!meta.foraUrl){
+     const falta=!meta.dentroUrl&&!meta.foraUrl
+      ?"as duas gravações (dentro e fora)"
+      :!meta.dentroUrl?"a gravação de dentro do Quest":"a gravação de fora pelo celular";
+     status("🎬 Pra montar o misto ainda falta "+falta+". Grave e toque aqui de novo.");
+     aviso("🎬 Falta "+falta);
+     if(meta.mistaUrl)mostrarQr71(meta.mistaUrl,"🎬 Sua lembrança mista!");
+     return;}
+    montando71=true;
+    const btn=$71("btnMisto71");btn.disabled=true;
+    btn.textContent="🎬 Montando o vídeo misto…";
+    try{
+     status("🎬 Baixando as duas gravações pra juntar dentro + fora…");
+     const dentro=await carregarVideo71(meta.dentroUrl);
+     const fora=await carregarVideo71(meta.foraUrl);
+     const dur=Math.min(180,
+      Math.min(dentro.duration||180,fora.duration||180));
+     if(!isFinite(dur)||dur<1)throw new Error("duracao invalida");
+     const W=1280,H=720;
+     const cv=document.createElement("canvas");cv.width=W;cv.height=H;
+     const g=cv.getContext("2d");
+     if(!cv.captureStream||typeof MediaRecorder==="undefined")
+      throw new Error("sem gravador");
+     const stream=cv.captureStream(30);
+     let audioCtx=null;
+     try{ // som da gravacao de fora entra no misto
+      audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      const fonte=audioCtx.createMediaElementSource(fora);
+      const destino=audioCtx.createMediaStreamDestination();
+      fonte.connect(destino);
+      destino.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+      fora.muted=false;fora.volume=1;
+     }catch(e){audioCtx=null;fora.muted=true;}
+     const mime=mimeVideo71();
+     const rec=new MediaRecorder(stream,
+      mime?{mimeType:mime,videoBitsPerSecond:6000000}:{videoBitsPerSecond:6000000});
+     const pedacos=[];
+     rec.ondataavailable=e=>{if(e.data&&e.data.size)pedacos.push(e.data);};
+     const fim=new Promise(r=>{rec.onstop=r;});
+     const titulo=(($71("inTitulo")||{}).value||"").trim()||"Galeria Virtual MK";
+     function quadro71(){
+      g.fillStyle="#100d1c";g.fillRect(0,0,W,H);
+      desenharCobrir71(g,dentro,0,64,W/2,H-64);
+      desenharCobrir71(g,fora,W/2,64,W/2,H-64);
+      g.fillStyle="rgba(10,8,20,.88)";g.fillRect(0,0,W,64);
+      g.strokeStyle="#d4af37";g.lineWidth=3;g.strokeRect(4,4,W-8,H-8);
+      g.beginPath();g.moveTo(W/2,64);g.lineTo(W/2,H);g.stroke();
+      g.textAlign="center";g.fillStyle="#f3d27a";
+      g.font="bold 34px Georgia";
+      g.fillText("✨ "+titulo+" — Galeria Virtual MK ✨",W/2,44);
+      g.font="bold 26px system-ui";g.fillStyle="#ffe9a8";
+      g.fillText("🥽 Dentro do Quest",W/4,H-18);
+      g.fillText("🎥 De fora",W*3/4,H-18);
+     }
+     quadro71();
+     rec.start(500);
+     dentro.currentTime=0;fora.currentTime=0;
+     await Promise.all([dentro.play(),fora.play()]);
+     const inicio=performance.now();
+     await new Promise(res=>{
+      const timer=setInterval(()=>{
+       quadro71();
+       const t=(performance.now()-inicio)/1000;
+       status("🎬 Montando o vídeo misto… "+Math.min(100,Math.round(t/dur*100))+"%");
+       if(t>=dur||dentro.ended||fora.ended){clearInterval(timer);res();}
+      },50);});
+     dentro.pause();fora.pause();
+     rec.stop();await fim;
+     if(audioCtx)try{await audioCtx.close();}catch(e){}
+     const blob=new Blob(pedacos,{type:(mime||"video/webm").split(";")[0]});
+     if(blob.size<20000)throw new Error("misto vazio");
+     status("☁️ Subindo o vídeo misto pra gerar o QR…");
+     const ext=blob.type.indexOf("mp4")>=0?"mp4":"webm";
+     const link=await subirArquivo(cod,
+      new File([blob],"lembranca-mista."+ext,{type:blob.type}),"gravacoes");
+     await metaGravacao71(cod,{mistaUrl:link,mistaEm:Date.now()});
+     await mostrarQr71(link,"🎬 Sua lembrança mista!");
+     atualizarAcompanhamento71();
+    }catch(e){
+     status("⚠️ Não consegui montar o vídeo misto agora ("+
+      String(e&&e.message||e)+"). As gravações continuam salvas; tente de novo 🎬");
+     aviso("⚠️ Vídeo misto não montou agora");
+    }finally{
+     montando71=false;btn.disabled=false;
+     btn.textContent="🎬 Montar vídeo misto (dentro + fora) e gerar QR";
+    }
+   };
+
+   // ----- acompanhamento ao vivo no celular -----
+   let buscandoAcomp71=false;
+   async function atualizarAcompanhamento71(){
+    if(buscandoAcomp71||document.hidden)return;
+    const cod=codigoAtual();
+    const el=$71("acompanha71"),gel=$71("gravacao71Status");
+    if(!cod){
+     if(el)el.textContent="🥽 Abra um evento pra acompanhar o Quest daqui.";
+     return;}
+    buscandoAcomp71=true;
+    try{
+     const acomp=await lerJson71(cod,"acompanhamento71.json");
+     if(el){
+      if(!acomp||Date.now()-acomp.atualizadoEm>15000){
+       el.textContent="🥽 Quest ainda não respondeu — confira se o link do Quest está aberto no óculos (evento "+cod+").";
+      }else{
+       const seg=Math.max(0,Math.round((Date.now()-acomp.atualizadoEm)/1000));
+       el.textContent="🥽 Quest conectado (há "+seg+"s) · "+(acomp.onde||"")+
+        (acomp.guia&&GUIA71[acomp.guia]?" · guia: "+GUIA71[acomp.guia]:"")+
+        (acomp.gravandoDentro?" · 🎥 gravando dentro":"")+
+        (acomp.apresentando?"":" · aguardando o toque em Começar no óculos");
+      }
+     }
+     const meta=await metaGravacao71(cod,null);
+     if(gel&&(meta.dentroUrl||meta.foraUrl||meta.mistaUrl)){
+      const parte=(rotulo,url)=>url
+       ?rotulo+": <a href='"+esc71(url)+"' target='_blank' rel='noopener'>abrir vídeo</a>"
+       :rotulo+": ainda não gravou";
+      gel.innerHTML="🎬 "+parte("🥽 Dentro",meta.dentroUrl)+" · "+
+       parte("🎥 Fora",meta.foraUrl)+" · "+parte("🎬 Misto",meta.mistaUrl)+
+       ((meta.dentroUrl&&meta.foraUrl&&!meta.mistaUrl)
+        ?"<br>As duas prontas: toque em <b>Montar vídeo misto</b> pra juntar e gerar o QR 🎁":"");
+     }
+    }catch(e){}finally{buscandoAcomp71=false;}
+   }
+   setInterval(atualizarAcompanhamento71,3000);
+   setTimeout(atualizarAcompanhamento71,1000);
+   window.__atualizarAcompanhamento71=atualizarAcompanhamento71;
+  }
+ }
+
+ // ---------- abrir eventos melhorado: busca, editar, excluir total ----------
+ if(!ehQuest71){
+  const painelAbrir71=$71("painelAbrir69");
+  const lista71=$71("listaEventos67");
+  if(painelAbrir71&&lista71&&!$71("busca71")){
+   const busca=document.createElement("input");
+   busca.id="busca71";busca.type="search";
+   busca.placeholder="🔎 Buscar evento pelo nome, cenário ou código";
+   busca.autocomplete="off";
+   const listaWrap=$71("lista69");
+   if(listaWrap)listaWrap.parentNode.insertBefore(busca,listaWrap);
+   else painelAbrir71.appendChild(busca);
+   busca.addEventListener("input",()=>{
+    const q=busca.value.trim().toLowerCase();
+    [...lista71.children].forEach(card=>{
+     card.style.display=!q||card.textContent.toLowerCase().indexOf(q)>=0
+      ?"":"none";});
+   });
+
+   // painel de edicao (nome, cenario, tipo) sem mexer nas midias
+   const editar=document.createElement("div");editar.id="editar71";
+   editar.innerHTML=
+    "<h3 style='margin:0 0 4px;font-family:Georgia,serif;font-size:16px;color:#f3d27a'>✏️ Editar evento</h3>"+
+    "<p style='font-size:12.5px;color:#d9d1ba;margin:0 0 6px'>Muda nome, cenário e tipo. Fotos e vídeos do evento continuam os mesmos.</p>"+
+    "<label style='display:block;font-size:12px;color:#e8e2d0;margin:8px 0 3px'>Nome do evento</label>"+
+    "<input id='edNome71' type='text' autocomplete='off' style='width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(243,210,122,.38);background:#12121c;color:#fff;font-size:15px'>"+
+    "<label style='display:block;font-size:12px;color:#e8e2d0;margin:8px 0 3px'>Cenário</label>"+
+    "<select id='edCenario71' style='width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(243,210,122,.38);background:#12121c;color:#fff;font-size:15px'>"+
+    Object.keys(CEN71).map(k=>"<option value='"+k+"'>"+CEN71[k]+"</option>").join("")+"</select>"+
+    "<label style='display:block;font-size:12px;color:#e8e2d0;margin:8px 0 3px'>Tipo do evento</label>"+
+    "<select id='edTipo71' style='width:100%;padding:11px 12px;border-radius:12px;border:1px solid rgba(243,210,122,.38);background:#12121c;color:#fff;font-size:15px'>"+
+    "<option value='casamento'>💍 Casamento</option><option value='quinze'>👑 15 anos</option>"+
+    "<option value='crianca'>🎂 Aniversário de criança</option><option value='adulto'>🎉 Aniversário adulto</option>"+
+    "<option value='empresa'>🏢 Empresa</option><option value='igreja'>⛪ Igreja / Fim de Ano</option></select>"+
+    "<div class='linha71'><button type='button' id='edSalvar71' class='destaque'>💾 Salvar edição</button>"+
+    "<button type='button' id='edCancelar71'>Cancelar</button></div>";
+   painelAbrir71.appendChild(editar);
+   let editandoCod71="";
+   $71("edCancelar71").onclick=()=>{editar.classList.remove("aberto71");};
+   $71("edSalvar71").onclick=async()=>{
+    const nome=$71("edNome71").value.trim();
+    if(!nome){aviso("Escreva o nome do evento ✏️");$71("edNome71").focus();return;}
+    if(codigoAtual()!==editandoCod71){
+     aviso("Abra o evento de novo pra editar ✏️");return;}
+    const cenario=$71("edCenario71").value,tipo=$71("edTipo71").value;
+    if($71("inTitulo"))$71("inTitulo").value=nome;
+    if($71("inNomeFesta"))$71("inNomeFesta").value=nome;
+    if($71("inCenario"))$71("inCenario").value=cenario;
+    if($71("inTipoEvento")){
+     $71("inTipoEvento").value=tipo;
+     $71("inTipoEvento").dispatchEvent(new Event("change",{bubbles:true}));}
+    mudarTitulo(nome);
+    if(cenario!=="todos"&&window.__escolherCenario)
+     seguro(()=>window.__escolherCenario(cenario),"cenario editado v71");
+    const btn=$71("edSalvar71");btn.disabled=true;btn.textContent="⏳ Salvando…";
+    const ok=await salvarNuvem();
+    btn.disabled=false;btn.textContent="💾 Salvar edição";
+    if(ok){
+     editar.classList.remove("aberto71");
+     status("✅ Evento editado: "+nome+" · "+(CEN71[cenario]||cenario)+
+      " — fotos e vídeos continuam os mesmos ✨");
+     aviso("✅ Evento editado!");
+     if(window.__eventos67&&window.__eventos67.listar)
+      window.__eventos67.listar();
+    }else{
+     status("⚠️ A edição não salvou na nuvem agora. Confira a internet e toque em Salvar edição de novo.");
+    }
+   };
+
+   async function abrirEvento71(cod){
+    if($71("inCodigo"))$71("inCodigo").value=cod;
+    await abrirCodigo(false);
+    try{history.replaceState(null,"",location.pathname+
+     "?evento="+encodeURIComponent(cod));}catch(e){}
+   }
+
+   // ----- excluir TOTAL: arquivos do bucket + linha do evento + reserva -----
+   function caminhosDoEvento71(obj,acc){
+    if(!obj)return acc;
+    if(typeof obj==="string"){
+     const marca="/storage/v1/object/public/galeria-virtual/";
+     const i=obj.indexOf(marca);
+     if(i>=0){
+      let caminho=obj.slice(i+marca.length).split("?")[0];
+      try{caminho=decodeURIComponent(caminho);}catch(e){}
+      acc.add(caminho);}
+     return acc;}
+    if(Array.isArray(obj)){obj.forEach(v=>caminhosDoEvento71(v,acc));return acc;}
+    if(typeof obj==="object")
+     Object.values(obj).forEach(v=>caminhosDoEvento71(v,acc));
+    return acc;
+   }
+   async function listarArquivos71(prefixo,acc,profundidade){
+    if(profundidade>6)return true;
+    try{
+     const r=await fetch(SB_URL+"/storage/v1/object/list/galeria-virtual",
+      {method:"POST",headers:{...SB_H,"Content-Type":"application/json"},
+       body:JSON.stringify({prefix:prefixo,limit:1000,offset:0,
+        sortBy:{column:"name",order:"asc"}})});
+     if(!r.ok)return false;
+     const itens=await r.json();
+     for(const item of itens){
+      const caminho=prefixo+"/"+item.name;
+      if(item.id||item.metadata)acc.add(caminho);
+      else await listarArquivos71(caminho,acc,profundidade+1);
+     }
+     return true;
+    }catch(e){return false;}
+   }
+   async function apagarArquivos71(caminhos){
+    const lista=[...caminhos];
+    for(let i=0;i<lista.length;i+=100){
+     const lote=lista.slice(i,i+100);
+     const r=await fetch(SB_URL+"/storage/v1/object/galeria-virtual",
+      {method:"DELETE",headers:{...SB_H,"Content-Type":"application/json"},
+       body:JSON.stringify({prefixes:lote})});
+     if(!r.ok)return false;
+    }
+    return true;
+   }
+   async function excluirEvento71(cod,nome,btn){
+    if(!confirm("Excluir o evento \""+nome+"\" TOTAL?\n\n"+
+      "Apaga o evento, as fotos, os vídeos, as gravações e a lembrança da nuvem. "+
+      "Não tem como voltar atrás."))return;
+    const digitado=prompt("Pra confirmar a exclusão total de \""+nome+
+      "\", digite EXCLUIR:");
+    if(digitado!=="EXCLUIR"){
+     aviso("Exclusão cancelada — nada foi apagado");
+     return;}
+    if(btn){btn.disabled=true;btn.textContent="⏳ Excluindo…";}
+    try{
+     status("🗑️ Excluindo o evento "+nome+" e todos os arquivos dele…");
+     let linha=null;
+     try{
+      const r=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+       encodeURIComponent(cod)+"&select=*",{headers:SB_H});
+      if(r.ok){const rows=await r.json();linha=rows[0]||null;}
+     }catch(e){}
+     const caminhos=caminhosDoEvento71(linha,new Set());
+     const listou=await listarArquivos71(cod,caminhos,0);
+     let arquivosOk=true;
+     if(caminhos.size)arquivosOk=await apagarArquivos71(caminhos);
+     if(!arquivosOk){
+      status("⚠️ Não consegui apagar os arquivos do evento "+nome+
+       " na nuvem (permissão/internet). O evento NÃO foi excluído, pra não ficar pela metade. Tente de novo.");
+      aviso("⚠️ Exclusão não completou");
+      if(btn){btn.disabled=false;btn.textContent="🗑️ Excluir";}
+      return;}
+     const rd=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+      encodeURIComponent(cod),
+      {method:"DELETE",headers:{...SB_H,"Prefer":"return=representation"}});
+     if(!rd.ok){
+      status("⚠️ Os arquivos saíram, mas a linha do evento "+nome+
+       " não apagou (permissão/internet). Toque em excluir de novo pra terminar.");
+      aviso("⚠️ Falta apagar o registro do evento");
+      if(btn){btn.disabled=false;btn.textContent="🗑️ Excluir";}
+      return;}
+     // confere de verdade: linha sumiu?
+     let sumiu=false;
+     try{
+      const rc=await fetch(SB_URL+"/rest/v1/galeria_eventos?codigo=eq."+
+       encodeURIComponent(cod)+"&select=codigo",{headers:SB_H});
+      if(rc.ok){const rows=await rc.json();sumiu=!rows.length;}
+     }catch(e){}
+     try{localStorage.removeItem("galeria-virtual-"+cod);}catch(e){}
+     if(codigoAtual()===cod){
+      codigoAbertoNestaSessao="";
+      fotosUrls=[];videosUrls=[];pendFotos=[];pendVideos=[];
+      pendFotoCasal=null;pendMusica=null;
+      window.__pendAvatar=null;window.__pendVideoImersivo=null;
+      window.__avatarUrl="";window.__videoImersivoUrl="";
+      if($71("inCodigo"))$71("inCodigo").value="";
+      if($71("inTitulo"))$71("inTitulo").value="";
+      aplicarFotos([]);aplicarVideos([]);aplicarFotoCasal("");
+      aplicarMusica("",false);
+      if(window.__aplicarExtras)
+       seguro(()=>window.__aplicarExtras({}),"limpar evento excluido v71");
+      try{history.replaceState(null,"",location.pathname);}catch(e){}
+     }
+     status(sumiu
+      ?"🗑️ Evento "+nome+" excluído total: registro, fotos, vídeos e gravações apagados da nuvem."+
+       (listou?"":" (não consegui listar a pasta inteira; apaguei todos os arquivos que estavam no registro)")
+      :"🗑️ Evento "+nome+" excluído. Se ele reaparecer na lista, toque em excluir de novo.");
+     aviso("🗑️ Evento excluído total");
+     if(window.__eventos67&&window.__eventos67.listar)
+      window.__eventos67.listar();
+    }catch(e){
+     status("⚠️ A exclusão falhou no meio (internet?). Confira a lista e tente de novo — nada foi dado como excluído sem conferir.");
+     if(btn){btn.disabled=false;btn.textContent="🗑️ Excluir";}
+    }
+   }
+
+   // ----- cartoes: data de atualizacao + editar/excluir -----
+   let datas71={},buscandoDatas71=false;
+   async function buscarDatas71(){
+    if(buscandoDatas71)return;buscandoDatas71=true;
+    try{
+     const r=await fetch(SB_URL+"/rest/v1/galeria_eventos?select=codigo,atualizado_em&order=atualizado_em.desc&limit=60",
+      {headers:SB_H});
+     if(r.ok){const rows=await r.json();datas71={};
+      rows.forEach(ev=>{datas71[ev.codigo]=ev.atualizado_em;});}
+    }catch(e){}finally{buscandoDatas71=false;}
+   }
+   function melhorarCartoes71(){
+    [...lista71.children].forEach(card=>{
+     if(card.dataset&&card.dataset.v71)return;
+     const texto=card.textContent||"";
+     const m=texto.match(/código\s+([a-z0-9-_]+)/i);
+     if(!m)return;
+     const cod=m[1];
+     card.dataset.v71="1";card.dataset.codigo71=cod;
+     const tituloEl=card.children[0];
+     const nome=(tituloEl?tituloEl.textContent:"").replace(/^🎉\s*/,"").trim()||cod;
+     const infoEl=card.children[1];
+     if(infoEl&&datas71[cod]&&infoEl.textContent.indexOf("atualizado")<0){
+      const d=new Date(datas71[cod]);
+      if(!isNaN(d.getTime()))
+       infoEl.textContent+=" · atualizado "+
+        d.toLocaleDateString("pt-BR")+" "+
+        d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+     }
+     const linha=document.createElement("div");linha.className="acoesCard71";
+     const btnEditar=document.createElement("button");btnEditar.type="button";
+     btnEditar.textContent="✏️ Editar";
+     btnEditar.onclick=async()=>{
+      btnEditar.disabled=true;btnEditar.textContent="⏳ Abrindo…";
+      await abrirEvento71(cod);
+      editandoCod71=cod;
+      $71("edNome71").value=(($71("inTitulo")||{}).value||nome).trim();
+      if($71("inCenario"))$71("edCenario71").value=$71("inCenario").value;
+      if($71("inTipoEvento"))$71("edTipo71").value=$71("inTipoEvento").value;
+      editar.classList.add("aberto71");
+      editar.scrollIntoView({behavior:"smooth",block:"center"});
+      status("✏️ Editando "+nome+": mude nome, cenário ou tipo e toque em Salvar edição. Fotos e vídeos ficam.");
+      btnEditar.disabled=false;btnEditar.textContent="✏️ Editar";
+      if(window.__eventos67&&window.__eventos67.listar)
+       window.__eventos67.listar();
+     };
+     const btnExcluir=document.createElement("button");btnExcluir.type="button";
+     btnExcluir.className="excluir71";btnExcluir.textContent="🗑️ Excluir";
+     btnExcluir.onclick=()=>excluirEvento71(cod,nome,btnExcluir);
+     linha.appendChild(btnEditar);linha.appendChild(btnExcluir);
+     card.appendChild(linha);
+    });
+   }
+   buscarDatas71().then(melhorarCartoes71);
+   new MutationObserver(()=>{
+    buscarDatas71().then(melhorarCartoes71);
+    melhorarCartoes71();
+   }).observe(lista71,{childList:true});
+   melhorarCartoes71();
+  }
+ }
+},"controle celular v71");
+
 window.__galeriaCompleto=true;
 </script>
-<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=70" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
+<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=71" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
 <script>/* Tutorial Galeria v60: somente painel/celular; nao aparece no Quest */
 (function(){var q=new URLSearchParams(location.search).get("modo")==="quest"||/Quest|Oculus/i.test(navigator.userAgent);var b=document.getElementById("btnTutorialGaleria"),m=document.getElementById("tutorialGaleria"),v=document.getElementById("videoTutorialGaleria"),f=document.getElementById("fecharTutorialGaleria");if(!b||!m||!v||!f)return;if(q){b.style.display="none";return;}function abrir(){m.style.display="flex";v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}function fechar(){v.pause();m.style.display="none";}b.addEventListener("click",abrir);f.addEventListener("click",fechar);m.addEventListener("click",function(e){if(e.target===m)fechar();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&m.style.display!=="none")fechar();});})();</script>
 <script>/* Trava da Central (v60): lê sistemas.travado codigo galeria-virtual */
