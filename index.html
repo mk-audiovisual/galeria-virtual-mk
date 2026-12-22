@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v68</title>
+<title>Galeria Virtual MK v69</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v68</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v69</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -16709,9 +16709,162 @@ seguro(()=>{
 },"cenario castelo e fotos do video v68");
 
 
+
+// ============ v69: menu do administrador simples e bonito ============
+// Pedido dele (21/12): o menu estava complicado, com muita coisa e feio.
+// A primeira tela agora mostra so o essencial: evento atual, novo/abrir,
+// fotos, videos, foto grande, fotos do video, salvar, link e entrar.
+// Todo o restante continua existindo, recolhido em "Mais opcoes" — nenhum
+// controle, evento ou cenario foi removido; os nos sao apenas movidos,
+// entao handlers, valores e salvamento seguem os mesmos.
+seguro(()=>{
+ if(new URLSearchParams(location.search).get("modo")==="quest")return;
+ const painel=document.getElementById("painel");
+ if(!painel||document.getElementById("menuSimples69"))return;
+ const $69=id=>document.getElementById(id);
+ const css=document.createElement("style");css.id="cssMenu69";
+ css.textContent=
+  "#topo{padding:10px 12px}#titulo{font-size:21px;line-height:1.1}"+
+  "#titulo small{font-size:11.5px;opacity:.82}"+
+  "#btnTutorialGaleria{border-radius:999px!important;padding:7px 12px!important;background:rgba(10,10,16,.72)!important}"+
+  "#painel{display:flex;flex-direction:column;gap:8px;left:10px;right:10px;bottom:10px;width:auto;max-width:430px;margin:0 auto;max-height:min(84dvh,780px);padding:12px;border-radius:24px;border:1px solid rgba(243,210,122,.42);background:linear-gradient(165deg,rgba(24,20,34,.94),rgba(8,8,14,.94));box-shadow:0 18px 55px rgba(0,0,0,.55);backdrop-filter:blur(14px);scrollbar-width:thin}"+
+  "#menuSimples69{order:1}#sync64Status{order:2;margin:0!important;padding:7px 10px!important;border-radius:12px!important;font-size:11.5px!important;line-height:1.35!important;opacity:.92}"+
+  "#maisOpcoes69{order:3}#painel>input[type=file]{display:none!important}"+
+  ".cab69{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:1px 1px 9px}"+
+  ".cab69 h2{margin:0;font-family:Georgia,serif;font-size:22px;font-weight:700;color:#f3d27a;letter-spacing:.1px}"+
+  ".cab69 p{margin:2px 0 0;font-size:12px;color:#cfc7ae}"+
+  "#eventoAtual69{max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 9px;border:1px solid rgba(243,210,122,.35);border-radius:999px;background:rgba(243,210,122,.09);color:#ffe9a8;font-size:11.5px;font-weight:700}"+
+  ".grade69{display:grid;grid-template-columns:1fr 1fr;gap:8px}"+
+  ".grade69 button{display:flex;align-items:center;gap:8px;min-height:49px;margin:0;padding:10px 11px;border-radius:16px;border:1px solid rgba(243,210,122,.28);background:rgba(255,255,255,.055);color:#fff7df;font-size:14.5px;font-weight:650;text-align:left;box-shadow:none}"+
+  ".grade69 button:hover,.grade69 button:focus-visible{border-color:rgba(243,210,122,.75);background:rgba(243,210,122,.12);outline:none}"+
+  ".grade69 button.ativo69{border-color:#f3d27a;background:rgba(243,210,122,.18)}"+
+  ".ico69{display:block;font-size:18px;line-height:1;margin:0}"+
+  "#btnEntrar69{width:100%;min-height:53px;margin-top:8px;border:0;border-radius:17px;background:linear-gradient(180deg,#f0d06c,#bd8d1d);color:#211600;font-size:17px;font-weight:800;box-shadow:0 8px 24px rgba(212,175,55,.28)}"+
+  ".sub69{display:none;margin-top:9px;padding:12px;border:1px solid rgba(243,210,122,.25);border-radius:17px;background:rgba(255,255,255,.04)}"+
+  ".sub69.aberto69{display:block}.sub69 h3{margin:0 0 4px;font-family:Georgia,serif;font-size:17px;color:#f3d27a}"+
+  ".sub69>p{margin:0 0 8px;font-size:12.5px;line-height:1.45;color:#d9d1ba}"+
+  ".sub69 label{display:block!important;margin:9px 0 4px!important;font-size:12px!important;color:#e8e2d0!important}"+
+  ".sub69 input[type=text],.sub69 select{width:100%!important;padding:11px 12px!important;border-radius:12px!important;border:1px solid rgba(243,210,122,.38)!important;background:#12121c!important;color:#fff!important;font-size:15px!important}"+
+  "#btnCriarEvento67{width:100%!important;min-height:50px;margin-top:11px!important;border-radius:14px!important;font-size:15.5px!important}"+
+  "#listaEventos67>div{margin:8px 0!important;padding:11px!important;border:1px solid rgba(243,210,122,.25)!important;border-radius:15px!important;background:rgba(255,255,255,.045)!important}"+
+  "#listaEventos67 button{width:100%!important;min-height:44px;border-radius:12px!important}"+
+  "#menuSimples69 #status{margin:8px 1px 0;padding:9px 10px;border-radius:12px;background:rgba(243,210,122,.09);color:#ffe9a8;font-size:12.5px;line-height:1.45}"+
+  "#menuSimples69 #status:empty{display:none}"+
+  "#maisOpcoes69{border:1px solid rgba(243,210,122,.25);border-radius:17px;background:rgba(255,255,255,.035);overflow:hidden}"+
+  "#maisOpcoes69>summary{cursor:pointer;list-style:none;padding:13px 14px;color:#ffe9a8;font-size:15px;font-weight:750}"+
+  "#maisOpcoes69>summary::-webkit-details-marker{display:none}"+
+  "#maisOpcoes69>summary:after{content:'⌄';float:right;font-size:19px;line-height:1}"+
+  "#maisOpcoes69[open]>summary:after{content:'⌃'}"+
+  "#maisCorpo69{padding:0 9px 9px}#maisCorpo69 .sec19{margin:8px 0;border-radius:16px;border-color:rgba(243,210,122,.25);background:rgba(255,255,255,.035)}"+
+  "#maisCorpo69 .sec19>h3{font-size:16px}#maisCorpo69 .passos19,#maisCorpo69 #explicaPorta23{display:none!important}"+
+  "#eventos67.oculto69{display:none!important}"+
+  "@media(max-width:560px){#titulo small{display:none}#titulo{font-size:19px}#btnTutorialGaleria{font-size:12px!important;padding:6px 9px!important}#painel{max-height:82dvh;padding:11px;border-radius:22px}.grade69 button{min-height:48px;font-size:14px}.cab69 h2{font-size:20px}}"+
+  "@media(prefers-reduced-motion:reduce){#painel *{scroll-behavior:auto!important;transition:none!important}}";
+ document.head.appendChild(css);
+
+ const menu=document.createElement("section");menu.id="menuSimples69";
+ menu.setAttribute("aria-label","Menu principal da Galeria Virtual");
+ menu.innerHTML=
+  "<div class='cab69'><div><h2>🎉 Galeria do evento</h2>"+
+  "<p>Escolha o evento, adicione as mídias e salve.</p></div>"+
+  "<div id='eventoAtual69' title='Evento aberto agora'>Sem evento aberto</div></div>"+
+  "<div class='grade69'>"+
+  "<button type='button' id='btnNovo69' aria-expanded='false'><span class='ico69'>➕</span>Novo evento</button>"+
+  "<button type='button' id='btnAbrir69' aria-expanded='false'><span class='ico69'>📂</span>Abrir evento</button>"+
+  "<button type='button' id='btnFotos69'><span class='ico69'>📖</span>Fotos</button>"+
+  "<button type='button' id='btnVideos69'><span class='ico69'>🎥</span>Vídeos</button>"+
+  "<button type='button' id='btnFotoGrande69'><span class='ico69'>💑</span>Foto grande</button>"+
+  "<button type='button' id='btnFotosVideo69'><span class='ico69'>📸</span>Fotos do vídeo</button>"+
+  "<button type='button' id='btnSalvar69'><span class='ico69'>☁️</span>Salvar</button>"+
+  "<button type='button' id='btnLink69'><span class='ico69'>🥽</span>Link do Quest</button></div>"+
+  "<div class='sub69' id='painelNovo69'><h3>Novo evento</h3>"+
+  "<p>Um evento para cada cenário, sem misturar fotos e vídeos.</p><div id='formNovo69'></div></div>"+
+  "<div class='sub69' id='painelAbrir69'><h3>Eventos criados</h3>"+
+  "<p>Toque em abrir para carregar só as mídias daquele evento.</p><div id='lista69'></div></div>"+
+  "<button type='button' id='btnEntrar69'>🥽 Entrar na galeria</button>";
+ painel.prepend(menu);
+
+ // Move (sem recriar) o formulario e a lista da v67: handlers intactos.
+ const caixa67=$69("eventos67"),form=$69("formNovo69");
+ let extraiu69=false;
+ if(caixa67&&form){
+  ["inNovoEvento67","inNovoCenario67","inNovoTipo67"].forEach(id=>{
+   const campo=$69(id);if(!campo)return;
+   const rotulo=campo.previousElementSibling;
+   if(rotulo&&rotulo.tagName==="LABEL")form.appendChild(rotulo);
+   form.appendChild(campo);extraiu69=true;
+  });
+  const criar=$69("btnCriarEvento67");if(criar)form.appendChild(criar);
+  const lista=$69("listaEventos67");
+  if(lista)$69("lista69").appendChild(lista);
+  // o restante da caixa v67 sao atalhos duplicados do menu simples
+  if(extraiu69&&lista)caixa67.classList.add("oculto69");
+  // apos criar, a v67 rola ate a caixa antiga: rola pro menu novo
+  caixa67.scrollIntoView=()=>menu.scrollIntoView({behavior:"smooth",block:"start"});
+ }
+ const statusEl=$69("status");if(statusEl)menu.appendChild(statusEl);
+
+ // Tudo o que ja existia vai recolhido pra "Mais opcoes" (nada some).
+ const mais=document.createElement("details");mais.id="maisOpcoes69";
+ mais.innerHTML="<summary>⚙️ Mais opções</summary><div id='maisCorpo69'></div>";
+ const corpo=$69("maisCorpo69")||mais.querySelector("#maisCorpo69");
+ [...painel.children].forEach(el=>{
+  if(el===menu)return;
+  if(el.tagName==="INPUT"&&el.type==="file")return;
+  corpo.appendChild(el);
+ });
+ painel.appendChild(mais);
+
+ const clicar69=id=>{const b=$69(id);if(b)b.click();};
+ const subNovo=$69("painelNovo69"),subAbrir=$69("painelAbrir69");
+ const btnNovo=$69("btnNovo69"),btnAbrir=$69("btnAbrir69");
+ function alternar69(qual){
+  const abrirNovo=qual==="novo"&&!subNovo.classList.contains("aberto69");
+  const abrirLista=qual==="abrir"&&!subAbrir.classList.contains("aberto69");
+  subNovo.classList.toggle("aberto69",abrirNovo);
+  subAbrir.classList.toggle("aberto69",abrirLista);
+  btnNovo.classList.toggle("ativo69",abrirNovo);
+  btnAbrir.classList.toggle("ativo69",abrirLista);
+  btnNovo.setAttribute("aria-expanded",String(abrirNovo));
+  btnAbrir.setAttribute("aria-expanded",String(abrirLista));
+  if(abrirNovo){const nome=$69("inNovoEvento67");if(nome)setTimeout(()=>nome.focus(),60);}
+  if(abrirLista&&window.__eventos67&&window.__eventos67.listar)
+   seguro(()=>window.__eventos67.listar(),"listar eventos v69");
+ }
+ function fecharSubs69(){alternar69(""); }
+ btnNovo.onclick=()=>alternar69("novo");
+ btnAbrir.onclick=()=>alternar69("abrir");
+ $69("btnFotos69").onclick=()=>clicar69("btnFotos");
+ $69("btnVideos69").onclick=()=>clicar69("btnVideos");
+ $69("btnFotoGrande69").onclick=()=>clicar69("btnFotoCasal");
+ $69("btnFotosVideo69").onclick=()=>clicar69("btnFotosDoVideo68");
+ $69("btnSalvar69").onclick=()=>clicar69("btnSalvar67");
+ $69("btnLink69").onclick=()=>clicar69("btnLink67");
+ $69("btnEntrar69").onclick=()=>clicar69("btnMR");
+ if(statusEl)new MutationObserver(()=>{
+  const t=statusEl.textContent||"";
+  if(t.indexOf("✅ Evento criado:")===0||t.indexOf("📂 Evento aberto:")===0)
+   fecharSubs69();
+ }).observe(statusEl,{childList:true,characterData:true,subtree:true});
+
+ function atualizarAtual69(){
+  const chip=$69("eventoAtual69");if(!chip)return;
+  const cod=($69("inCodigo")&&$69("inCodigo").value.trim())||"";
+  const nome=($69("inTitulo")&&$69("inTitulo").value.trim())||cod;
+  const sel=$69("inCenario");
+  const cen=sel&&sel.selectedOptions&&sel.selectedOptions[0]
+   ?sel.selectedOptions[0].textContent.trim():"";
+  const texto=cod?(nome+(cen?" · "+cen:"")):"Sem evento aberto";
+  if(chip.textContent!==texto)chip.textContent=texto;
+  chip.title=cod?("Evento aberto: "+nome+" · código "+cod):"Nenhum evento aberto";
+ }
+ atualizarAtual69();setInterval(atualizarAtual69,1000);
+ window.__menuSimples69={alternar:alternar69,atualizar:atualizarAtual69};
+},"menu simples v69");
+
 window.__galeriaCompleto=true;
 </script>
-<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=68" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
+<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=69" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
 <script>/* Tutorial Galeria v60: somente painel/celular; nao aparece no Quest */
 (function(){var q=new URLSearchParams(location.search).get("modo")==="quest"||/Quest|Oculus/i.test(navigator.userAgent);var b=document.getElementById("btnTutorialGaleria"),m=document.getElementById("tutorialGaleria"),v=document.getElementById("videoTutorialGaleria"),f=document.getElementById("fecharTutorialGaleria");if(!b||!m||!v||!f)return;if(q){b.style.display="none";return;}function abrir(){m.style.display="flex";v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}function fechar(){v.pause();m.style.display="none";}b.addEventListener("click",abrir);f.addEventListener("click",fechar);m.addEventListener("click",function(e){if(e.target===m)fechar();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&m.style.display!=="none")fechar();});})();</script>
 <script>/* Trava da Central (v60): lê sistemas.travado codigo galeria-virtual */
