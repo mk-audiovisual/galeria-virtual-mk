@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v66</title>
+<title>Galeria Virtual MK v67</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v66</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v67</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -16284,9 +16284,185 @@ seguro(()=>{
  window.__vinheta59=alvo;
 },"visao lisa v59");
 
+
+// ============ v67: novo evento para cada cenario ============
+// Pedido dele (21/12): cada cenario e um evento proprio, com nome,
+// fotos e videos dele, sem misturar com o outro. Criar aqui abre um
+// evento EM BRANCO (codigo unico), ja no cenario escolhido, salva na
+// nuvem na hora e deixa os botoes de adicionar foto/video na mao.
+// Abrir um evento da lista carrega so as midias dele (abrirCodigo).
+seguro(()=>{
+ if(new URLSearchParams(location.search).get("modo")==="quest")return;
+ const painel=document.getElementById("painel");
+ if(!painel||document.getElementById("eventos67"))return;
+ const $67=id=>document.getElementById(id);
+ const CEN67={todos:"✨ Todos (escolher na porta)",praia:"🏖️ Praia",
+  jardim:"🌸 Jardim florido",salao:"💎 Salão de festa luxo",
+  anime:"🌸 Desenho / anime",montanha:"🌄 Pôr do sol na montanha",
+  video:"🎬 Vídeo imersivo do ensaio"};
+ const slug67=nome=>String(nome||"").normalize("NFD")
+  .replace(/[\u0300-\u036f]/g,"").toLowerCase()
+  .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,44);
+ let criando67=false,eventos67=[];
+ const caixa=document.createElement("div");caixa.id="eventos67";
+ caixa.style.cssText="border:1px solid rgba(212,175,55,.65);border-radius:14px;padding:11px 12px;margin:10px 0;background:rgba(0,0,0,.34)";
+ caixa.innerHTML=
+  "<h3 style='margin:0 0 4px;font-family:Georgia,serif;font-size:17px;color:#f3d27a'>🎉 Meus eventos e cenários</h3>"+
+  "<p style='font-size:12.5px;color:#e8e2d0;line-height:1.5;margin:5px 0'>Cada cenário é um <b>evento próprio</b>: você coloca o nome, escolhe o cenário, cria, e dentro dele adiciona as fotos e os vídeos dele — sem misturar com outro evento.</p>"+
+  "<label style='display:block;font-size:12px;color:#e8e2d0;margin:8px 0 3px'>Nome do novo evento</label>"+
+  "<input id='inNovoEvento67' type='text' placeholder='ex.: Casamento Ana e Pedro' autocomplete='off' style='width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px'>"+
+  "<label style='display:block;font-size:12px;color:#e8e2d0;margin:8px 0 3px'>Cenário deste evento</label>"+
+  "<select id='inNovoCenario67' style='width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px'>"+
+  Object.keys(CEN67).map(k=>"<option value='"+k+"'>"+CEN67[k]+"</option>").join("")+"</select>"+
+  "<label style='display:block;font-size:12px;color:#e8e2d0;margin:8px 0 3px'>Tipo do evento</label>"+
+  "<select id='inNovoTipo67' style='width:100%;padding:9px 11px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:#12121c;color:#fff;font-size:15px'>"+
+  "<option value='casamento'>💍 Casamento</option><option value='quinze'>👑 15 anos</option>"+
+  "<option value='crianca'>🎂 Aniversário de criança</option><option value='adulto'>🎉 Aniversário adulto</option>"+
+  "<option value='empresa'>🏢 Empresa</option><option value='igreja'>⛪ Igreja / Fim de Ano</option></select>"+
+  "<button id='btnCriarEvento67' type='button' class='destaque' style='width:100%;padding:13px;font-size:15.5px;margin:8px 0 4px'>➕ Criar novo evento neste cenário</button>"+
+  "<div id='eventoAtual67' style='color:#ffe9a8;font-size:13.5px;line-height:1.5;margin:6px 0'></div>"+
+  "<div style='display:flex;flex-wrap:wrap;gap:8px;margin:6px 0'>"+
+  "<button id='btnFotos67' type='button'>📖 Adicionar fotos</button>"+
+  "<button id='btnVideos67' type='button'>🎥 Adicionar vídeos</button>"+
+  "<button id='btnFotoCasal67' type='button'>💑 Foto grande</button>"+
+  "<button id='btnSalvar67' type='button' class='destaque'>☁️ Salvar evento</button>"+
+  "<button id='btnLink67' type='button'>🔗 Link do Quest</button></div>"+
+  "<div style='font-size:13px;color:#ffe9a8;font-weight:700;margin:10px 0 2px'>Eventos criados (toque pra abrir)</div>"+
+  "<div id='listaEventos67'><p style='font-size:12.5px;color:#e8e2d0'>Carregando eventos da nuvem…</p></div>";
+ const projetos=document.getElementById("projetos58");
+ if(projetos&&projetos.parentNode)projetos.parentNode.insertBefore(caixa,projetos);
+ else painel.prepend(caixa);
+ const clicar67=id=>{const b=$67(id);if(b)b.click();};
+ $67("btnFotos67").onclick=()=>clicar67("btnFotos");
+ $67("btnVideos67").onclick=()=>clicar67("btnVideos");
+ $67("btnFotoCasal67").onclick=()=>clicar67("btnFotoCasal");
+ $67("btnSalvar67").onclick=async()=>{
+  if(!codigoAtual()){aviso("Crie ou abra um evento primeiro 🎉");return;}
+  const ok=await salvarNuvem();
+  if(ok){status("✅ Evento salvo na nuvem ☁️ Fotos e vídeos dele já aparecem no Quest.");listar67();}
+ };
+ $67("btnLink67").onclick=()=>clicar67("btnLink");
+ function atual67(){
+  const el=$67("eventoAtual67");if(!el)return;
+  const cod=codigoAtual();
+  const nome=($67("inTitulo")&&$67("inTitulo").value.trim())||cod;
+  const cen=$67("inCenario")?$67("inCenario").value:"";
+  el.textContent=cod?("📌 Evento aberto: "+nome+" · "+(CEN67[cen]||cen)+
+   " · código "+cod+" — adicione fotos/vídeos e salve."):
+   "Nenhum evento aberto ainda — crie um acima ou abra um da lista.";
+ }
+ async function listar67(){
+  const lista=$67("listaEventos67");if(!lista)return;
+  try{
+   const r=await fetch(SB_URL+"/rest/v1/galeria_eventos?select=codigo,titulo,cenario,fotos,videos,atualizado_em&order=atualizado_em.desc&limit=60",
+    {headers:SB_H});
+   if(!r.ok)throw new Error(r.status);
+   eventos67=await r.json();
+  }catch(e){eventos67=eventos67||[];}
+  lista.innerHTML="";
+  if(!eventos67.length){
+   lista.innerHTML="<p style='font-size:12.5px;color:#e8e2d0'>Nenhum evento salvo ainda. Crie o primeiro acima 🎉</p>";
+   atual67();return;}
+  eventos67.forEach(ev=>{
+   const d=document.createElement("div");
+   d.style.cssText="border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:9px 10px;margin:7px 0;background:rgba(255,255,255,.04)";
+   const t=document.createElement("div");
+   t.style.cssText="font-size:15px;color:#ffe9a8;font-weight:700";
+   t.textContent="🎉 "+(ev.titulo||ev.codigo);
+   const s=document.createElement("div");
+   s.style.cssText="font-size:12.5px;color:#e8e2d0;margin:2px 0 6px";
+   s.textContent=(CEN67[ev.cenario]||ev.cenario||"cenário a escolher")+" · "+
+    (Array.isArray(ev.fotos)?ev.fotos.length:0)+" foto(s) · "+
+    (Array.isArray(ev.videos)?ev.videos.length:0)+" vídeo(s) · código "+ev.codigo;
+   const b=document.createElement("button");b.type="button";
+   const ativo=ev.codigo===codigoAtual();
+   b.textContent=ativo?"✅ Evento aberto agora":"📂 Abrir este evento";
+   b.disabled=ativo;
+   b.style.cssText="width:100%;padding:11px;font-size:14.5px";
+   b.onclick=async()=>{
+    $67("inCodigo").value=ev.codigo;
+    await abrirCodigo(false);
+    try{history.replaceState(null,"",location.pathname+
+     "?evento="+encodeURIComponent(ev.codigo));}catch(e){}
+    status("📂 Evento aberto: "+(ev.titulo||ev.codigo)+" ("+
+     (CEN67[ev.cenario]||ev.cenario||"")+
+     "). Fotos e vídeos que adicionar vão só pra ele. ✨");
+    listar67();};
+   d.appendChild(t);d.appendChild(s);d.appendChild(b);
+   lista.appendChild(d);
+  });
+  atual67();
+ }
+ $67("btnCriarEvento67").onclick=async()=>{
+  if(criando67)return;
+  const nome=($67("inNovoEvento67").value||"").trim();
+  const cenario=$67("inNovoCenario67").value;
+  const tipo=$67("inNovoTipo67").value;
+  if(!nome){aviso("Escreva o nome do novo evento 🎉");
+   $67("inNovoEvento67").focus();return;}
+  if(codigoAtual()&&!confirm("Criar o evento novo \""+nome+
+   "\" em branco, no cenário "+(CEN67[cenario]||cenario)+
+   "?\n\nO evento atual continua como está na nuvem (se já salvou). "+
+   "Alteração da tela ainda não salva não vai junto."))
+   return;
+  criando67=true;
+  const btn=$67("btnCriarEvento67");btn.disabled=true;
+  btn.textContent="⏳ Criando evento…";
+  try{
+   const cod=(slug67(nome)||"evento")+"-"+cenario+"-"+
+    Date.now().toString(36).slice(-4)+
+    Math.random().toString(36).slice(2,5);
+   $67("inCodigo").value=cod;
+   await abrirCodigo(true); // codigo novo: limpa fotos/videos da tela
+   // extras do evento anterior nao vao junto pro novo
+   if(window.__aplicarExtras)seguro(()=>window.__aplicarExtras({}),
+    "limpar extras v67");
+   ["inCapsulaTexto","inCapsulaData","inSaudadeNome","inVersiculo",
+    "inContagemQuando"].forEach(id=>{if($67(id))$67(id).value="";});
+   if($67("inContagem"))$67("inContagem").checked=false;
+   window.__pendCapsula=null;window.__pendHolograma=null;
+   window.__pendSaudade=null;
+   $67("inTitulo").value=nome;
+   if($67("inNomeFesta"))$67("inNomeFesta").value=nome;
+   $67("inCenario").value=cenario;
+   if($67("inTipoEvento")){
+    $67("inTipoEvento").value=tipo;
+    $67("inTipoEvento").dispatchEvent(new Event("change",{bubbles:true}));}
+   mudarTitulo(nome);
+   if(cenario!=="todos"&&window.__escolherCenario)
+    seguro(()=>window.__escolherCenario(cenario),"cenario novo v67");
+   try{history.replaceState(null,"",location.pathname+
+    "?evento="+encodeURIComponent(cod));}catch(e){}
+   status("🎉 Criando o evento "+nome+" no cenário "+
+    (CEN67[cenario]||cenario)+" e salvando na nuvem…");
+   const ok=await salvarNuvem();
+   $67("inNovoEvento67").value="";
+   if(ok){
+    status("✅ Evento criado: "+nome+" · "+(CEN67[cenario]||cenario)+
+     " (código "+cod+"). Agora toque em 📖 Adicionar fotos e "+
+     "🎥 Adicionar vídeos — vão só pra este evento. Depois ☁️ Salvar evento.");
+    aviso("🎉 Evento "+nome+" criado!");
+   }else{
+    status("⚠️ Evento "+nome+" aberto em branco (código "+cod+
+     "), mas não salvou na nuvem agora. Adicione fotos/vídeos e "+
+     "toque em ☁️ Salvar evento quando a internet voltar.");
+    aviso("⚠️ Confira a internet e salve o evento");
+   }
+   caixa.scrollIntoView({behavior:"smooth",block:"start"});
+   listar67();
+  }finally{
+   criando67=false;btn.disabled=false;
+   btn.textContent="➕ Criar novo evento neste cenário";atual67();}
+ };
+ listar67();
+ setInterval(atual67,2000);
+ window.__eventos67={slug:slug67,cenarios:CEN67,listar:listar67,
+  eventos:()=>eventos67};
+},"eventos por cenario v67");
+
 window.__galeriaCompleto=true;
 </script>
-<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=66" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
+<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=67" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
 <script>/* Tutorial Galeria v60: somente painel/celular; nao aparece no Quest */
 (function(){var q=new URLSearchParams(location.search).get("modo")==="quest"||/Quest|Oculus/i.test(navigator.userAgent);var b=document.getElementById("btnTutorialGaleria"),m=document.getElementById("tutorialGaleria"),v=document.getElementById("videoTutorialGaleria"),f=document.getElementById("fecharTutorialGaleria");if(!b||!m||!v||!f)return;if(q){b.style.display="none";return;}function abrir(){m.style.display="flex";v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}function fechar(){v.pause();m.style.display="none";}b.addEventListener("click",abrir);f.addEventListener("click",fechar);m.addEventListener("click",function(e){if(e.target===m)fechar();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&m.style.display!=="none")fechar();});})();</script>
 <script>/* Trava da Central (v60): lê sistemas.travado codigo galeria-virtual */
