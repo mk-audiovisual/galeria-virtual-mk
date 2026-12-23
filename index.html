@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v79</title>
+<title>Galeria Virtual MK v80</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v79</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v80</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -17749,6 +17749,826 @@ seguro(()=>{
 },"controle celular v71");
 
 window.__galeriaCompleto=true;
+
+/* ============ v80: HOLOGRAMA MULTI-CELULAR + GUIA + GRAVACAO/QR ============
+   Pedido dele 23/12 01:49: o mesmo link abre em 2-3 celulares e TODAS
+   as pessoas aparecem dentro da sala no Quest, lado a lado, com nome;
+   guia de corpo inteiro no celular de quem entra; audio de cada uma
+   no Quest (e o Quest ouvido por elas); gravacao da experiencia com
+   QR no celular de controle pra baixar o video final.
+   Arquitetura: sala (Quest) + controle (celular que gerou o link)
+   recebem cada convidado por WebRTC (malha: convidado -> sala e
+   convidado -> controle). Maximo 3 convidados por sala. Sinalizacao
+   Supabase Realtime broadcast com de/para (a v72 era 1-para-1).
+   Honesto: sem TURN (so STUN); gravacao = cena renderizada NESTE
+   aparelho (canvas) + audios misturados — no Quest o canvas XR pode
+   sair vazio, por isso gravar pelo celular de controle. */
+(function(){
+"use strict";
+try{
+var SB_URL80="https://pxgseazqbdsiqinrosio.supabase.co";
+var SB_KEY80="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+var MAX80=3;
+var params80=new URLSearchParams(location.search);
+var meuId80="p"+Math.random().toString(36).slice(2,9);
+var papel80="";            /* sala | controle | convidado */
+var cod80="",link80="",linkQuest80="";
+var ws80=null,ref80=1,entrou80=false,filaSinal80=[];
+var pares80={};            /* id -> {pc,nome,papel,slot,stream,video,audioEl,grupo,tela,rotulo,canvas,ctx,tex,ice:[],conectado} */
+var alvos80={};            /* convidado: id da sala/controle -> pc */
+var streamLocal80=null,mic80=null,micLigado80=false;
+var nome80="";
+var grupo80=null,seg80=null,segCarregando80=false,segFila80=[],segAtual80=null,segUltimo80=0,segIndice80=0;
+var saiu80=0,ultimoQuadro80=0;
+var grav80=null,gravPedacos80=[],gravAudioCtx80=null,gravDestino80=null,gravFontes80={},gravInicio80=0,gravAuto80=true;
+var ultimoVideo80="";
+function $(id){return document.getElementById(id);}
+function status80(t){
+  try{if(typeof status==="function")status(t);}catch(e){}
+  ["holoVivoStatus72","estadoChamada76","estadoMulti80","chamadaStatus80"].forEach(function(id){
+    var el=$(id);if(el)el.textContent=t;});
+}
+function codigoNovo80(){var c="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="";
+  for(var i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+function limparNome80(n){return String(n||"").replace(/[<>&"']/g,"").trim().slice(0,24);}
+/* --- logica pura (testavel na simulacao) --- */
+function slotLivre80(ocupados){
+  for(var i=0;i<MAX80;i++)if(ocupados.indexOf(i)<0)return i;
+  return -1;
+}
+function avaliarGuia80(b){
+  /* b={x,y,w,h} caixa da pessoa normalizada 0..1 no quadro da camera */
+  if(!b||!b.w||!b.h)return{ok:false,msg:"Não estou te vendo inteiro. Apoie o celular longe, de pé, e fique dentro da silhueta."};
+  if(b.h>0.97||b.w>0.92)return{ok:false,msg:"⚠️ Perto demais! Afaste o celular (apoie numa mesa/cadeira, uns 2,5 m) pra aparecer o corpo inteiro."};
+  if(b.h<0.45)return{ok:false,msg:"Longe demais: chegue um pouco mais perto, até preencher a silhueta da cabeça aos pés."};
+  if(b.y<0.01)return{ok:false,msg:"Sua cabeça está cortada: abaixe um pouco o celular ou afaste mais."};
+  if(b.y+b.h>0.995)return{ok:false,msg:"Seus pés estão cortados: afaste o celular ou levante um pouco ele."};
+  if(b.x<0.02||b.x+b.w>0.98)return{ok:false,msg:"Você está saindo pelo lado: fique no meio da silhueta."};
+  return{ok:true,msg:"✅ Perfeito: corpo inteiro no quadro! Pode conversar — você já está na sala como holograma."};
+}
+function mensagem80(tipo,para,extra){
+  var m={tipo:tipo,de:meuId80,papel:papel80,nome:nome80};
+  if(para)m.para=para;
+  if(extra)for(var k in extra)m[k]=extra[k];
+  return m;
+}
+/* ---------- sinalizacao ---------- */
+function conectarSinal80(cod){
+  fecharSinal80();
+  var topic="realtime:holo-"+cod.toLowerCase();
+  var url=SB_URL80.replace("https://","wss://")+"/realtime/v1/websocket?apikey="+SB_KEY80+"&vsn=1.0.0";
+  ws80=new WebSocket(url);
+  var hb=null;
+  ws80.onopen=function(){
+    ws80.send(JSON.stringify({topic:topic,event:"phx_join",
+      payload:{config:{broadcast:{ack:false,self:false},presence:{key:""}},
+      access_token:SB_KEY80},ref:String(ref80++)}));
+    hb=setInterval(function(){try{ws80.send(JSON.stringify(
+      {topic:"phoenix",event:"heartbeat",payload:{},ref:String(ref80++)}));}catch(e){}},25000);
+  };
+  ws80.onmessage=function(ev){
+    try{
+      var m=JSON.parse(ev.data);
+      if(m.event==="phx_reply"&&m.payload&&m.payload.status==="ok"&&!entrou80){
+        entrou80=true;
+        var f=filaSinal80;filaSinal80=[];
+        f.forEach(function(o){enviarSinal80(o);});
+        anunciar80();
+        return;
+      }
+      if(m.event==="broadcast"&&m.payload&&m.payload.payload)
+        tratarSinal80(m.payload.payload);
+    }catch(e){}
+  };
+  ws80.onclose=function(){if(hb)clearInterval(hb);};
+  ws80.onerror=function(){status80("Falha na conexão da chamada. Confira a internet.");};
+  ws80._topic=topic;
+}
+function enviarSinal80(obj){
+  if(!ws80||ws80.readyState!==1||!entrou80){filaSinal80.push(obj);return;}
+  ws80.send(JSON.stringify({topic:ws80._topic,event:"broadcast",
+    payload:{type:"broadcast",event:"signal",payload:obj},ref:String(ref80++)}));
+}
+function fecharSinal80(){try{if(ws80)ws80.close();}catch(e){}
+  ws80=null;entrou80=false;filaSinal80=[];}
+function anunciar80(){enviarSinal80(mensagem80("ola",null));}
+setInterval(function(){
+  if(!cod80||!entrou80)return;
+  if(papel80==="convidado"){
+    var temSala=Object.keys(alvos80).some(function(id){
+      return alvos80[id].papel==="sala"&&alvos80[id].pc.connectionState==="connected";});
+    if(!temSala)anunciar80();
+  }else anunciar80();
+},5000);
+function novoPC80(){
+  var pc=new RTCPeerConnection({iceServers:[
+    {urls:"stun:stun.l.google.com:19302"},
+    {urls:"stun:stun1.l.google.com:19302"}]});
+  return pc;
+}
+async function despejarIce80(par){
+  var f=par.ice||[];par.ice=[];
+  for(var i=0;i<f.length;i++){
+    try{await par.pc.addIceCandidate(new RTCIceCandidate(f[i]));}catch(e){}}
+}
+async function tratarSinal80(m){
+  if(!m||m.de===meuId80)return;
+  if(m.para&&m.para!==meuId80)return;
+  try{
+    if(m.tipo==="ola"){
+      if(papel80==="convidado"&&(m.papel==="sala"||m.papel==="controle")){
+        if(!alvos80[m.de])await chamarAlvo80(m.de,m.papel);
+      }else if((papel80==="sala"||papel80==="controle")&&m.papel==="convidado"){
+        /* responde presenca pra ele chamar; lotacao conferida no offer */
+        enviarSinal80(mensagem80("ola",m.de));
+      }
+    }else if(m.tipo==="offer"&&(papel80==="sala"||papel80==="controle")){
+      await receberConvidado80(m);
+    }else if(m.tipo==="answer"&&papel80==="convidado"){
+      var alvo=alvos80[m.de];if(!alvo)return;
+      await alvo.pc.setRemoteDescription(new RTCSessionDescription(m.sdp));
+      await despejarIce80(alvo);
+    }else if(m.tipo==="ice"){
+      var par=(papel80==="convidado")?alvos80[m.de]:pares80[m.de];
+      if(!par)return;
+      if(par.pc.remoteDescription){
+        try{await par.pc.addIceCandidate(new RTCIceCandidate(m.cand));}catch(e){}
+      }else par.ice.push(m.cand);
+    }else if(m.tipo==="cheio"&&papel80==="convidado"){
+      status80("⚠️ A sala já tem "+MAX80+" pessoas como holograma. Peça pra alguém sair e tente de novo.");
+    }else if(m.tipo==="tchau"){
+      if(papel80==="convidado"){
+        var a2=alvos80[m.de];
+        if(a2){try{a2.pc.close();}catch(e){}delete alvos80[m.de];}
+        if(m.papel==="sala")status80("A sala foi encerrada. Obrigado por entrar como holograma! 💙");
+      }else removerConvidado80(m.de);
+    }
+  }catch(e){status80("Erro na chamada: "+(e&&e.message||e));}
+}
+
+/* ---------- convidados na sala (Quest e controle) ---------- */
+function garantirGrupo80(){
+  if(grupo80||typeof THREE==="undefined"||typeof sala==="undefined")return grupo80;
+  grupo80=new THREE.Group();grupo80.userData.naoEsconder38=true;
+  sala.add(grupo80);
+  return grupo80;
+}
+function posicoes80(slot){
+  /* local ao grupo da porta: atras da porta -> lado a lado na sala */
+  var xs=[0,-1.18,1.18];
+  return{atras:{x:(slot-1)*0.30,y:0.90,z:-0.42},
+         fora:{x:xs[slot]||0,y:0.90,z:1.22}};
+}
+function criarBoneco80(par){
+  garantirGrupo80();if(!grupo80)return;
+  var g=new THREE.Group();
+  var canvas=document.createElement("canvas");canvas.width=270;canvas.height=480;
+  var ctx=canvas.getContext("2d");
+  var tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
+  var tela=new THREE.Mesh(new THREE.PlaneGeometry(0.96,1.70),
+    new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0.94,
+      side:THREE.DoubleSide,depthWrite:false}));
+  tela.position.y=0.90;g.add(tela);
+  var base=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.42,0.09,24),
+    new THREE.MeshStandardMaterial({color:0x123a4a,metalness:0.7,roughness:0.35,
+      emissive:0x0a2e3e}));
+  base.position.y=0.045;g.add(base);
+  var cone=new THREE.Mesh(new THREE.ConeGeometry(0.46,1.55,24,1,true),
+    new THREE.MeshBasicMaterial({color:0x6fe3ff,transparent:true,opacity:0.08,
+      side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+  cone.position.y=0.85;g.add(cone);
+  var rot=null;
+  try{rot=rotulo("💙 "+(par.nome||"Convidado"),"#aeeaff",1.35,0,1.98,0,g);}catch(e){}
+  var p=posicoes80(par.slot);
+  g.position.set(p.atras.x,0,p.atras.z);
+  grupo80.add(g);
+  par.grupo=g;par.tela=tela;par.rotulo=rot;
+  par.canvas=canvas;par.ctx=ctx;par.tex=tex;
+}
+function atualizarLista80(){
+  var nomes=Object.keys(pares80).map(function(id){
+    var p=pares80[id];
+    return (p.conectado?"✅ ":"⏳ ")+(p.nome||"Convidado");});
+  var el=$("listaMulti80");
+  if(el)el.textContent=nomes.length
+    ?("Na sala ("+nomes.length+"/"+MAX80+"): "+nomes.join(" · "))
+    :("Ninguém entrou ainda. O mesmo link pode ser aberto em até "+MAX80+" celulares ao mesmo tempo.");
+  var b=$("btnHoloVivoDesligar72");
+  if(b)b.style.display=cod80?"":"none";
+}
+async function garantirMic80(){
+  if(mic80)return mic80;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return null;
+  try{
+    mic80=await navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:true,noiseSuppression:true}});
+    mic80.getAudioTracks().forEach(function(t){
+      t.enabled=(papel80==="sala")||micLigado80;});
+  }catch(e){mic80=null;}
+  return mic80;
+}
+async function receberConvidado80(m){
+  var par=pares80[m.de];
+  if(!par){
+    var ocupados=Object.keys(pares80).map(function(id){return pares80[id].slot;});
+    var slot=slotLivre80(ocupados);
+    if(slot<0){enviarSinal80(mensagem80("cheio",m.de));return;}
+    par={id:m.de,nome:limparNome80(m.nome)||"Convidado",slot:slot,
+      pc:novoPC80(),ice:[],conectado:false,stream:null};
+    pares80[m.de]=par;
+    criarBoneco80(par);
+    var video=document.createElement("video");
+    video.playsInline=true;video.muted=true;par.video=video;
+    var audioEl=document.createElement("audio");
+    audioEl.autoplay=true;audioEl.style.display="none";
+    document.body.appendChild(audioEl);par.audioEl=audioEl;
+    par.pc.onicecandidate=function(e){
+      if(e.candidate)enviarSinal80(mensagem80("ice",m.de,{cand:e.candidate}));};
+    par.pc.ontrack=function(e){
+      var stream=e.streams&&e.streams[0];if(!stream)return;
+      par.stream=stream;
+      try{video.srcObject=stream;video.play().catch(function(){});}catch(err){}
+      try{audioEl.srcObject=stream;
+        audioEl.muted=!(papel80==="sala"&&portaAberta80());
+        audioEl.play().catch(function(){});}catch(err){}
+      ligarAudioGravacao80(par);
+    };
+    par.pc.onconnectionstatechange=function(){
+      par.conectado=(par.pc.connectionState==="connected");
+      if(par.conectado){
+        status80("✅ "+par.nome+" entrou na sala como holograma! ("+
+          Object.keys(pares80).length+"/"+MAX80+")");
+        mostrarNaSala80();
+        if(papel80==="controle"&&gravAuto80&&!grav80)iniciarGravacao80(true);
+      }
+      if(par.pc.connectionState==="failed"||
+         par.pc.connectionState==="disconnected")
+        status80("⚠️ A conexão de "+par.nome+" caiu (internet?). Ela pode entrar de novo pelo mesmo link.");
+      atualizarLista80();
+    };
+    var mic=await garantirMic80();
+    if(mic)mic.getTracks().forEach(function(tr){
+      try{par.pc.addTrack(tr,mic);}catch(e){}});
+  }
+  par.nome=limparNome80(m.nome)||par.nome;
+  if(par.rotulo){try{trocarTexto(par.rotulo,"💙 "+par.nome,"#aeeaff",1.35);}catch(e){}}
+  await par.pc.setRemoteDescription(new RTCSessionDescription(m.sdp));
+  await despejarIce80(par);
+  var ans=await par.pc.createAnswer();
+  await par.pc.setLocalDescription(ans);
+  enviarSinal80(mensagem80("answer",m.de,{sdp:par.pc.localDescription}));
+  atualizarLista80();
+}
+function removerConvidado80(id){
+  var par=pares80[id];if(!par)return;
+  try{par.pc.close();}catch(e){}
+  if(par.audioEl)par.audioEl.remove();
+  if(par.grupo&&grupo80)grupo80.remove(par.grupo);
+  if(gravFontes80[id]){try{gravFontes80[id].disconnect();}catch(e){}
+    delete gravFontes80[id];}
+  delete pares80[id];
+  status80(par.nome+" saiu da sala.");
+  atualizarLista80();
+  if(!Object.keys(pares80).length)esconderDaSala80();
+}
+function portaAberta80(){
+  try{return typeof holoPortaAberta!=="undefined"&&!!holoPortaAberta;}
+  catch(e){return false;}
+}
+function mostrarNaSala80(){
+  window.__holoVivo74=true; /* demo/gravado sai da frente */
+  try{
+    var sel=$("inHoloModo");if(sel)sel.value="porta";
+    if(typeof holoGrp!=="undefined")holoGrp.visible=true;
+    if(typeof holoTela!=="undefined")holoTela.visible=false;
+    if(typeof holoBase!=="undefined")holoBase.visible=false;
+    if(typeof holoCone!=="undefined")holoCone.visible=false;
+    if(typeof aplicarModoHolograma==="function")aplicarModoHolograma();
+    if(typeof holoTela!=="undefined")holoTela.visible=false;
+    if(typeof holoRotulo!=="undefined")
+      trocarTexto(holoRotulo,portaAberta80()
+        ?"💙 Quem não pôde vir, veio":"🚪 Toque pra abrir… tem gente aqui 💙",
+        "#aeeaff",2.0);
+  }catch(e){}
+  garantirGrupo80();
+  carregarSeg80();
+}
+function esconderDaSala80(){
+  window.__holoVivo74=false;
+  try{
+    if(typeof holoTela!=="undefined")holoTela.visible=true;
+    if(typeof holoBase!=="undefined")holoBase.visible=true;
+    if(typeof aplicarModoHolograma==="function")aplicarModoHolograma();
+  }catch(e){}
+}
+/* recorte de fundo de TODOS os convidados (uma segmentacao, rodizio) */
+function carregarSeg80(){
+  if(seg80||segCarregando80)return;
+  segCarregando80=true;
+  var sc=document.createElement("script");
+  sc.src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js";
+  sc.onload=function(){
+    try{
+      seg80=new SelfieSegmentation({locateFile:function(f){
+        return "https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/"+f;}});
+      seg80.setOptions({modelSelection:1});
+      seg80.onResults(desenharSeg80);
+    }catch(e){seg80=null;}
+    segCarregando80=false;
+  };
+  sc.onerror=function(){segCarregando80=false;
+    status80("Recorte inteligente não carregou (internet?). Os hologramas aparecem com o fundo, em efeito de luz.");};
+  document.head.appendChild(sc);
+}
+function desenharSeg80(res){
+  var par=segAtual80;if(!par||!par.ctx)return;
+  try{
+    var w=par.canvas.width,h=par.canvas.height,g=par.ctx;
+    g.save();g.clearRect(0,0,w,h);
+    g.drawImage(res.segmentationMask,0,0,w,h);
+    g.globalCompositeOperation="source-in";
+    var v=res.image,vw=v.videoWidth||v.width,vh=v.videoHeight||v.height;
+    if(vw&&vh){var p=Math.max(w/vw,h/vh),dw=vw*p,dh=vh*p;
+      g.drawImage(v,(w-dw)/2,(h-dh)/2,dw,dh);}
+    g.restore();
+    if(par.tex)par.tex.needsUpdate=true;
+    par.recortado=true;
+  }catch(e){}
+}
+function desenharSemRecorte80(par){
+  try{
+    var v=par.video;if(!v||v.readyState<2||!v.videoWidth)return;
+    var w=par.canvas.width,h=par.canvas.height,g=par.ctx;
+    var p=Math.max(w/v.videoWidth,h/v.videoHeight);
+    var dw=v.videoWidth*p,dh=v.videoHeight*p;
+    g.clearRect(0,0,w,h);
+    g.globalAlpha=0.92;
+    g.drawImage(v,(w-dw)/2,(h-dh)/2,dw,dh);
+    g.globalAlpha=1;
+    if(par.tex)par.tex.needsUpdate=true;
+  }catch(e){}
+}
+function vigiar80(){
+  requestAnimationFrame(vigiar80);
+  var agora=performance.now()/1000;
+  var dt=ultimoQuadro80?Math.min(0.05,agora-ultimoQuadro80):0.016;
+  ultimoQuadro80=agora;
+  var ids=Object.keys(pares80);
+  if(!ids.length)return;
+  try{
+    if(grupo80&&typeof holoGrp!=="undefined"){
+      grupo80.position.copy(holoGrp.position);
+      grupo80.rotation.copy(holoGrp.rotation);
+      grupo80.visible=holoGrp.visible;
+    }
+  }catch(e){}
+  var aberta=portaAberta80();
+  saiu80=aberta?Math.min(1,saiu80+dt/2.2):Math.max(0,saiu80-dt/1.1);
+  var e=saiu80*saiu80*(3-2*saiu80);
+  ids.forEach(function(id){
+    var par=pares80[id];if(!par.grupo)return;
+    var p=posicoes80(par.slot);
+    var andando=(saiu80>0&&saiu80<1)?Math.abs(Math.sin(agora*5.2+par.slot))*0.03:0;
+    par.grupo.position.set(
+      p.atras.x+(p.fora.x-p.atras.x)*e,andando,
+      p.atras.z+(p.fora.z-p.atras.z)*e);
+    if(par.audioEl)par.audioEl.muted=!(papel80==="sala"&&aberta);
+    if(par.video&&par.video.paused&&par.video.readyState>=2)
+      par.video.play().catch(function(){});
+  });
+  /* rodizio da segmentacao: ~10 quadros/s no total, dividido */
+  if(seg80&&agora-segUltimo80>0.1){
+    segUltimo80=agora;
+    segIndice80=(segIndice80+1)%ids.length;
+    var par2=pares80[ids[segIndice80]];
+    if(par2&&par2.video&&par2.video.readyState>=2&&par2.video.videoWidth){
+      segAtual80=par2;
+      seg80.send({image:par2.video}).catch(function(){});
+    }
+  }else if(!seg80){
+    ids.forEach(function(id){desenharSemRecorte80(pares80[id]);});
+  }
+}
+requestAnimationFrame(vigiar80);
+
+/* ---------- lado de quem entra (celular do convidado) ---------- */
+async function chamarAlvo80(id,papelAlvo){
+  if(!streamLocal80)return;
+  var pc=novoPC80();
+  var alvo={id:id,papel:papelAlvo,pc:pc,ice:[]};
+  alvos80[id]=alvo;
+  streamLocal80.getTracks().forEach(function(tr){pc.addTrack(tr,streamLocal80);});
+  pc.onicecandidate=function(e){
+    if(e.candidate)enviarSinal80(mensagem80("ice",id,{cand:e.candidate}));};
+  pc.ontrack=function(e){
+    var a=$("chamadaAudio80");
+    if(a&&e.streams[0]){a.srcObject=e.streams[0];a.play().catch(function(){});}
+  };
+  pc.onconnectionstatechange=function(){
+    if(pc.connectionState==="connected")
+      status80(papelAlvo==="sala"
+        ?"✅ Você entrou na sala como holograma! Fique de corpo inteiro e converse. 💙"
+        :"✅ Conectado ao celular de controle (gravação da experiência).");
+    if(pc.connectionState==="failed"){
+      status80("⚠️ Não fechou a conexão (rede muito fechada?). Tente no Wi-Fi.");
+      setTimeout(function(){
+        if(alvos80[id]===alvo){delete alvos80[id];anunciar80();}
+      },3000);
+    }
+  };
+  var offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  enviarSinal80(mensagem80("offer",id,{sdp:pc.localDescription}));
+}
+var guiaSeg80=null,guiaCanvas80=null,guiaUltimo80=0;
+function medirGuia80(){
+  var prev=$("chamadaPreview80");if(!prev||prev.readyState<2)return;
+  if(guiaSeg80){
+    if(performance.now()-guiaUltimo80>700){
+      guiaUltimo80=performance.now();
+      guiaSeg80.send({image:prev}).catch(function(){});
+    }
+    return;
+  }
+  /* reserva: deteccao de rosto do navegador, se houver */
+  if(window.FaceDetector){
+    if(performance.now()-guiaUltimo80<900)return;
+    guiaUltimo80=performance.now();
+    try{
+      new FaceDetector({fastMode:true}).detect(prev).then(function(faces){
+        if(!faces||!faces.length){mostrarGuia80(avaliarGuia80(null));return;}
+        var b=faces[0].boundingBox,vw=prev.videoWidth||1,vh=prev.videoHeight||1;
+        /* rosto grande = perto demais; estima corpo a partir do rosto */
+        var altCorpo=Math.min(1.2,(b.height/vh)*7.5);
+        mostrarGuia80(avaliarGuia80({x:0.25,y:Math.max(0,b.y/vh-0.04),
+          w:0.5,h:altCorpo}));
+      }).catch(function(){});
+    }catch(e){}
+  }
+}
+function mostrarGuia80(r){
+  var el=$("guiaStatus80");if(!el)return;
+  el.textContent=r.msg;
+  el.style.background=r.ok?"rgba(20,90,40,.85)":"rgba(120,60,0,.88)";
+  var sil=$("silhueta80");
+  if(sil)sil.style.borderColor=r.ok?"#37e08b":"#ffb347";
+}
+function ligarGuia80(){
+  var prev=$("chamadaPreview80");if(!prev)return;
+  guiaCanvas80=document.createElement("canvas");
+  guiaCanvas80.width=90;guiaCanvas80.height=160;
+  var sc=document.createElement("script");
+  sc.src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js";
+  sc.onload=function(){
+    try{
+      guiaSeg80=new SelfieSegmentation({locateFile:function(f){
+        return "https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/"+f;}});
+      guiaSeg80.setOptions({modelSelection:1});
+      guiaSeg80.onResults(function(res){
+        try{
+          var g=guiaCanvas80.getContext("2d",{willReadFrequently:true});
+          g.clearRect(0,0,90,160);
+          g.drawImage(res.segmentationMask,0,0,90,160);
+          var d=g.getImageData(0,0,90,160).data;
+          var minX=90,minY=160,maxX=-1,maxY=-1;
+          for(var y=0;y<160;y+=2)for(var x=0;x<90;x+=2){
+            if(d[(y*90+x)*4]>110){
+              if(x<minX)minX=x;if(x>maxX)maxX=x;
+              if(y<minY)minY=y;if(y>maxY)maxY=y;
+            }
+          }
+          if(maxX<0){mostrarGuia80(avaliarGuia80(null));return;}
+          mostrarGuia80(avaliarGuia80({
+            x:minX/90,y:minY/160,w:(maxX-minX)/90,h:(maxY-minY)/160}));
+        }catch(e){}
+      });
+    }catch(e){guiaSeg80=null;}
+  };
+  sc.onerror=function(){guiaSeg80=null;};
+  document.head.appendChild(sc);
+  setInterval(medirGuia80,350);
+}
+function mostrarTelaConvidado80(){
+  if($("telaChamada80"))return;
+  var d=document.createElement("div");d.id="telaChamada80";
+  d.style.cssText="position:fixed;inset:0;z-index:99999;background:#0b1220;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:16px;text-align:center;font-family:system-ui,sans-serif;overflow:auto";
+  d.innerHTML=
+    '<div style="font-size:24px;font-weight:800">👻 Entrar na sala como holograma</div>'
+    +'<p style="max-width:440px;margin:0;line-height:1.45">Apoie o celular <b>longe, numa mesa ou cadeira (uns 2,5 m)</b>, de pé na frente dele, com boa luz. '
+    +'Você tem que aparecer <b>inteiro, da cabeça aos pés</b>, dentro da silhueta — é assim que você fica em pé dentro da sala no Quest. '
+    +'A experiência pode ser gravada pra lembrança do cliente. 💙</p>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">'
+    +'<input id="nomeConvidado80" placeholder="Seu nome (aparece na sala)" maxlength="24" '
+    +'style="padding:12px 14px;border-radius:999px;border:2px solid #d4af37;font-size:16px;min-width:210px">'
+    +'<button id="btnEntrar80" style="background:linear-gradient(180deg,#7fe3ff,#1d9fd1);color:#04222f;border:0;border-radius:999px;padding:13px 24px;font-size:17px;font-weight:800">Entrar na sala</button></div>'
+    +'<div style="position:relative;width:min(76vw,330px);aspect-ratio:9/16">'
+    +'<video id="chamadaPreview80" playsinline muted style="width:100%;height:100%;object-fit:cover;border-radius:18px;border:3px solid #d4af37;background:#000"></video>'
+    +'<div id="silhueta80" style="position:absolute;left:22%;right:22%;top:3%;bottom:3%;border:3px dashed #ffb347;border-radius:999px 999px 26px 26px;pointer-events:none"></div>'
+    +'<div style="position:absolute;left:0;right:0;top:6px;font-size:13px;font-weight:700;text-shadow:0 1px 4px #000">cabeça aqui</div>'
+    +'<div style="position:absolute;left:0;right:0;bottom:6px;font-size:13px;font-weight:700;text-shadow:0 1px 4px #000">pés aqui</div></div>'
+    +'<div id="guiaStatus80" style="max-width:440px;padding:10px 14px;border-radius:14px;background:rgba(120,60,0,.88);line-height:1.4">Toque em “Entrar na sala” e posicione o celular longe, pegando seu corpo inteiro.</div>'
+    +'<audio id="chamadaAudio80" autoplay></audio>'
+    +'<div id="chamadaStatus80">Esperando você entrar…</div>'
+    +'<button id="btnChamadaDesligar80" style="background:#c0392b;color:#fff;border:0;border-radius:999px;padding:13px 26px;font-size:17px;font-weight:800">Sair da sala</button>'
+    +'<p style="font-size:13px;opacity:.85;max-width:440px;margin:0">Podem entrar até '+MAX80+' celulares pelo mesmo link, todos aparecem lado a lado na sala. '
+    +'Você ouve quem está no Quest e sua voz sai lá dentro. Precisa de internet; Wi-Fi funciona melhor.</p>';
+  document.body.appendChild(d);
+  try{$("nomeConvidado80").value=localStorage.getItem("mk-holo-nome80")||"";}catch(e){}
+  $("btnEntrar80").onclick=function(){entrarConvidado80();};
+  $("btnChamadaDesligar80").onclick=function(){encerrar80(true);d.remove();};
+}
+async function entrarConvidado80(){
+  nome80=limparNome80(($("nomeConvidado80")||{}).value)||"Convidado";
+  try{localStorage.setItem("mk-holo-nome80",nome80);}catch(e){}
+  var btn=$("btnEntrar80");if(btn){btn.disabled=true;btn.textContent="Abrindo câmera…";}
+  try{
+    streamLocal80=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:"user",width:{ideal:720},height:{ideal:1280},
+        frameRate:{ideal:24,max:30}},
+      audio:{echoCancellation:true,noiseSuppression:true}});
+  }catch(e){
+    status80("Não consegui abrir sua câmera. Permita câmera e microfone e toque de novo.");
+    if(btn){btn.disabled=false;btn.textContent="Entrar na sala";}
+    return;
+  }
+  var prev=$("chamadaPreview80");
+  if(prev){prev.srcObject=streamLocal80;prev.muted=true;
+    prev.play().catch(function(){});}
+  if(btn)btn.textContent="✅ Você está entrando…";
+  ligarGuia80();
+  conectarSinal80(cod80);
+  status80("Conectando com a sala… fique de corpo inteiro dentro da silhueta.");
+}
+/* ---------- sala / controle ---------- */
+function abrirSala80(cod){
+  papel80="sala";cod80=cod;nome80="Sala (Quest)";
+  mostrarNaSala80();
+  garantirMic80();
+  conectarSinal80(cod);
+  status80("📞 Sala do holograma aberta no Quest. Até "+MAX80+
+    " celulares podem entrar pelo mesmo link; todos esperam atrás da porta e saem lado a lado.");
+  atualizarLista80();
+}
+function gerar80(){
+  var cod=codigoNovo80();
+  papel80="controle";cod80=cod;nome80="Controle MK";
+  link80=location.origin+location.pathname+"?chamada="+cod;
+  var codEv="";try{codEv=(document.getElementById("inCodigo")||{}).value||"";}catch(e){}
+  linkQuest80=location.origin+location.pathname+"?holo-sala="+cod+
+    "&modo=quest"+(codEv?"&evento="+encodeURIComponent(codEv):"");
+  var el=$("holoVivoLink72");
+  if(el)el.innerHTML="Link pra entrar (pode abrir em até "+MAX80+
+    " celulares ao mesmo tempo): "+link80+"  (código "+cod+")"
+    +"<br><br>🥽 <b>Link da sala pro Quest</b> (abra no óculos pra todos aparecerem lá):<br>"+linkQuest80;
+  ["btnHoloVivoWhats72","btnHoloVivoCopiar72","btnHoloVivoDesligar72"]
+    .forEach(function(id){var b=$(id);if(b)b.style.display="";});
+  mostrarNaSala80();
+  garantirMic80();
+  conectarSinal80(cod);
+  status80("📞 Sala aberta! Mande o MESMO link pra até "+MAX80+
+    " pessoas e abra o link da sala no Quest. Este celular é o controle: grava a experiência e mostra o QR no final.");
+  atualizarLista80();
+  montarControles80();
+  return cod;
+}
+function encerrar80(avisar){
+  if(avisar!==false&&cod80)enviarSinal80(mensagem80("tchau",null));
+  Object.keys(pares80).slice().forEach(removerConvidado80);
+  Object.keys(alvos80).forEach(function(id){
+    try{alvos80[id].pc.close();}catch(e){}});
+  alvos80={};
+  if(streamLocal80){streamLocal80.getTracks().forEach(function(t){t.stop();});
+    streamLocal80=null;}
+  if(mic80){mic80.getTracks().forEach(function(t){t.stop();});mic80=null;}
+  fecharSinal80();
+  cod80="";link80="";linkQuest80="";
+  esconderDaSala80();
+  var el=$("holoVivoLink72");if(el)el.innerHTML="";
+  status80("Chamada encerrada. O holograma gravado/demonstração continua como estava.");
+  atualizarLista80();
+}
+
+/* ---------- gravacao da experiencia + QR ---------- */
+function ligarAudioGravacao80(par){
+  if(!gravAudioCtx80||!gravDestino80||!par.stream)return;
+  if(gravFontes80[par.id])return;
+  try{
+    if(!par.stream.getAudioTracks().length)return;
+    var fonte=gravAudioCtx80.createMediaStreamSource(par.stream);
+    fonte.connect(gravDestino80);
+    gravFontes80[par.id]=fonte;
+  }catch(e){}
+}
+function mimeGravacao80(){
+  var lista=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4",
+    "video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+  return lista.find(function(m){try{
+    return typeof MediaRecorder!=="undefined"&&MediaRecorder.isTypeSupported(m);
+  }catch(e){return false;}})||"";
+}
+async function iniciarGravacao80(automatica){
+  if(grav80)return;
+  var cv=(typeof renderer!=="undefined")?renderer.domElement:null;
+  if(!cv||!cv.captureStream||typeof MediaRecorder==="undefined"){
+    status80("⚠️ Este aparelho não grava a cena pelo navegador. Grave pelo celular de controle.");
+    return;
+  }
+  try{
+    var stream=cv.captureStream(30);
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(AC){
+      gravAudioCtx80=new AC();
+      gravDestino80=gravAudioCtx80.createMediaStreamDestination();
+      Object.keys(pares80).forEach(function(id){
+        ligarAudioGravacao80(pares80[id]);});
+      var mic=await garantirMic80();
+      if(mic&&mic.getAudioTracks().length){
+        try{gravAudioCtx80.createMediaStreamSource(mic)
+          .connect(gravDestino80);}catch(e){}
+      }
+      gravDestino80.stream.getAudioTracks().forEach(function(t){
+        stream.addTrack(t);});
+      if(gravAudioCtx80.state==="suspended")
+        gravAudioCtx80.resume().catch(function(){});
+    }
+    var mime=mimeGravacao80();
+    grav80=new MediaRecorder(stream,mime
+      ?{mimeType:mime,videoBitsPerSecond:5000000}
+      :{videoBitsPerSecond:5000000});
+    gravPedacos80=[];gravInicio80=Date.now();
+    grav80.ondataavailable=function(e){
+      if(e.data&&e.data.size)gravPedacos80.push(e.data);};
+    grav80.onstop=function(){finalizarGravacao80(mime);};
+    grav80.start(500);
+    status80("🎥 Gravando a experiência"+(automatica?" (começou sozinha quando o primeiro holograma entrou)":"")+
+      ": cena deste aparelho + vozes dos hologramas. Toque em parar pra gerar o vídeo e o QR Code.");
+    atualizarBotaoGrav80();
+  }catch(e){
+    grav80=null;
+    status80("⚠️ Não deu pra gravar neste aparelho: "+(e&&e.message||e));
+  }
+}
+function pararGravacao80(){
+  if(!grav80)return;
+  var rec=grav80;grav80=null;
+  try{rec.stop();}catch(e){}
+  atualizarBotaoGrav80();
+}
+async function finalizarGravacao80(mime){
+  var tipo=(mime||"video/webm").split(";")[0];
+  var blob=new Blob(gravPedacos80,{type:tipo});
+  gravPedacos80=[];
+  Object.keys(gravFontes80).forEach(function(id){
+    try{gravFontes80[id].disconnect();}catch(e){}});
+  gravFontes80={};
+  if(gravAudioCtx80){try{gravAudioCtx80.close();}catch(e){}}
+  gravAudioCtx80=null;gravDestino80=null;
+  if(blob.size<20000){
+    status80("⚠️ A gravação saiu vazia neste aparelho (no Quest o navegador pode não liberar a tela). Grave pelo celular de controle, que mostra a mesma sala.");
+    return;
+  }
+  var ext=tipo.indexOf("mp4")>=0?"mp4":"webm";
+  var arquivo=new File([blob],"experiencia-holograma."+ext,{type:tipo});
+  var cod="";
+  try{cod=(typeof codigoAtual==="function")?codigoAtual():"";}catch(e){}
+  if(cod&&typeof subirArquivo==="function"){
+    try{
+      status80("☁️ Subindo o vídeo da experiência pra gerar o QR Code…");
+      ultimoVideo80=await subirArquivo(cod,arquivo,"gravacoes-holograma");
+      mostrarQr80(ultimoVideo80);
+      status80("✅ Vídeo da experiência pronto! Mostre o QR Code deste celular pra pessoa escanear e baixar.");
+      return;
+    }catch(e){
+      status80("⚠️ Não consegui subir o vídeo (internet?). Baixe aqui neste celular e mande depois.");
+    }
+  }else{
+    status80("⚠️ Sem evento aberto não dá pra gerar QR de download. Abra/salve o evento e grave de novo — ou baixe o vídeo aqui neste celular.");
+  }
+  mostrarDownloadLocal80(arquivo);
+}
+function carregarQr80(cb){
+  if(window.QRCode){cb(true);return;}
+  var s=document.createElement("script");s.src="assets/qrcode.min.js";
+  s.onload=function(){cb(!!window.QRCode);};
+  s.onerror=function(){
+    var s2=document.createElement("script");
+    s2.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+    s2.onload=function(){cb(!!window.QRCode);};
+    s2.onerror=function(){cb(false);};
+    document.head.appendChild(s2);};
+  document.head.appendChild(s);
+}
+function mostrarQr80(link){
+  var d=$("qrExperiencia80");
+  if(!d){
+    d=document.createElement("div");d.id="qrExperiencia80";
+    d.style.cssText="position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;background:rgba(5,4,10,.88);padding:16px;font-family:system-ui,sans-serif";
+    d.innerHTML="<div style='background:linear-gradient(180deg,#1c1830,#100d1c);border:2px solid rgba(212,175,55,.7);border-radius:22px;padding:20px;max-width:min(94vw,430px);text-align:center;color:#fff'>"
+      +"<h2 style='margin:0 0 4px;font-family:Georgia,serif;color:#f3d27a'>🎁 Vídeo da experiência pronto!</h2>"
+      +"<p style='margin:5px 0;line-height:1.45'>Aponte a câmera do celular pra esse QR Code e baixe o vídeo com todo mundo conversando dentro do Quest 💛</p>"
+      +"<div id='qrCaixa80' style='margin:12px auto;background:#fff;padding:10px;border-radius:14px;width:230px;height:230px'></div>"
+      +"<p id='qrLink80' style='word-break:break-all;font-size:12px;color:#ffe9a8'></p>"
+      +"<div style='display:flex;gap:8px;justify-content:center;flex-wrap:wrap'>"
+      +"<button type='button' id='qrCopiar80'>📋 Copiar link</button>"
+      +"<button type='button' id='qrWhats80'>📲 Mandar no WhatsApp</button>"
+      +"<button type='button' id='qrFechar80'>✕ Fechar</button></div></div>";
+    document.body.appendChild(d);
+    $("qrFechar80").onclick=function(){d.style.display="none";};
+    $("qrCopiar80").onclick=function(){
+      if(navigator.clipboard)navigator.clipboard.writeText(ultimoVideo80)
+        .then(function(){status80("Link do vídeo copiado!");});};
+    $("qrWhats80").onclick=function(){
+      window.open("https://wa.me/?text="+encodeURIComponent(
+        "Oi! Aqui está o vídeo da sua experiência na Galeria Virtual MK: "+
+        ultimoVideo80),"_blank");};
+  }
+  d.style.display="flex";
+  $("qrLink80").textContent=link;
+  carregarQr80(function(ok){
+    var caixa=$("qrCaixa80");if(!caixa)return;
+    caixa.innerHTML="";
+    if(ok){try{new window.QRCode(caixa,{text:link,width:210,height:210,
+      correctLevel:window.QRCode.CorrectLevel.M});}catch(e){}}
+    else caixa.innerHTML="<p style='color:#14102c;font-weight:700;padding-top:90px'>Use o link abaixo 👇</p>";
+  });
+}
+function mostrarDownloadLocal80(arquivo){
+  var url=URL.createObjectURL(arquivo);
+  var a=document.createElement("a");
+  a.href=url;a.download=arquivo.name;
+  a.textContent="⬇️ Baixar vídeo da experiência neste celular";
+  a.style.cssText="display:block;margin-top:8px;font-weight:800;color:#7fe3ff";
+  var alvo=$("controlesMulti80")||document.body;
+  alvo.appendChild(a);
+}
+/* ---------- controles no painel / secao visivel ---------- */
+function atualizarBotaoGrav80(){
+  var b=$("btnGravar80");if(!b)return;
+  b.textContent=grav80?"⏹️ Parar gravação e gerar QR Code"
+    :"🎥 Gravar experiência (cena + vozes)";
+}
+function montarControles80(){
+  if($("controlesMulti80"))return true;
+  var alvo=$("holoVisivel76")||$("secHoloVivo72");
+  if(!alvo)return false;
+  var box=document.createElement("div");box.id="controlesMulti80";
+  box.style.cssText="margin-top:9px;padding:11px;border:1px solid rgba(111,227,255,.65);border-radius:14px;background:rgba(0,40,60,.4);color:#eaf8ff";
+  box.innerHTML=
+    "<div style='font-weight:800;color:#aeeaff;margin-bottom:4px'>👥 Até "+MAX80+" pessoas no mesmo link</div>"
+    +"<p style='margin:0 0 8px;font-size:12.5px;line-height:1.45'>Mande o <b>mesmo link</b> pra 2 ou 3 celulares: todos aparecem <b>lado a lado dentro da sala</b> no Quest, com nome, esperando atrás da porta. "
+    +"No celular de cada um tem guia de <b>corpo inteiro</b> (celular apoiado longe). A voz de cada um sai no Quest e eles ouvem quem está lá.</p>"
+    +"<div id='listaMulti80' style='font-size:13px;color:#ffe9a8;margin-bottom:8px'></div>"
+    +"<button type='button' id='btnGravar80' style='display:block;width:100%;min-height:50px;border-radius:13px;border:0;background:linear-gradient(180deg,#ff9ec4,#d14d7a);color:#2a0014;font-weight:800;font-size:15.5px;cursor:pointer'>🎥 Gravar experiência (cena + vozes)</button>"
+    +"<label style='display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px'>"
+    +"<input type='checkbox' id='chkGravAuto80' checked> Gravar sozinho quando o primeiro holograma entrar (neste celular de controle)</label>"
+    +"<button type='button' id='btnFalar80' style='display:block;width:100%;min-height:42px;margin-top:7px;border-radius:12px;border:1px solid rgba(243,210,122,.45);background:transparent;color:#ffe9a8;font-weight:700;cursor:pointer'>🎙️ Falar com os hologramas (microfone deste celular)</button>"
+    +"<p style='margin:8px 0 0;font-size:12px;line-height:1.45;opacity:.9'>A gravação pega a <b>cena renderizada neste aparelho</b> + as vozes. "
+    +"No Quest o navegador pode não liberar a tela virtual (sair vazia) — por isso grave pelo <b>celular de controle</b>, que mostra a mesma sala. "
+    +"Ao parar, sobe o vídeo e mostra o <b>QR Code aqui</b> pra escanear e baixar.</p>";
+  alvo.appendChild(box);
+  $("btnGravar80").onclick=function(){
+    if(grav80)pararGravacao80();else iniciarGravacao80(false);};
+  $("chkGravAuto80").onchange=function(e){gravAuto80=!!e.target.checked;};
+  $("btnFalar80").onclick=async function(){
+    micLigado80=!micLigado80;
+    var mic=await garantirMic80();
+    if(mic)mic.getAudioTracks().forEach(function(t){t.enabled=micLigado80;});
+    this.textContent=micLigado80
+      ?"🔇 Parar de falar (microfone ligado)"
+      :"🎙️ Falar com os hologramas (microfone deste celular)";
+    status80(micLigado80?"🎙️ Seu microfone está aberto pros hologramas."
+      :"Microfone deste celular fechado.");
+  };
+  atualizarLista80();atualizarBotaoGrav80();
+  return true;
+}
+setInterval(montarControles80,900);
+/* ---------- inicio ---------- */
+var chamadaCod80=(params80.get("chamada")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+var salaCod80=(params80.get("holo-sala")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+window.__holo80AbrirSala=abrirSala80;
+window.__holo80={
+  gerar:gerar80,encerrar:encerrar80,abrirSala:abrirSala80,
+  get link(){return link80;},
+  get linkQuest(){return linkQuest80;},
+  participantes:function(){return Object.keys(pares80).map(function(id){
+    var p=pares80[id];return{nome:p.nome,slot:p.slot,conectado:p.conectado};});},
+  gravar:function(){return grav80?pararGravacao80():iniciarGravacao80(false);},
+  _teste:{slotLivre:slotLivre80,avaliarGuia:avaliarGuia80,
+    mensagem:mensagem80,MAX:MAX80,posicoes:posicoes80}
+};
+if(chamadaCod80){
+  papel80="convidado";cod80=chamadaCod80;
+  if(document.readyState==="loading")
+    document.addEventListener("DOMContentLoaded",mostrarTelaConvidado80);
+  else mostrarTelaConvidado80();
+}else if(salaCod80){
+  /* sala aberta depois que o painel v72 montar (iniciar72 chama) */
+  window.__holo80SalaPendente=salaCod80;
+}
+}catch(e){if(window.console)console.warn("[galeria] holograma multi v80",e);}
+})();
+
 /* v72+v73 holograma vivo + porta (dentro do modulo, mesmo escopo da sala) */
 (function(){
 "use strict";
@@ -18053,25 +18873,15 @@ function montarPainel72(){
     +'<input type="range" id="inHoloPosZ72" min="-30" max="30" value="0">';
   painel.appendChild(sec);
   var linkAtual="";
-  $("btnHoloVivoLink72").onclick=function(){
-    var cod=codigoNovo72();
-    linkAtual=location.origin+location.pathname+"?chamada="+cod;
-    var codEv72="";try{codEv72=(document.getElementById("inCodigo")||{}).value||"";}catch(e){}
-    var linkQuest72=location.origin+location.pathname+"?holo-sala="+cod+"&modo=quest"+(codEv72?"&evento="+encodeURIComponent(codEv72):"");
-    $("holoVivoLink72").innerHTML="Link pra pessoa entrar: "+linkAtual+"  (código "+cod+")"
-      +"<br><br>🥽 <b>Link da sala pro Quest</b> (abra no óculos pra pessoa aparecer lá):<br>"+linkQuest72;
-    $("btnHoloVivoWhats72").style.display="";$("btnHoloVivoCopiar72").style.display="";
-    abrirSala72(cod);
-    status72("📞 Sala aberta! Mande o link pra pessoa e abra o link da sala no Quest. Ela espera atrás da porta: aproxime-se e toque na porta pra ela sair pra sala.");
-  };
+  $("btnHoloVivoLink72").onclick=function(){if(window.__holo80)window.__holo80.gerar();};
   $("btnHoloVivoWhats72").onclick=function(){
     var txt=encodeURIComponent("Oi! Entra nesse link pra aparecer como holograma dentro da sala: "+linkAtual);
-    window.open("https://wa.me/?text="+txt,"_blank");
+    window.open("https://wa.me/?text="+encodeURIComponent("Oi! Entra nesse link pra aparecer como holograma dentro da sala (pode abrir em ate 3 celulares ao mesmo tempo): "+((window.__holo80&&window.__holo80.link)||linkAtual)),"_blank");
   };
   $("btnHoloVivoCopiar72").onclick=function(){
-    if(navigator.clipboard)navigator.clipboard.writeText(linkAtual).then(function(){status72("Link copiado!");});
+    if(navigator.clipboard)navigator.clipboard.writeText((window.__holo80&&window.__holo80.link)||linkAtual).then(function(){status72("Link copiado!");});
   };
-  $("btnHoloVivoDesligar72").onclick=function(){encerrarChamada72(true);};
+  $("btnHoloVivoDesligar72").onclick=function(){if(window.__holo80)window.__holo80.encerrar(true);else encerrarChamada72(true);};
   $("inHoloVideo72").onchange=function(e){usarVideoAdicionado72(e.target.files&&e.target.files[0]);};
   $("btnHoloVideoTirar74").onclick=function(){encerrarChamada72(true);};
   function aplicarPos72(){
@@ -18088,9 +18898,13 @@ function montarPainel72(){
 }
 /* ---------- inicio ---------- */
 function iniciar72(){
-  if(chamadaCod){entrarChamada72(chamadaCod);return;}
+  if(chamadaCod){return;} /* v80: tela do convidado multi-celular */
   montarPainel72();
-  if(salaCod){abrirSala72(salaCod);status72("📞 Sala do holograma aberta pelo link. Esperando a pessoa chamar…");}
+  if(salaCod&&window.__holo80SalaPendente){
+    var cod80sala=window.__holo80SalaPendente;window.__holo80SalaPendente="";
+    /* abre a sala multi pelo modulo v80 (mesmo escopo via window) */
+    if(window.__holo80AbrirSala)window.__holo80AbrirSala(cod80sala);
+  }
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",iniciar72);
 else iniciar72();
@@ -19361,7 +20175,7 @@ try{
 })();
 
 </script>
-<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=76" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Holograma ao vivo: na tela principal do evento, na seção “👻 Holograma ao vivo”, toque em “Colocar vídeo do holograma” ou em “Gerar chamada do holograma” e envie o link ou o QR Code para a pessoa entrar pelo celular, sem login.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
+<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=76" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Holograma ao vivo: na tela principal do evento, na seção “👻 Holograma ao vivo”, toque em “Colocar vídeo do holograma” ou em “Gerar chamada do holograma” e envie o link ou o QR Code para a pessoa entrar pelo celular, sem login. O mesmo link pode ser aberto em até 3 celulares ao mesmo tempo: todos aparecem lado a lado na sala. No celular de controle, a gravação da experiência gera um QR Code pra baixar o vídeo.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
 <script>/* Tutorial Galeria v60: somente painel/celular; nao aparece no Quest */
 (function(){var q=new URLSearchParams(location.search).get("modo")==="quest"||/Quest|Oculus/i.test(navigator.userAgent);var b=document.getElementById("btnTutorialGaleria"),m=document.getElementById("tutorialGaleria"),v=document.getElementById("videoTutorialGaleria"),f=document.getElementById("fecharTutorialGaleria");if(!b||!m||!v||!f)return;if(q){b.style.display="none";return;}function abrir(){m.style.display="flex";v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}function fechar(){v.pause();m.style.display="none";}b.addEventListener("click",abrir);f.addEventListener("click",fechar);m.addEventListener("click",function(e){if(e.target===m)fechar();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&m.style.display!=="none")fechar();});})();</script>
 <script>/* Trava da Central (v60): lê sistemas.travado codigo galeria-virtual */
