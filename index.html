@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v77</title>
+<title>Galeria Virtual MK v78</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v77</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v78</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -2694,8 +2694,8 @@ function aplicarModoHolograma(){
   const modo=modoEfetivoHolograma();
   // v21: porta fechada (ou holograma desligado) = audio parado na hora
   if(!holoGrp.visible||(modo==="porta"&&!holoPortaAberta)){
-   holoEl.muted=true;
-   if(holoEl.readyState>=2&&!holoEl.paused)holoEl.pause();
+   holoEl.muted=true; // v78: NAO pausar atras da porta (pausado = tela preta/congelada, chamada e video nao apareciam)
+   if(holoGrp.visible&&(holoEl.srcObject||holoEl.src)&&holoEl.paused)holoEl.play().catch(()=>{});
   }
   if(modo==="classico"){
    // exatamente o holograma da v12 (que funciona): flutuando, cone e base
@@ -2741,9 +2741,10 @@ function aplicarModoHolograma(){
 function abrirPortaHolograma(){
  try{
   holoPortaAberta=!holoPortaAberta;
-  if(holoPortaAberta){holoEl.muted=false;holoEl.play().catch(()=>{}); // retoma do ponto onde parou
+  if(holoPortaAberta){try{if(!holoEl.srcObject&&holoEl.readyState>=1)holoEl.currentTime=0;}catch(e){} // v78: recado gravado comeca do inicio
+   holoEl.muted=false;holoEl.play().catch(()=>{});
    aviso("🚪💙 Quem não pôde vir, veio!");}
-  else{holoEl.pause();holoEl.muted=true; // v21: fechou a porta, o audio para na hora
+  else{holoEl.muted=true; // v78: fechou, audio para na hora mas o video/chamada segue vivo atras da porta
    aviso("🚪 Porta fechada. Toque pra abrir de novo 💙");}
   aplicarModoHolograma();
  }catch(e){if(window.console)console.warn("[galeria] abrir porta holograma",e);}
@@ -3006,7 +3007,7 @@ function presetIgreja(forcar){
 // ---------- aplicar / presets / administrador ----------
 function aplicarV9(){try{
  capsulaGrp.visible=expLigada("capsula");
- holoGrp.visible=(expLigada("holograma")&&!!dados.holograma)||!!window.__holoVivo74;if(!holoGrp.visible){try{holoEl.pause();holoEl.muted=true;}catch(e){}}seguro(()=>aplicarModoHolograma(),"modo holograma aplicarV9");
+ holoGrp.visible=(expLigada("holograma")&&!!dados.holograma)||!!window.__holoVivo74;if(!holoGrp.visible){try{holoEl.muted=true;}catch(e){}} /* v78 */seguro(()=>aplicarModoHolograma(),"modo holograma aplicarV9");
  saudadeGrp.visible=expLigada("saudade")&&!!dados.saudade_foto;
  const q=expLigada("quinze");castelo.visible=q;espelhoMagico.visible=q;
  tesouroGrp.visible=expLigada("tesouro");atualizarPistas();
@@ -4706,7 +4707,7 @@ seguro(()=>{
  const portaGrp=pivo.parent;            // batentes/verga
  const grupo=portaGrp.parent;           // holoGrp inteiro
  // posicao nova: parede direita, no vao livre entre os quadros (sem tampar foto)
- grupo.position.set(6.02,0,-2.0);
+ grupo.position.set(5.02,0,-2.0); /* v78: afastado da parede — atras da porta (z=-.38) fica x=5.40, dentro da sala, nao dentro da parede (antes 6.02 -> 6.40) */
  grupo.rotation.y=-Math.PI/2;
  // folha encantada: madeira escura nobre + luz quente + arte dourada grande
  folha.material=new THREE.MeshPhysicalMaterial({color:0x2c1c34,roughness:.42,
@@ -6559,87 +6560,7 @@ function paginaLembranca26(urlsPublicas,cen,titulo){
   "<p>"+esc(cen[0])+" · "+new Date().toLocaleDateString("pt-BR")+"</p>"+fotos+
   "<p class=\"frase\">MK Audiovisual — o seu sonho junto com a nossa tecnologia</p>"+
   "<p>WhatsApp (11) 94938-7109 · @mk_audiovisual01</p>"+
-  "<p>Desenvolvido por Claudinho Maceió</p>
-<script>
-// ===== v77: Bíblica Church — Retrospectiva (pesquisa pública 23/12/2026) =====
-(function(){
-const VIDEOS=[
- {ano:"Arquivo",titulo:"Palavra antiga do canal (arquivo)",id:"5mOVPfoCiis"},
- {ano:"Arquivo",titulo:"Você foi lavado e remido pelo sangue de Jesus",id:"4a5DxZ8S9PM"},
- {ano:"2026",titulo:"Culto Quarta da Adoração — 14/01/2026",id:"qZvl9LgmJgA"},
- {ano:"2026",titulo:"Domingo de discipulado — 25/10/2026",id:"0izyCP76BPk"},
- {ano:"2026",titulo:"Quarta de Discipulado — 11/11/2026",id:"57cZ64cand0"},
- {ano:"2026",titulo:"Domingo da Adoração — 22/11/2026",id:"EZNDlKzS-ZE"},
- {ano:"2026",titulo:"Quarta de Discipulado — 02/12/2026",id:"yXg4M9KxLxk"},
- {ano:"2026",titulo:"Quarta de Discipulado — 09/12/2026",id:"4044z14gv_s"}];
-const HISTORIA=[
- ["1999","Começo em um lar: reuniões familiares com restauração de uma família, com Wilson Reis."],
- ["2000","Nasce o Ministério Bíblica da Fé, em pequeno salão no Centro de Campo Limpo Paulista, cerca de 15 pessoas."],
- ["Hoje","Sede na Av. Dom Pedro I, 546 — Jardim Guanciale, Campo Limpo Paulista; outra igreja em Jarinu e grupos familiares. Direção do Bispo André Carelli e da Pastora Kellen Carelli."],
- ["31/12/2026","Culto de fim de ano com a MK Audiovisual: retrospectiva na Galeria Virtual, Plataforma 360, Pista Paris e Totem/QR."]];
-function el(t,c,h){const e=document.createElement(t);if(c)e.style.cssText=c;if(h!=null)e.innerHTML=h;return e;}
-function montar(){
- if(document.getElementById("biblica77"))return;
- const alvo=document.querySelector("details")||document.body;
- const sec=el("section","margin:14px 0;padding:16px;border:1px solid #d4af37;border-radius:16px;background:linear-gradient(160deg,#0b1026,#1a1030);color:#fff");
- sec.id="biblica77";
- sec.innerHTML="<h2 style='margin:0 0 6px;color:#ffe9a8'>⛪ Bíblica Church — Retrospectiva</h2>"+
- "<p style='margin:0 0 10px;opacity:.92'>Evento pronto pro culto de fim de ano: cenário inspirado no templo real (palco, telão, luzes azul e vermelha, cadeiras e mesa da Ceia), história desde 1999 e cultos públicos do canal da igreja.</p>";
- const btn=el("button","display:block;width:100%;padding:14px;border-radius:12px;border:0;background:#d4af37;color:#1a1200;font-weight:700;font-size:16px;cursor:pointer","⛪ Criar evento Bíblica Church — Retrospectiva");
- btn.onclick=function(){
-   const set=(id,v)=>{const e=document.getElementById(id);if(e){e.value=v;e.dispatchEvent(new Event("change",{bubbles:true}));}};
-   set("inTipoEvento","igreja");
-   document.querySelectorAll("input").forEach(i=>{if(/nome.*(festa|igreja)|titulo/i.test(i.id||"")&&!i.value)i.value="Bíblica Church — Retrospectiva";});
-   const exp=document.getElementById("exp_igreja");if(exp&&!exp.checked){exp.checked=true;exp.dispatchEvent(new Event("change",{bubbles:true}));}
-   window.__biblica77=true;try{localStorage.setItem("mk-biblica77","1");}catch(e){}
-   mostrarCena(true);
-   alert("Evento Bíblica Church — Retrospectiva preparado! Confira o nome, adicione fotos se quiser e toque em Salvar pra guardar na nuvem. No Quest, a pessoa entra no cenário da igreja com a retrospectiva.");
- };
- sec.appendChild(btn);
- const tl=el("div","margin-top:12px");
- tl.innerHTML="<h3 style='color:#ffe9a8;margin:8px 0'>Linha do tempo</h3>"+HISTORIA.map(h=>"<p style='margin:6px 0'><b style='color:#ffd166'>"+h[0]+"</b> — "+h[1]+"</p>").join("");
- sec.appendChild(tl);
- const vg=el("div","display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px");
- VIDEOS.forEach(v=>{
-   const a=el("a","color:#fff;text-decoration:none;background:#ffffff14;border-radius:12px;overflow:hidden;display:block");
-   a.href="https://www.youtube.com/watch?v="+v.id;a.target="_blank";a.rel="noopener";
-   a.innerHTML="<img loading='lazy' style='width:100%;display:block' src='https://i.ytimg.com/vi/"+v.id+"/hqdefault.jpg' alt=''><span style='display:block;padding:8px;font-size:13px'><b>"+v.ano+"</b> · "+v.titulo+"</span>";
-   vg.appendChild(a);
- });
- sec.appendChild(vg);
- const links=el("p","margin:10px 0 0;font-size:14px","Redes oficiais: <a style='color:#ffd166' target='_blank' rel='noopener' href='https://linktr.ee/biblicachurch'>linktr.ee/biblicachurch</a> · Instagram/Facebook/YouTube: <b>@biblicachurch</b> · #vemprachurch");
- sec.appendChild(links);
- alvo.parentNode.insertBefore(sec,alvo);
-}
-let cena=null;
-function mostrarCena(forcar){
- try{
-  if(typeof THREE==="undefined"||typeof scene==="undefined")return;
-  if(!cena){
-   cena=new THREE.Group();cena.name="biblica77";
-   const mat=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.85:r});
-   const palco=new THREE.Mesh(new THREE.BoxGeometry(7,.35,2.2),mat(0x1c1c26));palco.position.set(0,.18,-4.4);cena.add(palco);
-   const telao=new THREE.Mesh(new THREE.PlaneGeometry(5.6,2.4),new THREE.MeshBasicMaterial({color:0x10245e}));telao.position.set(0,2.2,-5.45);cena.add(telao);
-   const faixa=new THREE.Mesh(new THREE.PlaneGeometry(5.6,.5),new THREE.MeshBasicMaterial({color:0xd4af37}));faixa.position.set(0,3.65,-5.44);cena.add(faixa);
-   [-2.6,2.6].forEach((x,i)=>{const l=new THREE.PointLight(i?0xff4455:0x4488ff,18,9,1.6);l.position.set(x,3.2,-3.4);cena.add(l);
-     const torre=new THREE.Mesh(new THREE.BoxGeometry(.18,3.2,.18),mat(0x111118));torre.position.set(x,1.6,-3.6);cena.add(torre);});
-   const pulpito=new THREE.Mesh(new THREE.BoxGeometry(.55,1.15,.45),mat(0x2a2a36,.6));pulpito.position.set(0,.95,-3.9);cena.add(pulpito);
-   const mesa=new THREE.Mesh(new THREE.BoxGeometry(2.4,.12,.6),mat(0xf3ead2,.7));mesa.position.set(0,.62,-3.1);cena.add(mesa);
-   [-1.05,1.05].forEach(x=>{const pe=new THREE.Mesh(new THREE.BoxGeometry(.08,.6,.08),mat(0x888888,.5));pe.position.set(x,.3,-3.1);cena.add(pe);});
-   for(let f=0;f<3;f++)for(let c=0;c<6;c++){const cad=new THREE.Mesh(new THREE.BoxGeometry(.52,.08,.5),mat(0x24304f));cad.position.set(-1.9+c*.76,.48,-1.4+f*.95);cena.add(cad);
-     const enc=new THREE.Mesh(new THREE.BoxGeometry(.52,.55,.07),mat(0x1b2540));enc.position.set(-1.9+c*.76,.78,-1.16+f*.95);cena.add(enc);}
-   const luz=new THREE.PointLight(0xffe2a0,12,10,1.6);luz.position.set(0,3.6,-1);cena.add(luz);
-   scene.add(cena);
-  }
-  const tipo=document.getElementById("inTipoEvento");
-  cena.visible=!!(forcar||window.__biblica77||(tipo&&tipo.value==="igreja"));
- }catch(e){}
-}
-function vigiar(){montar();mostrarCena(false);setInterval(()=>{montar();mostrarCena(false);},3000);}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",vigiar);else vigiar();
-})();
-</script>
-</body></html>";
+  "<p>Desenvolvido por Claudinho Maceió</p></body></html>";
  return new File([html],"lembranca-galeria-virtual-mk.html",{type:"text/html"});
 }
 
@@ -16114,7 +16035,7 @@ function analisarPessoa58(){
 }
 function enquadrarHolograma58(){
  try{
-  if(!holoGrp.visible||!dados.holograma)return;
+  if(!holoGrp.visible||(!dados.holograma&&!window.__holoVivo74))return; /* v78: chamada/video adicionado tambem */
   const modo=modoEfetivoHolograma();
   if(modo==="classico")return;
   const alt=alturaHolograma();
@@ -16128,8 +16049,8 @@ function enquadrarHolograma58(){
   // geometria base 1,25 x 1,85: escala pra pessoa em tamanho real
   holoTela.scale.set(largura/1.25,altTela/1.85,1);
   holoTela.position.y=altTela/2; // pes no chao
-  if(modo==="porta"&&holoTela.position.z<-.05)
-   holoTela.position.z=-.05; // na porta, nao escondida la atras
+  /* v78: sem prender em z=-.05 — atras da porta e z=-.38, e o sair
+     andando (v73) leva ate a sala; prender na folha quebrava o efeito */
   const map=holoTela.material&&holoTela.material.map;
   if(map){
    map.repeat.set(cx.w,cx.h);
@@ -16145,7 +16066,7 @@ seguro(()=>{
   try{
    const src=holoEl&&holoEl.currentSrc||"";
    if(src!==videoCaixa58){videoCaixa58=src;caixaPessoa58=null;}
-   if(holoGrp.visible&&dados.holograma&&t-ultimaCaixa58>1.4){
+   if(holoGrp.visible&&(dados.holograma||window.__holoVivo74)&&t-ultimaCaixa58>1.4){ /* v78 */
     ultimaCaixa58=t;analisarPessoa58();}
    enquadrarHolograma58();
   }catch(e){}
@@ -17838,6 +17759,7 @@ var chamadaCod=(params72.get("chamada")||"").toUpperCase().replace(/[^A-Z0-9]/g,
 var salaCod=(params72.get("holo-sala")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 var modoAntes72=null; /* v75: modo do gravado, restaurado ao encerrar */
 var pc72=null,ws72=null,localStream72=null,ref72=1,papel72="",salaAtual72="",seg72=null,segAtivo72=false,segUltimo72=0,holoVivo72=false,filaIce72=[],micPromise72=null,blobVideo72="";
+var entrou72=false,filaSinal72=[],salaQuest72=false,transferiu72=false; /* v78 */
 var segCanvas72=document.createElement("canvas");segCanvas72.width=360;segCanvas72.height=640;
 var segCtx72=segCanvas72.getContext("2d");
 var segTex72=null;
@@ -17931,12 +17853,20 @@ function conectarSinal72(cod,aoReceber){
   ws72.onopen=function(){
     ws72.send(JSON.stringify({topic:topic,event:"phx_join",payload:{config:{broadcast:{ack:false,self:false},presence:{key:""}},access_token:SB_KEY72},ref:String(ref72++)}));
     hb=setInterval(function(){try{ws72.send(JSON.stringify({topic:"phoenix",event:"heartbeat",payload:{},ref:String(ref72++)}));}catch(e){}},25000);
-    status72(papel72==="chamando"?"Conectado. Chamando a sala…":"📞 Sala do holograma aberta, esperando a pessoa entrar pelo link…");
-    enviarSinal72({tipo:"ola",de:papel72});
+    /* v78: "ola" so depois do phx_reply do join — antes era descartado
+       pelo Realtime e a chamada nunca comecava de um dos lados */
   };
   ws72.onmessage=function(ev){
     try{
       var m=JSON.parse(ev.data);
+      if(m.event==="phx_reply"&&m.payload&&m.payload.status==="ok"&&!entrou72){
+        entrou72=true;
+        var f=filaSinal72;filaSinal72=[];
+        f.forEach(function(o){enviarSinal72(o);});
+        status72(papel72==="chamando"?"Conectado. Chamando a sala…":"📞 Sala do holograma aberta, esperando a pessoa entrar pelo link…");
+        enviarSinal72({tipo:"ola",de:papel72,quest:salaQuest72});
+        return;
+      }
       if(m.event==="broadcast"&&m.payload&&m.payload.payload)aoReceber(m.payload.payload);
     }catch(e){}
   };
@@ -17945,10 +17875,10 @@ function conectarSinal72(cod,aoReceber){
   ws72._topic=topic;
 }
 function enviarSinal72(obj){
-  if(!ws72||ws72.readyState!==1)return;
+  if(!ws72||ws72.readyState!==1||!entrou72){filaSinal72.push(obj);return;} /* v78: fila ate entrar no canal */
   ws72.send(JSON.stringify({topic:ws72._topic,event:"broadcast",payload:{type:"broadcast",event:"signal",payload:obj},ref:String(ref72++)}));
 }
-function fecharSinal72(){try{if(ws72)ws72.close();}catch(e){}ws72=null;}
+function fecharSinal72(){try{if(ws72)ws72.close();}catch(e){}ws72=null;entrou72=false;filaSinal72=[];} /* v78 */
 function novoPC72(){
   var pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
   pc.onicecandidate=function(e){if(e.candidate)enviarSinal72({tipo:"ice",de:papel72,cand:e.candidate});};
@@ -17961,7 +17891,17 @@ function novoPC72(){
 async function despejarIce72(){var f=filaIce72;filaIce72=[];
   for(var i=0;i<f.length;i++){try{await pc72.addIceCandidate(new RTCIceCandidate(f[i]));}catch(e){}}}
 async function tratarSinal72(m){
-  if(!m||m.de===papel72)return;
+  if(!m)return;
+  if(m.tipo==="ola"&&m.de==="sala"&&papel72==="sala"&&m.quest&&!salaQuest72&&!transferiu72){
+    /* v78: a sala de verdade e a do Quest; a do celular gerou o link e
+       agora sai da frente pra nao responder a chamada no lugar errado */
+    transferiu72=true;
+    status72("🥽 Sala transferida pro Quest: a pessoa vai aparecer lá, atrás da porta. Este celular só gerou o link.");
+    try{if(pc72)pc72.close();}catch(e){}pc72=null;
+    fecharSinal72();
+    return;
+  }
+  if(m.de===papel72)return;
   try{
     if(m.tipo==="ola"&&papel72==="chamando"&&pc72&&!pc72.localDescription){
       var offer=await pc72.createOffer();await pc72.setLocalDescription(offer);
@@ -17992,7 +17932,7 @@ function prepararSala72(){
     var stream=e.streams&&e.streams[0];
     if(!stream)return;
     holoVivo72=true;
-    try{holoEl.loop=false;holoEl.srcObject=stream;holoEl.muted=true;}catch(err){}
+    try{holoEl.loop=false;holoEl.srcObject=stream;holoEl.muted=true;holoEl.play().catch(function(){});}catch(err){} /* v78: vivo atras da porta */
     mostrarPessoa72(); /* porta fechada: pausado/mudo ate tocar na porta */
   };
   /* microfone do Quest/painel pra pessoa ouvir quem esta na sala (opcional) */
@@ -18004,6 +17944,7 @@ function prepararSala72(){
 }
 function abrirSala72(cod){
   papel72="sala";salaAtual72=cod;
+  salaQuest72=!!(salaCod||params72.get("modo")==="quest"); /* v78 */
   prepararSala72();
   conectarSinal72(cod,tratarSinal72);
   var b=$("btnHoloVivoDesligar72");if(b)b.style.display="";
@@ -18082,7 +18023,7 @@ function usarVideoAdicionado72(file){
   holoVivo72=true;
   /* NAO usar aplicarHolograma(blob): ele grava dados.holograma=blob e o
      autosave salvaria holograma="" na nuvem, apagando o gravado. */
-  try{holoEl.pause();holoEl.srcObject=null;holoEl.src=url;holoEl.loop=true;holoEl.muted=true;}catch(e){}
+  try{holoEl.srcObject=null;holoEl.src=url;holoEl.loop=true;holoEl.muted=true;holoEl.play().catch(function(){});}catch(e){} /* v78 */
   mostrarPessoa72();
   var bv=$("btnHoloVideoTirar74");if(bv)bv.style.display="";
   status72("🎬 Vídeo adicionado: a pessoa está esperando atrás da porta. Aproxime-se no Quest e toque na porta pra ela sair pra sala.");
@@ -18115,10 +18056,13 @@ function montarPainel72(){
   $("btnHoloVivoLink72").onclick=function(){
     var cod=codigoNovo72();
     linkAtual=location.origin+location.pathname+"?chamada="+cod;
-    $("holoVivoLink72").textContent="Link pra pessoa entrar: "+linkAtual+"  (código "+cod+")";
+    var codEv72="";try{codEv72=(document.getElementById("inCodigo")||{}).value||"";}catch(e){}
+    var linkQuest72=location.origin+location.pathname+"?holo-sala="+cod+"&modo=quest"+(codEv72?"&evento="+encodeURIComponent(codEv72):"");
+    $("holoVivoLink72").innerHTML="Link pra pessoa entrar: "+linkAtual+"  (código "+cod+")"
+      +"<br><br>🥽 <b>Link da sala pro Quest</b> (abra no óculos pra pessoa aparecer lá):<br>"+linkQuest72;
     $("btnHoloVivoWhats72").style.display="";$("btnHoloVivoCopiar72").style.display="";
     abrirSala72(cod);
-    status72("📞 Sala aberta! Mande o link pra pessoa. Quando ela entrar, ela espera atrás da porta: aproxime-se e toque na porta pra ela sair pra sala.");
+    status72("📞 Sala aberta! Mande o link pra pessoa e abra o link da sala no Quest. Ela espera atrás da porta: aproxime-se e toque na porta pra ela sair pra sala.");
   };
   $("btnHoloVivoWhats72").onclick=function(){
     var txt=encodeURIComponent("Oi! Entra nesse link pra aparecer como holograma dentro da sala: "+linkAtual);
@@ -18135,8 +18079,8 @@ function montarPainel72(){
       if(typeof holoGrp==="undefined")return;
       var tam=Number($("inHoloTam72").value)/100;
       holoGrp.scale.set(tam,tam,tam);
-      holoGrp.position.x=4.55+Number($("inHoloPosX72").value)/10;
-      holoGrp.position.z=-2.9+Number($("inHoloPosZ72").value)/10;
+      holoGrp.position.x=5.02+Number($("inHoloPosX72").value)/10; /* v78 */
+      holoGrp.position.z=-2.0+Number($("inHoloPosZ72").value)/10; /* v78 */
       $("holoTam72Valor").textContent="("+Math.round(tam*170)+" cm aprox.)";
     }catch(e){}
   }
@@ -18779,6 +18723,483 @@ try{
 }catch(e){if(window.console)console.warn("[galeria] config unica v75",e);}
 })();
 
+
+
+/* ============ v78: experiencia Biblica Church IMPACTANTE ============
+   Interior inspirado no templo real (relatos/fotos publicas 23/12/2026:
+   paredes escuras, palco com luz azul e vermelha, telao grande com
+   letras, pulpito, mesa com toalha "SANTA CEIA DO SENHOR" com pao e
+   calices, banda/bateria, cadeiras da congregacao, letreiro externo).
+   Entrada com holograma-convite na porta (silhueta generica + texto —
+   pessoa real so quando o video do Bispo for colocado), retrospectiva
+   no telao/quadros com datas, Biblia legivel ao lado, musica de fundo
+   GERADA no aparelho (acordes originais, sem musica protegida) e
+   album fora do caminho neste modo. */
+(function(){
+"use strict";
+try{
+var ativo78=false,templo78=null,telao78=null,telaoCtx78=null,slide78=0,ultimoSlide78=0;
+var biblia78=null,bibliaCtx78=null,pagina78=0,braco78=null,albumEstava78=null;
+var VERSOS78=[
+ ["Salmos 90:12","Ensina-nos a contar os nossos dias, de tal maneira que alcancemos corações sábios."],
+ ["Lamentações 3:22-23","As misericórdias do Senhor são a causa de não sermos consumidos; novas são cada manhã; grande é a tua fidelidade."],
+ ["Isaías 43:19","Eis que faço uma coisa nova; agora sairá à luz; porventura não a sabereis? Eis que porei um caminho no deserto."],
+ ["Jeremias 29:11","Eu é que sei que pensamentos tenho a vosso respeito, diz o Senhor; pensamentos de paz, e não de mal, para vos dar o fim que esperais."],
+ ["Salmos 121:1-2","Levanto os meus olhos para os montes, de onde vem o meu socorro. O meu socorro vem do Senhor, que fez o céu e a terra."],
+ ["Eclesiastes 3:1","Tudo tem o seu tempo determinado, e há tempo para todo o propósito debaixo do céu."],
+ ["1 Samuel 7:12","Até aqui nos ajudou o Senhor."],
+ ["Filipenses 4:13","Posso todas as coisas naquele que me fortalece."]];
+var SLIDES78=[
+ ["BÍBLICA CHURCH","Até aqui nos ajudou o Senhor","1 Samuel 7:12 · Culto de fim de ano"],
+ ["1999","Começo em um lar","Reuniões familiares com Wilson Reis"],
+ ["2000","Nasce o Ministério Bíblica da Fé","Pequeno salão no Centro · cerca de 15 pessoas"],
+ ["HOJE","Sede em Campo Limpo Paulista","Av. Dom Pedro I, 546 · Bispo André e Pastora Kellen"],
+ ["RETROSPECTIVA","Cultos do canal da igreja","Quarta da Adoração · 14/01/2026"],
+ ["RETROSPECTIVA","Domingo de discipulado","25/10/2026"],
+ ["RETROSPECTIVA","Quarta de Discipulado","11/11/2026 · 02/12/2026 · 09/12/2026"],
+ ["31/12/2026","Culto de fim de ano","MK Audiovisual · Galeria Virtual · Plataforma 360"]];
+function canvasTex78(w,h,desenhar){
+  var cv=document.createElement("canvas");cv.width=w;cv.height=h;
+  desenhar(cv.getContext("2d"),w,h);
+  var t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+  t.anisotropy=4;return {tex:t,cv:cv,ctx:cv.getContext("2d")};
+}
+function textoCentro78(g,txt,x,y,fonte,cor){
+  g.font=fonte;g.fillStyle=cor;g.textAlign="center";g.textBaseline="middle";
+  g.fillText(txt,x,y);
+}
+function desenharSlide78(){
+  if(!telaoCtx78)return;
+  var g=telaoCtx78,W=1024,H=512,s=SLIDES78[slide78%SLIDES78.length];
+  var gr=g.createLinearGradient(0,0,0,H);
+  gr.addColorStop(0,"#0a1e5e");gr.addColorStop(.6,"#122a7a");gr.addColorStop(1,"#3a0d2e");
+  g.fillStyle=gr;g.fillRect(0,0,W,H);
+  for(var i=0;i<90;i++){g.fillStyle="rgba(255,240,200,"+(.25+((i*37)%60)/100)+")";
+    g.beginPath();g.arc((i*113)%W,(i*71)%H,1.6,0,7);g.fill();}
+  g.strokeStyle="#d4af37";g.lineWidth=10;g.strokeRect(18,18,W-36,H-36);
+  textoCentro78(g,"✨ "+s[0]+" ✨",W/2,110,"700 54px Georgia,serif","#ffd166");
+  textoCentro78(g,s[1],W/2,235,"700 62px Georgia,serif","#ffffff");
+  textoCentro78(g,s[2],W/2,340,"400 36px system-ui,sans-serif","#cfe6ff");
+  textoCentro78(g,"#vemprachurch",W/2,440,"700 34px system-ui,sans-serif","#7fe3ff");
+  if(telao78)telao78.material.map.needsUpdate=true;
+}
+function desenharBiblia78(){
+  if(!bibliaCtx78)return;
+  var g=bibliaCtx78,W=1024,H=640,v=VERSOS78[pagina78%VERSOS78.length];
+  g.fillStyle="#f7efdb";g.fillRect(0,0,W,H);
+  g.fillStyle="#e8dcc0";g.fillRect(W/2-6,0,12,H);
+  g.strokeStyle="#b98a1e";g.lineWidth=6;g.strokeRect(16,16,W-32,H-32);
+  textoCentro78(g,"📖 BÍBLIA SAGRADA",W/2,70,"700 44px Georgia,serif","#6a4a12");
+  textoCentro78(g,v[0],W/2,150,"700 52px Georgia,serif","#8a1c1c");
+  g.font="400 40px Georgia,serif";g.fillStyle="#2a2118";g.textAlign="center";
+  var palavras=v[1].split(" "),linhas=[],linha="";
+  palavras.forEach(function(p){
+    if((linha+" "+p).length>34){linhas.push(linha);linha=p;}else linha=linha?linha+" "+p:p;
+  });if(linha)linhas.push(linha);
+  linhas.forEach(function(l,i){g.fillText(l,W/2,250+i*56);});
+  textoCentro78(g,"Toque na Bíblia pra virar a página ›",W/2,H-60,"600 30px system-ui,sans-serif","#6a4a12");
+  if(biblia78)biblia78.material.map.needsUpdate=true;
+}
+function mat78(c,r,m){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?.8:r,metalness:m||0});}
+function caixa78(pai,w,h,d,x,y,z,material){
+  var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+  o.position.set(x,y,z);pai.add(o);return o;
+}
+function montarTemplo78(){
+  if(templo78)return templo78;
+  templo78=new THREE.Group();templo78.name="biblica78";
+  /* piso + corredor */
+  var piso=new THREE.Mesh(new THREE.PlaneGeometry(13,12),mat78(0x14141c,.95));
+  piso.rotation.x=-Math.PI/2;piso.position.set(0,.02,-.5);templo78.add(piso);
+  var corredor=new THREE.Mesh(new THREE.PlaneGeometry(1.5,9),
+    new THREE.MeshStandardMaterial({color:0x5e1220,roughness:.95}));
+  corredor.rotation.x=-Math.PI/2;corredor.position.set(0,.035,.6);templo78.add(corredor);
+  /* parede do fundo escura com paineis */
+  caixa78(templo78,13,5.4,.25,0,2.7,-5.9,mat78(0x101018,.95));
+  [-4.4,-2.2,2.2,4.4].forEach(function(x){
+    caixa78(templo78,1.7,4.4,.08,x,2.4,-5.74,mat78(0x1a1a28,.9));});
+  /* palco */
+  caixa78(templo78,8.6,.42,2.6,0,.21,-4.35,mat78(0x1c1c26,.85));
+  caixa78(templo78,8.6,.10,.18,0,.47,-3.12,mat78(0xd4af37,.4,.7));
+  /* telao principal com retrospectiva */
+  var ct=canvasTex78(1024,512,function(){});telaoCtx78=ct.ctx;
+  telao78=new THREE.Mesh(new THREE.PlaneGeometry(5.9,2.95),
+    new THREE.MeshBasicMaterial({map:ct.tex}));
+  telao78.position.set(0,2.85,-5.72);templo78.add(telao78);desenharSlide78();
+  /* telas laterais de letras */
+  [-3.85,3.85].forEach(function(x,i){
+    var lat=canvasTex78(512,512,function(g,w,h){
+      g.fillStyle=i?"#2a0d1e":"#0a1e4e";g.fillRect(0,0,w,h);
+      textoCentro78(g,i?"SANTA CEIA":"BÍBLICA",w/2,190,"700 58px Georgia,serif","#ffd166");
+      textoCentro78(g,i?"DO SENHOR":"CHURCH",w/2,275,"700 58px Georgia,serif","#ffffff");
+      textoCentro78(g,"#vemprachurch",w/2,390,"600 34px system-ui","#7fe3ff");
+    });
+    var tela=new THREE.Mesh(new THREE.PlaneGeometry(1.65,1.65),
+      new THREE.MeshBasicMaterial({map:lat.tex}));
+    tela.position.set(x,2.75,-5.70);templo78.add(tela);
+  });
+  /* torres de luz azul e vermelha + cones */
+  [-3.1,3.1].forEach(function(x,i){
+    caixa78(templo78,.20,3.6,.20,x,1.8,-3.55,mat78(0x0c0c12,.6,.4));
+    for(var j=0;j<4;j++){
+      var lamp=new THREE.Mesh(new THREE.SphereGeometry(.09,12,10),
+        new THREE.MeshBasicMaterial({color:i?0xff4455:0x4488ff}));
+      lamp.position.set(x,1.1+j*.75,-3.42);templo78.add(lamp);
+    }
+    var luz=new THREE.PointLight(i?0xff4455:0x4488ff,26,11,1.6);
+    luz.position.set(x,3.3,-3.1);templo78.add(luz);
+    var cone=new THREE.Mesh(new THREE.ConeGeometry(1.15,3.6,24,1,true),
+      new THREE.MeshBasicMaterial({color:i?0xff4455:0x4488ff,transparent:true,
+       opacity:.10,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+    cone.position.set(x*.72,1.9,-2.6);cone.rotation.z=i?-.35:.35;templo78.add(cone);
+  });
+  var luzPalco=new THREE.PointLight(0xffe2a0,20,12,1.6);
+  luzPalco.position.set(0,3.9,-1.6);templo78.add(luzPalco);
+  /* pulpito com cruz */
+  caixa78(templo78,.62,1.18,.48,0,1.01,-3.85,mat78(0x2a2a36,.55,.25));
+  caixa78(templo78,.72,.07,.56,0,1.63,-3.85,mat78(0xd4af37,.4,.7));
+  caixa78(templo78,.07,.42,.03,0,1.18,-3.59,mat78(0xffd166,.35,.8));
+  caixa78(templo78,.26,.07,.03,0,1.26,-3.59,mat78(0xffd166,.35,.8));
+  /* mesa da Ceia com toalha escrita, pao e calices */
+  var toalha=canvasTex78(1024,256,function(g,w,h){
+    g.fillStyle="#f3ead2";g.fillRect(0,0,w,h);
+    g.strokeStyle="#b98a1e";g.lineWidth=8;g.strokeRect(14,14,w-28,h-28);
+    textoCentro78(g,"SANTA CEIA DO SENHOR",w/2,h/2,"700 74px Georgia,serif","#8a1c1c");
+  });
+  caixa78(templo78,2.7,.72,.68,0,.78,-2.75,mat78(0xf3ead2,.85));
+  var frente=new THREE.Mesh(new THREE.PlaneGeometry(2.7,.72),
+    new THREE.MeshBasicMaterial({map:toalha.tex}));
+  frente.position.set(0,.78,-2.40);templo78.add(frente);
+  caixa78(templo78,2.85,.07,.80,0,1.17,-2.75,mat78(0xffffff,.8));
+  [-.8,0,.8].forEach(function(x){
+    var pao=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),mat78(0xc98d4b,.9));
+    pao.scale.set(1.35,.55,.8);pao.position.set(x,1.27,-2.75);templo78.add(pao);
+  });
+  for(var cix=0;cix<8;cix++){
+    var calice=new THREE.Mesh(new THREE.CylinderGeometry(.035,.025,.09,10),
+      mat78(0xd8ae3e,.3,.9));
+    calice.position.set(-1.15+cix*.33,1.25,-2.48);templo78.add(calice);
+  }
+  /* banda: bateria, teclado, violao */
+  var bumbo=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.42,24),mat78(0x22222e,.6,.3));
+  bumbo.rotation.x=Math.PI/2;bumbo.position.set(-2.85,.84,-4.55);templo78.add(bumbo);
+  [[-3.35,1.35],[-2.35,1.42]].forEach(function(p){
+    var prato=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.025,24),
+      mat78(0xd8ae3e,.3,.9));
+    prato.position.set(p[0],p[1],-4.55);prato.rotation.z=.18;templo78.add(prato);
+    caixa78(templo78,.035,1.0,.035,p[0],.85,-4.55,mat78(0x888888,.4,.8));
+  });
+  caixa78(templo78,1.25,.09,.38,2.85,1.12,-4.35,mat78(0x14141c,.5,.3));
+  caixa78(templo78,1.15,.03,.26,2.85,1.18,-4.35,mat78(0xf5f5f5,.6));
+  [-.45,.45].forEach(function(dx){
+    caixa78(templo78,.05,.72,.05,2.85+dx,.76,-4.35,mat78(0x333340,.5,.5));});
+  /* cadeiras da congregacao, dois blocos com corredor no meio */
+  var matCadeira=mat78(0x24304f,.85),matEncosto=mat78(0x1b2540,.85);
+  for(var f=0;f<4;f++)for(var lado=-1;lado<=1;lado+=2)for(var c=0;c<4;c++){
+    var x=lado*(1.25+c*.78),z=-1.15+f*1.05;
+    caixa78(templo78,.56,.09,.52,x,.48,z,matCadeira);
+    caixa78(templo78,.56,.62,.08,x,.82,z+.27,matEncosto);
+    caixa78(templo78,.50,.44,.44,x,.22,z,mat78(0x141a2c,.9));
+  }
+  /* quadros com fotos publicas dos cultos + datas, paredes laterais */
+  var FOTOS78=[
+    ["qZvl9LgmJgA","14/01/2026"],["0izyCP76BPk","25/10/2026"],
+    ["57cZ64cand0","11/11/2026"],["EZNDlKzS-ZE","22/11/2026"],
+    ["yXg4M9KxLxk","02/12/2026"],["4044z14gv_s","09/12/2026"]];
+  FOTOS78.forEach(function(foto,i){
+    var lado=i<3?-1:1,idx=i%3;
+    var grp=new THREE.Group();
+    grp.position.set(lado*6.05,2.15,-3.4+idx*2.15);
+    grp.rotation.y=lado<0?Math.PI/2:-Math.PI/2;
+    var moldura=new THREE.Mesh(new THREE.BoxGeometry(1.55,1.10,.07),
+      mat78(0xd4af37,.35,.85));grp.add(moldura);
+    var img=new THREE.Mesh(new THREE.PlaneGeometry(1.40,.82),
+      new THREE.MeshBasicMaterial({color:0x223355}));
+    img.position.set(0,.07,.045);grp.add(img);
+    new THREE.TextureLoader().load("https://i.ytimg.com/vi/"+foto[0]+"/hqdefault.jpg",
+      function(t){t.colorSpace=THREE.SRGBColorSpace;img.material.map=t;
+        img.material.color.set(0xffffff);img.material.needsUpdate=true;},
+      undefined,function(){});
+    var rot=canvasTex78(512,96,function(g,w,h){
+      g.fillStyle="#10101e";g.fillRect(0,0,w,h);
+      textoCentro78(g,"⛪ Culto · "+foto[1],w/2,h/2,"700 40px system-ui","#ffe9a8");
+    });
+    var placa=new THREE.Mesh(new THREE.PlaneGeometry(1.40,.26),
+      new THREE.MeshBasicMaterial({map:rot.tex}));
+    placa.position.set(0,-.40,.045);grp.add(placa);
+    templo78.add(grp);
+  });
+  /* guirlandas de fim de ano: luzinhas douradas no palco e no corredor */
+  var cores78=[0xffd166,0xff6b6b,0x7fe3ff,0xa7f3a0];
+  for(var gi=0;gi<46;gi++){
+    var t=gi/45,ang=Math.PI*t;
+    var bolinha=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),
+      new THREE.MeshBasicMaterial({color:cores78[gi%4]}));
+    bolinha.position.set(Math.cos(ang)*4.15,3.55+Math.sin(ang)*.85,-3.05);
+    templo78.add(bolinha);
+    var bolinha2=bolinha.clone();
+    bolinha2.position.set(gi%2?-.82:.82,.16,-1.6+t*6.4);
+    templo78.add(bolinha2);
+  }
+  /* entrada: porta da igreja atras, com letreiro e convite */
+  var entrada=new THREE.Group();entrada.position.set(0,0,5.35);
+  entrada.rotation.y=Math.PI;templo78.add(entrada);
+  caixa78(entrada,2.5,3.5,.22,0,1.75,-.12,mat78(0x14141f,.9));
+  [-.58,.58].forEach(function(x){
+    caixa78(entrada,1.05,2.75,.09,x,1.38,.02,mat78(0x3a2415,.6,.15));});
+  var letreiro=canvasTex78(1024,220,function(g,w,h){
+    g.fillStyle="#0a0a14";g.fillRect(0,0,w,h);
+    g.strokeStyle="#d4af37";g.lineWidth=8;g.strokeRect(12,12,w-24,h-24);
+    textoCentro78(g,"⛪ BÍBLICA CHURCH",w/2,82,"700 76px Georgia,serif","#ffd166");
+    textoCentro78(g,"Seja bem-vindo · Culto de fim de ano",w/2,165,"600 40px system-ui","#ffffff");
+  });
+  var placaEntrada=new THREE.Mesh(new THREE.PlaneGeometry(2.9,.62),
+    new THREE.MeshBasicMaterial({map:letreiro.tex}));
+  placaEntrada.position.set(0,3.35,.05);entrada.add(placaEntrada);
+  var alvoEntrada=new THREE.Mesh(new THREE.PlaneGeometry(2.3,3.0),
+    new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,
+     colorWrite:false,side:THREE.DoubleSide}));
+  alvoEntrada.position.set(0,1.5,.18);alvoEntrada.userData.acao="biblicaEntrar78";
+  entrada.add(alvoEntrada);interativos.push(alvoEntrada);
+  /* holograma-convite ao lado da porta: silhueta generica acenando
+     (pessoa real so com o video do Bispo colocado no holograma) */
+  var convite=new THREE.Group();convite.position.set(-1.85,0,4.95);
+  convite.rotation.y=Math.PI;templo78.add(convite);
+  var silhueta=canvasTex78(512,1024,function(g,w,h){
+    g.clearRect(0,0,w,h);
+    g.fillStyle="rgba(127,227,255,.88)";
+    g.beginPath();g.arc(w/2,190,92,0,7);g.fill();
+    g.beginPath();
+    g.moveTo(w/2-118,h);g.quadraticCurveTo(w/2-128,430,w/2-70,360);
+    g.quadraticCurveTo(w/2,300,w/2+70,360);
+    g.quadraticCurveTo(w/2+128,430,w/2+118,h);g.closePath();g.fill();
+    g.fillStyle="#04222f";
+    textoCentro78(g,"VEM PRA",w/2,610,"800 58px system-ui","#04222f");
+    textoCentro78(g,"DENTRO! 🙏",w/2,685,"800 58px system-ui","#04222f");
+  });
+  var corpo=new THREE.Mesh(new THREE.PlaneGeometry(.92,1.84),
+    new THREE.MeshBasicMaterial({map:silhueta.tex,transparent:true,
+     side:THREE.DoubleSide,depthWrite:false,opacity:.94}));
+  corpo.position.y=.98;convite.add(corpo);
+  braco78=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.52,6,12),
+    new THREE.MeshBasicMaterial({color:0x7fe3ff,transparent:true,opacity:.9}));
+  braco78.position.set(.52,1.52,.02);braco78.rotation.z=-2.25;convite.add(braco78);
+  var baseConvite=new THREE.Mesh(new THREE.CylinderGeometry(.42,.52,.12,24),
+    mat78(0xd8ae3e,.3,.9));
+  baseConvite.position.y=.06;convite.add(baseConvite);
+  var rotConvite=canvasTex78(1024,220,function(g,w,h){
+    g.fillStyle="rgba(4,34,47,.92)";g.fillRect(0,0,w,h);
+    textoCentro78(g,"Bispo André te convida:",w/2,72,"700 52px Georgia,serif","#aeeaff");
+    textoCentro78(g,"toca na porta e entra! 🚪✨",w/2,155,"700 52px system-ui","#ffffff");
+  });
+  var placaConvite=new THREE.Mesh(new THREE.PlaneGeometry(1.85,.40),
+    new THREE.MeshBasicMaterial({map:rotConvite.tex,transparent:true}));
+  placaConvite.position.set(0,2.22,.03);convite.add(placaConvite);
+  var luzConvite=new THREE.PointLight(0x6fe3ff,12,5,1.8);
+  luzConvite.position.set(0,1.7,.5);convite.add(luzConvite);
+  /* Biblia ao lado, aberta e legivel, num pedestal */
+  var bibGrp=new THREE.Group();bibGrp.position.set(-2.55,0,1.55);
+  bibGrp.rotation.y=.55;templo78.add(bibGrp);
+  caixa78(bibGrp,.16,1.02,.16,0,.51,0,mat78(0x3a2415,.6,.2));
+  caixa78(bibGrp,.72,.08,.52,0,.06,0,mat78(0xd4af37,.35,.85));
+  caixa78(bibGrp,1.06,.09,.72,0,1.08,0,mat78(0x5e1220,.55,.15));
+  var ctb=canvasTex78(1024,640,function(){});bibliaCtx78=ctb.ctx;
+  biblia78=new THREE.Mesh(new THREE.PlaneGeometry(1.02,.64),
+    new THREE.MeshBasicMaterial({map:ctb.tex,side:THREE.DoubleSide}));
+  biblia78.position.set(0,1.16,.01);biblia78.rotation.x=-.42;
+  biblia78.userData.acao="biblia78";bibGrp.add(biblia78);
+  interativos.push(biblia78);desenharBiblia78();
+  var rotBiblia=canvasTex78(768,160,function(g,w,h){
+    g.fillStyle="rgba(10,10,20,.92)";g.fillRect(0,0,w,h);
+    textoCentro78(g,"📖 Toque pra ler a Bíblia",w/2,h/2,"700 54px system-ui","#ffe9a8");
+  });
+  var placaBiblia=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.26),
+    new THREE.MeshBasicMaterial({map:rotBiblia.tex,transparent:true}));
+  placaBiblia.position.set(0,1.78,0);bibGrp.add(placaBiblia);
+  templo78.visible=false;
+  sala.add(templo78);
+  return templo78;
+}
+/* ---------- musica de fundo GERADA (acordes originais, sem protecao) ---------- */
+var audio78=null,ganho78=null,musicaLigada78=false,timerMusica78=null,passo78=0;
+function tocarAcorde78(freqs,quando,dur,vol){
+  freqs.forEach(function(f){
+    var o=audio78.createOscillator(),g=audio78.createGain();
+    o.type="sine";o.frequency.value=f;
+    g.gain.setValueAtTime(0,quando);
+    g.gain.linearRampToValueAtTime(vol,quando+.35);
+    g.gain.exponentialRampToValueAtTime(.0001,quando+dur);
+    o.connect(g);g.connect(ganho78);o.start(quando);o.stop(quando+dur+.1);
+  });
+}
+function cicloMusica78(){
+  if(!musicaLigada78||!audio78)return;
+  var acordes=[[261.6,329.6,392.0],[196.0,246.9,293.7],
+               [220.0,261.6,329.6],[174.6,220.0,261.6]];
+  var melodia=[523.3,587.3,659.3,587.3,523.3,440.0,392.0,440.0];
+  var t=audio78.currentTime+.06,ac=acordes[passo78%4];
+  tocarAcorde78(ac,t,3.6,.055);
+  tocarAcorde78([ac[0]/2],t,3.6,.05);
+  tocarAcorde78([melodia[passo78%8]],t+.5,1.7,.035);
+  tocarAcorde78([melodia[(passo78+2)%8]],t+1.7,1.7,.028);
+  passo78++;
+  timerMusica78=setTimeout(cicloMusica78,3400);
+}
+function ligarMusica78(ligar){
+  try{
+    if(ligar){
+      if(!audio78){
+        audio78=new (window.AudioContext||window.webkitAudioContext)();
+        ganho78=audio78.createGain();ganho78.gain.value=.8;
+        ganho78.connect(audio78.destination);
+      }
+      if(audio78.state==="suspended")audio78.resume();
+      if(!musicaLigada78){musicaLigada78=true;cicloMusica78();}
+    }else{
+      musicaLigada78=false;
+      if(timerMusica78)clearTimeout(timerMusica78);
+    }
+    var b=document.getElementById("btnMusicaBiblica78");
+    if(b)b.textContent=musicaLigada78?"🎵 Música de fundo: ligada (tocar pra desligar)"
+      :"🎵 Música de fundo: desligada (tocar pra ligar)";
+  }catch(e){}
+}
+/* ---------- entrar pela porta da igreja ---------- */
+function entrarIgreja78(){
+  try{
+    ativarBiblica78(true);
+    if(typeof rig!=="undefined"&&!renderer.xr.isPresenting)
+      rig.position.set(0,0,4.35);
+    try{yaw=0;pitch=-.06;}catch(e){}
+    aviso("⛪ Bem-vindo à Bíblica Church! Até aqui nos ajudou o Senhor ✨");
+    ligarMusica78(true);
+  }catch(e){}
+}
+function biblicaAtiva78(){
+  try{
+    if(window.__biblica77)return true;
+    if(localStorage.getItem("mk-biblica77")==="1")return true;
+    var cod=(document.getElementById("inCodigo")||{}).value||"";
+    if(/biblica/i.test(cod))return true;
+    var tipo=document.getElementById("inTipoEvento");
+    return !!(tipo&&tipo.value==="igreja"&&/biblica/i.test(
+      ((document.getElementById("inNomeFesta")||{}).value||"")+
+      ((document.getElementById("inTitulo")||{}).value||"")));
+  }catch(e){return false;}
+}
+function ativarBiblica78(forcar){
+  ativo78=!!(forcar||biblicaAtiva78());
+  montarTemplo78();
+  templo78.visible=ativo78;
+  var antiga=scene.getObjectByName("biblica77");
+  if(antiga)antiga.visible=false; /* cenario simples da v77 sai de cena */
+  if(ativo78){
+    if(albumEstava78===null&&typeof albumGrp!=="undefined")
+      albumEstava78=albumGrp.visible;
+    if(typeof albumGrp!=="undefined")albumGrp.visible=false; /* sem album no meio */
+  }else if(albumEstava78!==null&&typeof albumGrp!=="undefined"){
+    albumGrp.visible=albumEstava78;albumEstava78=null;
+  }
+  return ativo78;
+}
+/* toque na porta da igreja / na Biblia */
+var agirAntes78=window.__agirV9;
+window.__agirV9=function(a,obj,ponto){
+  if(a==="biblicaEntrar78"){entrarIgreja78();return;}
+  if(a==="biblia78"){
+    pagina78=(pagina78+1)%VERSOS78.length;desenharBiblia78();
+    aviso("📖 "+VERSOS78[pagina78][0]+" — toque de novo pra próxima página");
+    return;
+  }
+  if(agirAntes78)return agirAntes78(a,obj,ponto);
+};
+/* painel: botoes da experiencia dentro da secao Biblica */
+function montarPainel78(){
+  var sec=document.getElementById("biblica77");
+  if(!sec||document.getElementById("expBiblica78"))return false;
+  var box=document.createElement("div");box.id="expBiblica78";
+  box.style.cssText="margin-top:12px;padding:14px;border:1px solid #ffd166;border-radius:14px;background:rgba(20,16,40,.55)";
+  box.innerHTML="<h3 style='margin:0 0 6px;color:#ffe9a8'>⛪ Experiência imersiva da igreja</h3>"
+   +"<p style='margin:0 0 10px;opacity:.94'>Entre pela porta da igreja (o holograma-convite chama na entrada; em realidade mista, a porta encantada continua valendo), ande pelo templo com palco, telão da retrospectiva, fotos dos cultos com datas, mesa da Ceia e a Bíblia aberta ao lado pra ler. Sem álbum no meio do caminho.</p>"
+   +"<button type='button' id='btnEntrarIgreja78' style='display:block;width:100%;padding:14px;border-radius:12px;border:0;background:#d4af37;color:#1a1200;font-weight:800;font-size:16px;cursor:pointer'>🚪 Entrar na igreja</button>"
+   +"<button type='button' id='btnMusicaBiblica78' style='display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid rgba(243,210,122,.5);background:rgba(255,255,255,.07);color:#fff7df;font-weight:700;cursor:pointer'>🎵 Música de fundo: desligada (tocar pra ligar)</button>"
+   +"<label style='display:block;margin-top:8px;font-size:13px;color:#ffe9a8'>Volume da música</label>"
+   +"<input type='range' id='volMusica78' min='0' max='100' value='80' style='width:100%'>"
+   +"<div style='display:flex;gap:8px;margin-top:8px;flex-wrap:wrap'>"
+   +"<button type='button' id='btnBiblia78' style='flex:1;min-height:46px;border-radius:12px;border:1px solid rgba(243,210,122,.45);background:rgba(255,255,255,.07);color:#fff7df;font-weight:700;cursor:pointer'>📖 Virar página da Bíblia</button>"
+   +"<button type='button' id='btnSlide78' style='flex:1;min-height:46px;border-radius:12px;border:1px solid rgba(243,210,122,.45);background:rgba(255,255,255,.07);color:#fff7df;font-weight:700;cursor:pointer'>🖥️ Próximo slide do telão</button></div>";
+  sec.appendChild(box);
+  document.getElementById("btnEntrarIgreja78").onclick=entrarIgreja78;
+  document.getElementById("btnMusicaBiblica78").onclick=function(){
+    ativarBiblica78(true);ligarMusica78(!musicaLigada78);};
+  document.getElementById("volMusica78").oninput=function(e){
+    if(ganho78)ganho78.gain.value=Number(e.target.value)/100;};
+  document.getElementById("btnBiblia78").onclick=function(){
+    ativarBiblica78(true);pagina78=(pagina78+1)%VERSOS78.length;desenharBiblia78();};
+  document.getElementById("btnSlide78").onclick=function(){
+    ativarBiblica78(true);slide78=(slide78+1)%SLIDES78.length;desenharSlide78();};
+  return true;
+}
+/* vigia: modo, slides automaticos, braco acenando */
+setInterval(function(){
+  try{
+    ativarBiblica78(false);
+    montarPainel78();
+    if(ativo78&&Date.now()-ultimoSlide78>7000){
+      ultimoSlide78=Date.now();
+      slide78=(slide78+1)%SLIDES78.length;desenharSlide78();
+    }
+  }catch(e){}
+},1500);
+var atualizarAntes78=window.__atualizarV5;
+window.__atualizarV5=function(t,dt){
+  if(atualizarAntes78)seguro(function(){atualizarAntes78(t,dt);},"atualizar v77");
+  try{
+    if(ativo78&&braco78)braco78.rotation.z=-2.25+Math.sin(t*5.2)*.38;
+  }catch(e){}
+};
+window.__biblica78={ativar:ativarBiblica78,entrar:entrarIgreja78,
+  musica:ligarMusica78,versos:VERSOS78,slides:SLIDES78};
+}catch(e){if(window.console)console.warn("[galeria] biblica imersiva v78",e);}
+})();
+
+
+/* ============ v78: porta do holograma FUNCIONANDO (reclamacao 23/12) ============
+   Causas achadas: (1) porta em x=6.02 punha a pessoa atras dela dentro
+   da parede (x=6.40); (2) video/chamada PAUSADOS atras da porta =
+   tela preta/congelada; (3) chamada gerada no celular abria a sala no
+   celular, nao no Quest; (4) sinal "ola" enviado antes do join do
+   Realtime era descartado. Correcoes no codigo acima + este bloco:
+   alvo de toque grande e visivel pro raycast na frente da porta e
+   vigia que mantem posicao/video vivos. */
+(function(){
+"use strict";
+try{
+  /* alvo grande de toque na porta (a folha invisivel era fina e a arte
+     dourada nao recebe toque: tocar "na porta" nao pegava) */
+  var alvo78=new THREE.Mesh(new THREE.PlaneGeometry(1.55,2.45),
+    new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,
+     colorWrite:false,side:THREE.DoubleSide}));
+  alvo78.position.set(0,1.22,.22);
+  alvo78.userData.acao="hologramaPorta";
+  holoPortaGrp.add(alvo78);interativos.push(alvo78);
+  window.__alvoPorta78=alvo78;
+  /* luz atras da porta sempre presente quando tem gente esperando */
+  function vigiar78(){
+    try{
+      if(holoGrp.position.x>5.45)holoGrp.position.x=5.02; /* nunca dentro da parede */
+      var temGente=holoGrp.visible&&(holoEl.srcObject||holoEl.src);
+      if(temGente&&holoEl.paused&&holoEl.readyState>=2)
+        holoEl.play().catch(function(){}); /* vivo atras da porta, mudo ate abrir */
+      alvo78.visible=!!(holoGrp.visible&&typeof modoEfetivoHolograma==="function"&&modoEfetivoHolograma()==="porta");
+    }catch(e){}
+  }
+  vigiar78();setInterval(vigiar78,1200);
+  window.__porta78={vigiar:vigiar78,alvo:alvo78};
+  window.THREE=THREE;window.scene=scene; /* v78: cenario Biblica v77 (script classico) enxerga a cena */
+}catch(e){if(window.console)console.warn("[galeria] porta holograma v78",e);}
+})();
+
 </script>
 <div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=76" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Holograma ao vivo: na tela principal do evento, na seção “👻 Holograma ao vivo”, toque em “Colocar vídeo do holograma” ou em “Gerar chamada do holograma” e envie o link ou o QR Code para a pessoa entrar pelo celular, sem login.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
 <script>/* Tutorial Galeria v60: somente painel/celular; nao aparece no Quest */
@@ -19001,6 +19422,57 @@ function mostrarCena(forcar){
 }
 function vigiar(){montar();mostrarCena(false);setInterval(()=>{montar();mostrarCena(false);},3000);}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",vigiar);else vigiar();
+})();
+</script>
+
+
+<script>/* v78: video do Bispo Andre Carelli + Pastora Kellen (fim de ano).
+   Pesquisa 23/12/2026: NAO foi achado video publico oficial dos dois
+   desejando fim de ano (so cultos do canal, ex. Celebracao 13/12/2026).
+   Nada de video falso da pessoa real: espaco pronto pra colocar o
+   arquivo quando a midia da igreja mandar + mensagem pronta pra pedir. */
+(function(){
+"use strict";
+var MSG78="Paz do Senhor! 🙏 Aqui é da MK Audiovisual, do culto de fim de ano (31/12) na Bíblica Church. "
+ +"Vocês conseguem gravar um vídeo curtinho do Bispo André Carelli com a Pastora Kellen desejando um excelente fim de ano pra igreja? "
+ +"É pra aparecer como holograma dentro da Galeria Virtual no Quest: eles surgem atrás de uma porta que se abre na sala virtual. "
+ +"Como gravar: celular em pé (vertical), os dois de corpo inteiro ou da cintura pra cima, de frente, com boa luz no rosto e fundo de uma cor só (parede lisa), de 30 segundos a 1 minuto. "
+ +"Pode mandar o arquivo aqui mesmo no WhatsApp. Deus abençoe! ✨";
+function montar78(){
+  var sec=document.getElementById("biblica77");
+  if(!sec||document.getElementById("carelli78"))return false;
+  var box=document.createElement("div");box.id="carelli78";
+  box.style.cssText="margin-top:14px;padding:14px;border:1px solid rgba(111,227,255,.6);border-radius:14px;background:rgba(0,40,60,.45)";
+  box.innerHTML="<h3 style='margin:0 0 6px;color:#aeeaff'>👻 Vídeo do Bispo André e Pastora Kellen</h3>"
+   +"<p style='margin:0 0 10px;opacity:.94'>Espaço pronto pro vídeo dos dois desejando um <b>excelente fim de ano</b>: eles aparecem como holograma atrás da porta, e quem está no Quest toca na porta e eles saem pra sala. "
+   +"Ainda não achamos um vídeo público oficial dos dois com essa mensagem — quando a mídia da igreja mandar o arquivo, é só colocar aqui.</p>"
+   +"<button type='button' id='btnCarelliVideo78' style='display:block;width:100%;padding:14px;border-radius:12px;border:0;background:linear-gradient(180deg,#7fe3ff,#1d9fd1);color:#04222f;font-weight:800;font-size:16px;cursor:pointer'>🎬 Colocar vídeo do Bispo André e Pastora Kellen</button>"
+   +"<button type='button' id='btnCarelliSalvar78' style='display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px dashed rgba(243,210,122,.55);background:transparent;color:#ffe9a8;font-weight:700;cursor:pointer'>☁️ Salvar esse vídeo no evento (vale no Quest)</button>"
+   +"<div style='display:flex;gap:8px;margin-top:8px;flex-wrap:wrap'>"
+   +"<button type='button' id='btnCarelliMsg78' style='flex:1;min-height:46px;border-radius:12px;border:1px solid rgba(243,210,122,.45);background:rgba(255,255,255,.07);color:#fff7df;font-weight:700;cursor:pointer'>📋 Copiar pedido pra mídia da igreja</button>"
+   +"<button type='button' id='btnCarelliWhats78' style='flex:1;min-height:46px;border-radius:12px;border:1px solid rgba(243,210,122,.45);background:rgba(255,255,255,.07);color:#fff7df;font-weight:700;cursor:pointer'>📲 Pedir no WhatsApp</button></div>"
+   +"<p id='estadoCarelli78' style='margin:9px 0 0;color:#ffe9a8;font-size:13.5px'>Nenhum vídeo do casal colocado ainda.</p>";
+  sec.appendChild(box);
+  function clicar(id){var b=document.getElementById(id);if(b){b.click();return true;}return false;}
+  document.getElementById("btnCarelliVideo78").onclick=function(){
+    if(!clicar("btnHoloVideo76")){var i=document.getElementById("inHoloVideo72");if(i)i.click();}
+    document.getElementById("estadoCarelli78").textContent="Escolha o arquivo do vídeo: eles ficam esperando atrás da porta no Quest. Toque na porta pra eles saírem pra sala.";
+  };
+  document.getElementById("btnCarelliSalvar78").onclick=function(){
+    var i=document.getElementById("inHolograma");if(i)i.click();
+  };
+  document.getElementById("btnCarelliMsg78").onclick=function(){
+    var fim=function(){document.getElementById("estadoCarelli78").textContent="📋 Pedido copiado! Cola no WhatsApp da mídia da igreja.";};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(MSG78).then(fim).catch(fim);else fim();
+  };
+  document.getElementById("btnCarelliWhats78").onclick=function(){
+    window.open("https://wa.me/?text="+encodeURIComponent(MSG78),"_blank");
+  };
+  return true;
+}
+if(!montar78()){var t78=setInterval(function(){if(montar78())clearInterval(t78);},800);
+  setTimeout(function(){clearInterval(t78);},30000);}
+window.__carelli78={mensagem:MSG78,montar:montar78};
 })();
 </script>
 </body>
