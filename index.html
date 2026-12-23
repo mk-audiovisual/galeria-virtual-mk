@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v74</title>
+<title>Galeria Virtual MK v75</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v74</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v75</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -1374,7 +1374,7 @@ renderer.setAnimationLoop(()=>{
 // ============ v5: cenarios, andar, avatar+espelho, video imersivo, sair do VR ============
 (function(){
 const painel=document.getElementById("painel"),btnExp=document.getElementById("btnExpandir");
-document.getElementById("btnMinimizar").onclick=()=>{painel.classList.add("minimizado");btnExp.style.display="block";aviso("Painel minimizado ✨ Toque em Administrador pra voltar.");};
+document.getElementById("btnMinimizar").onclick=()=>{painel.classList.add("minimizado");btnExp.style.display="block";aviso("Painel minimizado ✨ Toque em Menu pra voltar.");};
 btnExp.onclick=()=>{painel.classList.remove("minimizado");btnExp.style.display="none";};
 // --- sair do VR: X discreto la em cima dentro do VR + botao no painel ---
 const xVR=new THREE.Group();
@@ -17756,6 +17756,7 @@ var SB_KEY72="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 var params72=new URLSearchParams(location.search);
 var chamadaCod=(params72.get("chamada")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
 var salaCod=(params72.get("holo-sala")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+var modoAntes72=null; /* v75: modo do gravado, restaurado ao encerrar */
 var pc72=null,ws72=null,localStream72=null,ref72=1,papel72="",salaAtual72="",seg72=null,segAtivo72=false,segUltimo72=0,holoVivo72=false,filaIce72=[],micPromise72=null,blobVideo72="";
 var segCanvas72=document.createElement("canvas");segCanvas72.width=360;segCanvas72.height=640;
 var segCtx72=segCanvas72.getContext("2d");
@@ -17830,7 +17831,9 @@ function mostrarPessoa72(){
   window.__holoVivo74=true;
   if(window.__portaReset73)window.__portaReset73();
   try{
-    var sel=$("inHoloModo");if(sel)sel.value="porta"; /* v73: espera atras da porta */
+    var sel=$("inHoloModo");
+    if(sel){if(modoAntes72===null&&sel.value!=="porta"){modoAntes72=sel.value;window.__modoAntes72=modoAntes72;}
+     sel.value="porta";} /* v73: espera atras da porta; v75: sem gravar por cima do gravado */
     try{holoPortaAberta=false;holoPortaAnim=0;if(holoPortaPivo)holoPortaPivo.rotation.y=0;}catch(e73){}
     if(typeof holoGrp!=="undefined")holoGrp.visible=true;
     if(typeof aplicarModoHolograma==="function")aplicarModoHolograma();
@@ -17933,6 +17936,8 @@ function encerrarChamada72(avisar){
   filaIce72=[];micPromise72=null;
   if(holoVivo72){
     holoVivo72=false;window.__holoVivo74=false;desligarRecorte72();
+    if(modoAntes72){var selM=$("inHoloModo");if(selM)selM.value=modoAntes72;
+     modoAntes72=null;window.__modoAntes72=null;} /* v75: volta o modo do gravado */
     if(window.__portaReset73)window.__portaReset73();
     try{holoPortaAberta=false;holoPortaAnim=0;if(holoPortaPivo)holoPortaPivo.rotation.y=0;}catch(e){}
     try{holoEl.pause();holoEl.srcObject=null;holoEl.loop=true;holoEl.muted=true;}catch(e){}
@@ -18164,16 +18169,12 @@ try{
     sec.appendChild(p);}
 }catch(e){}
 })();
-</script>
-<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=71" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
-<script>/* Tutorial Galeria v60: somente painel/celular; nao aparece no Quest */
-(function(){var q=new URLSearchParams(location.search).get("modo")==="quest"||/Quest|Oculus/i.test(navigator.userAgent);var b=document.getElementById("btnTutorialGaleria"),m=document.getElementById("tutorialGaleria"),v=document.getElementById("videoTutorialGaleria"),f=document.getElementById("fecharTutorialGaleria");if(!b||!m||!v||!f)return;if(q){b.style.display="none";return;}function abrir(){m.style.display="flex";v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}function fechar(){v.pause();m.style.display="none";}b.addEventListener("click",abrir);f.addEventListener("click",fechar);m.addEventListener("click",function(e){if(e.target===m)fechar();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&m.style.display!=="none")fechar();});})();</script>
-<script>/* Trava da Central (v60): lê sistemas.travado codigo galeria-virtual */
-(function(){var SB_URL="https://pxgseazqbdsiqinrosio.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
-function mostra(){if(document.getElementById("travaCentral"))return;var d=document.createElement("div");d.id="travaCentral";d.style.cssText="position:fixed;inset:0;background:#111;color:#fff;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-family:sans-serif";d.innerHTML="<div style='font-size:54px'>⛔</div><b style='font-size:22px'>Sistema travado</b><span>O administrador travou a Galeria Virtual na Central.<br>Ninguém consegue abrir até ele destravar.</span>";document.body.appendChild(d);}
-try{if(localStorage.getItem("galeria-virtual-travado")==="1")mostra();}catch(e){}
-fetch(SB_URL+"/rest/v1/sistemas?codigo=eq.galeria-virtual&select=travado",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}}).then(function(r){return r.json();}).then(function(a){var t=!!(a&&a[0]&&a[0].travado);try{localStorage.setItem("galeria-virtual-travado",t?"1":"0");}catch(e){}if(t)mostra();else{var d=document.getElementById("travaCentral");if(d)d.remove();}}).catch(function(){});})();</script>
-<script>
+
+/* ============ v64 recolocado DENTRO do modulo (v75) ============
+   Este bloco vivia num <script> classico depois do modulo, mas usa
+   nomes do escopo do modulo (seguro, salvarNuvem, abrirCodigo...):
+   dava ReferenceError na primeira linha e a sincronia do painel
+   NUNCA rodou. Mesmo codigo, agora no escopo certo. */
 /* ============ v64: tempo real no painel/controle (celular) ============
    Causa: o Quest ja relia a nuvem a cada 3s (v46), mas o painel do
    celular (modo controle/normal) NUNCA puxava mudanca de outro
@@ -18328,7 +18329,385 @@ try{
  window.addEventListener("offline",function(){conferir64();});
 }catch(e){if(window.console)console.warn("[galeria] v64 tempo real",e);}
 })();
+
+/* ============ v75: UMA configuracao so (pedido do Claudinho 23/12) ============
+   Antes eram praticamente duas configuracoes: o menu simples (v69) com
+   atalhos + "Mais opcoes" com as secoes numeradas 1-7 (v19/v55), e ainda
+   caixas soltas fora das duas (holograma ao vivo v72 caia no TOPO do
+   painel, projetos v58 e eventos v67 repetindo a mesma lista, controle
+   v71 dentro do menu). Agora: menu simples continua sendo so o essencial
+   do dia a dia (novo/abrir evento, midias, salvar, link, entrar) e TODA
+   a configuracao fica numa secao unica "Configuracoes", em 6 grupos
+   recolhiveis: Evento, Cenario, Holograma e porta, Fotos e videos, Som,
+   Acesso/Quest. Nenhum controle foi recriado: os nos existentes sao
+   movidos (handlers, valores e salvamento intactos). Duplicidades
+   visiveis foram ocultadas, nao apagadas (os botoes do menu clicam
+   nelas por tras). Roda depois de todos os modulos de UI, defensivo e
+   idempotente. Modo quest: painel continua escondido; a unificacao so
+   reorganiza o DOM. Convidado da chamada (?chamada=): nao mexe. */
+(function(){
+"use strict";
+try{
+ var params75=new URLSearchParams(location.search);
+ if(params75.get("chamada"))return;
+ var painel=document.getElementById("painel");
+ if(!painel||document.getElementById("config75"))return;
+ var modo75=params75.get("modo");
+ function $(id){return document.getElementById(id);}
+ function seguro75(fn){try{return fn();}catch(e){if(window.console)console.warn("[galeria] config v75",e);}}
+ function mover(el,dest){if(!el||!dest)return null;
+  seguro75(function(){dest.appendChild(el);});return el;}
+ function moverId(id,dest){return mover($(id),dest);}
+ function ocultar(el){if(el)el.classList.add("oculto75");}
+ function rotuloDe(el){
+  var a=el?el.previousElementSibling:null,passos=0;
+  while(a&&a.tagName!=="LABEL"&&passos<3){a=a.previousElementSibling;passos++;}
+  return (a&&a.tagName==="LABEL"&&!a.contains(el))?a:null;}
+ function gradeDe(sel){
+  if(!sel)return null;
+  var n=sel.nextElementSibling;
+  if(n&&n.classList&&n.classList.contains("grade25"))return n;
+  /* avatar: a v52 moveu rotulo+select pra caixa do avatar e a grade de
+     cartoes ficou orfa na secao visual — acha pela aria-label das opcoes */
+  var textos=[].map.call(sel.options,function(o){return o.textContent.trim();});
+  var grades=painel.querySelectorAll(".grade25");
+  for(var i=0;i<grades.length;i++){
+   var g=grades[i];
+   if(g.dataset.grupo75)continue;
+   var cartoes=g.querySelectorAll(".cartao25");
+   if(!cartoes.length)continue;
+   var bate=true;
+   for(var j=0;j<cartoes.length;j++)
+    if(textos.indexOf(cartoes[j].getAttribute("aria-label"))<0){bate=false;break;}
+   if(bate)return g;
+  }
+  return null;}
+ function moverComRotulo(id,dest){
+  var el=$(id);if(!el||!dest)return null;
+  var rot=rotuloDe(el);
+  if(rot)mover(rot,dest);
+  mover(el,dest);
+  if(el.tagName==="SELECT"){
+   var grade=gradeDe(el);
+   if(grade){grade.dataset.grupo75=id;mover(grade,dest);}
+  }
+  return el;}
+ function moverInterruptor(id,dest){
+  var el=$(id);if(!el)return null;
+  return mover(el.closest?el.closest("label")||el:el,dest);}
+ function subhead(dest,texto){
+  var d=document.createElement("div");d.className="sub75";
+  d.textContent=texto;dest.appendChild(d);return d;}
+ function nota(dest,texto){
+  var p=document.createElement("p");p.className="explica75";
+  p.textContent=texto;dest.appendChild(p);return p;}
+ function ajudaPorTitulo(inicio){
+  var ds=painel.querySelectorAll("details");
+  for(var i=0;i<ds.length;i++){
+   var s=ds[i].querySelector(":scope > summary");
+   if(s&&s.textContent.indexOf(inicio)>=0&&!ds[i].classList.contains("grupo75"))
+    return ds[i];
+  }
+  return null;}
+
+ /* ---- estilo da configuracao unica ---- */
+ var css=document.createElement("style");css.id="cssConfig75";
+ css.textContent=
+  ".oculto75{display:none!important}"+
+  "#config75{display:flex;flex-direction:column;gap:8px}"+
+  "#config75 .grupo75{border:1px solid rgba(243,210,122,.28);border-radius:16px;background:rgba(255,255,255,.035);overflow:hidden;margin:0;padding:0}"+
+  "#config75 .grupo75>summary{cursor:pointer;list-style:none;padding:13px 14px;color:#ffe9a8;font-size:15.5px;font-weight:750}"+
+  "#config75 .grupo75>summary::-webkit-details-marker{display:none}"+
+  "#config75 .grupo75>summary:after{content:'⌄';float:right;font-size:19px;line-height:1}"+
+  "#config75 .grupo75[open]>summary:after{content:'⌃'}"+
+  "#config75 .corpo75{padding:2px 10px 12px}"+
+  "#config75 .corpo75 button{width:100%;padding:12px;margin:4px 0;border-radius:13px;text-align:left;font-size:15px}"+
+  "#config75 .corpo75 button.destaque{text-align:center}"+
+  "#config75 .corpo75 .cartao25{padding:0!important;margin:0!important;text-align:center!important}"+
+  "#config75 .sub75{font-size:13px;color:#f3d27a;font-weight:750;margin:14px 0 4px}"+
+  "#config75 .explica75{font-size:12.5px;color:#d9d1ba;line-height:1.45;margin:4px 0 8px}"+
+  "#config75 .sec19{margin:8px 0}"+
+  "#secHoloVivo72 hr{display:none}"+
+  "#secHoloVivo72{border:1px solid rgba(111,227,255,.45);border-radius:14px;padding:11px 12px;margin:8px 0;background:rgba(0,20,30,.30)}"+
+  "#secHoloVivo72 h3{margin:6px 0 4px;font-family:Georgia,serif;font-size:17px;color:#aeeaff}"+
+  "#btnControle75{width:100%;min-height:49px;margin-top:8px;border-radius:16px;border:1px solid rgba(243,210,122,.35);background:rgba(255,255,255,.055);color:#fff7df;font-size:14.5px;font-weight:650}";
+ document.head.appendChild(css);
+
+ /* ---- container: reaproveita o "Mais opcoes" como a UNICA configuracao ---- */
+ var mais=$("maisOpcoes69"),corpoMais=$("maisCorpo69");
+ var config=document.createElement("div");config.id="config75";
+ if(mais&&corpoMais){
+  var sum=mais.querySelector(":scope > summary");
+  if(sum)sum.textContent="⚙️ Configurações";
+  corpoMais.appendChild(config);
+ }else{
+  /* modo quest (sem menu simples): cria a mesma secao unica, recolhida;
+     o painel continua escondido do mesmo jeito */
+  var wrap=document.createElement("details");wrap.id="config75Wrap";
+  wrap.innerHTML="<summary>⚙️ Configurações</summary>";
+  wrap.appendChild(config);
+  painel.appendChild(wrap);
+ }
+ function grupo(id,titulo,aberto){
+  var d=document.createElement("details");
+  d.className="grupo75";d.id=id;if(aberto)d.open=true;
+  var s=document.createElement("summary");s.textContent=titulo;
+  var corpo=document.createElement("div");corpo.className="corpo75";
+  d.appendChild(s);d.appendChild(corpo);config.appendChild(d);
+  return corpo;}
+ var gEvento=grupo("grupoEvento75","🎉 Evento",true);
+ var gCenario=grupo("grupoCenario75","✨ Cenário");
+ var gHolo=grupo("grupoHolo75","💙 Holograma e porta");
+ var gFotos=grupo("grupoFotos75","📸 Fotos e vídeos");
+ var gSom=grupo("grupoSom75","🎵 Som");
+ var gAcesso=grupo("grupoAcesso75","🥽 Acesso e Quest");
+
+ /* captura caixas sem id antes de mover qualquer coisa */
+ var caixaLinks29=null;
+ seguro75(function(){
+  var divs=painel.querySelectorAll("div");
+  for(var i=0;i<divs.length;i++){
+   var d=divs[i];
+   if(!d.id&&d.querySelectorAll("button").length===2&&
+      d.textContent.indexOf("Duas abas, mesmo sistema")>=0){caixaLinks29=d;break;}
+  }});
+
+ /* ---- 1) Evento: nome, tipo, codigo, projetos (criar/abrir/editar/
+        excluir continua nos botoes Novo/Abrir evento do menu) ---- */
+ seguro75(function(){
+  nota(gEvento,"Criar, abrir, editar e excluir evento: botões Novo evento e Abrir evento do menu acima. Aqui fica o evento aberto agora.");
+  moverComRotulo("inTitulo",gEvento);
+  moverComRotulo("inNomeFesta",gEvento);
+  moverComRotulo("inTipoEvento",gEvento);
+  moverComRotulo("inCodigo",gEvento);
+  moverId("btnAbrir",gEvento);
+  moverId("projetos58",gEvento);
+  /* lista de projetos repete a lista de eventos do menu: fica so o
+     salvar em Minha Familia / criar projeto com a tela atual */
+  ocultar($("listaProjetos58"));
+  moverId("eventos67",gEvento); /* caixa ja oculta: atalhos do menu */
+ });
+
+ /* ---- 2) Cenario: sala, tema, porta, guia, qualidade, avatar e as
+        experiencias da sala ---- */
+ seguro75(function(){
+  moverComRotulo("inCenarioVisual",gCenario);
+  moverId("descCenario25",gCenario);
+  moverComRotulo("inTema",gCenario);
+  moverComRotulo("inCenario",gCenario);
+  moverComRotulo("inPersonagem",gCenario);
+  moverComRotulo("inQualidade",gCenario);
+  /* conserto: grade de cartoes do avatar volta pra dentro da caixa dele */
+  var selAvatar=$("inAvatarTipo"),caixaAvatar=$("avatar52");
+  if(selAvatar&&caixaAvatar){
+   var gradeAvatar=gradeDe(selAvatar);
+   if(gradeAvatar&&gradeAvatar.parentNode!==caixaAvatar){
+    gradeAvatar.dataset.grupo75="inAvatarTipo";
+    selAvatar.after(gradeAvatar);
+   }
+  }
+  moverId("avatar52",gCenario);
+  subhead(gCenario,"💛 Experiências da sala");
+  moverInterruptor("exp_quinze",gCenario);
+  moverInterruptor("exp_tesouro",gCenario);
+  moverInterruptor("exp_petalas",gCenario);
+  moverInterruptor("exp_igreja",gCenario);
+  moverComRotulo("inVersiculo",gCenario);
+  moverInterruptor("inContagem",gCenario);
+  moverComRotulo("inContagemQuando",gCenario);
+  moverId("btnTesouro",gCenario);
+  moverId("btnFogosAnoNovo",gCenario);
+  mover(ajudaPorTitulo("15 anos"),gCenario);
+  mover(ajudaPorTitulo("Caça ao tesouro"),gCenario);
+  mover(ajudaPorTitulo("Igreja / Fim de Ano"),gCenario);
+  mover(ajudaPorTitulo("Avatar com foto"),gCenario);
+ });
+
+ /* ---- 3) Holograma e porta: gravado, chamada ao vivo, video
+        adicionado e convite na porta, tudo junto ---- */
+ seguro75(function(){
+  moverId("holograma52",gHolo);
+  moverId("secHoloVivo72",gHolo);
+  moverId("convite53",gHolo);
+  /* "Trocar video" repete o "Adicionar video" da mesma caixa */
+  ocultar($("btnHolograma"));
+  /* mensagem do holograma ja tem WhatsApp + Copiar: fora a 3a copia */
+  var copias=painel.querySelectorAll(".btnCopiarMsg");
+  for(var i=0;i<copias.length;i++)
+   if(copias[i].dataset&&copias[i].dataset.msg==="holograma")ocultar(copias[i]);
+  /* video adicionado: botao claro no lugar do campo de arquivo cru;
+     ele NAO salva na nuvem (o gravado continua) */
+  var inAdicionado=$("inHoloVideo72");
+  if(inAdicionado&&!$("btnHoloVideoAdicionar75")){
+   var b=document.createElement("button");
+   b.type="button";b.id="btnHoloVideoAdicionar75";
+   b.textContent="🎬 Adicionar vídeo da pessoa (só aqui — não salva na nuvem)";
+   b.onclick=function(){inAdicionado.click();};
+   inAdicionado.before(b);
+   inAdicionado.style.display="none";
+  }
+ });
+
+ /* ---- 4) Fotos e videos: foto grande, parede, album, quadros,
+        imersivo, capsula e saudade ---- */
+ seguro75(function(){
+  subhead(gFotos,"💑 Foto grande do meio da parede");
+  moverId("btnFotoCasal",gFotos);
+  moverId("btnTirarFotoCasal55",gFotos);
+  subhead(gFotos,"🖼️ Fotos da parede (quadros dourados)");
+  moverId("parede51",gFotos);
+  subhead(gFotos,"📖 Fotos do álbum (o livro no meio)");
+  moverId("btnFotos",gFotos);
+  moverId("faixaFotos46",gFotos);
+  moverId("btnAlbumAnt",gFotos);
+  moverId("btnAlbumProx",gFotos);
+  /* estava escondido dentro da caixa oculta v67: volta a aparecer */
+  moverId("btnFotosDoVideo68",gFotos);
+  subhead(gFotos,"🎥 Vídeos dos quadros");
+  moverId("btnVideos",gFotos);
+  moverId("faixaVideos55",gFotos);
+  moverId("inVideoUm55",gFotos);
+  subhead(gFotos,"🎬 Vídeo imersivo (entrar dentro do vídeo)");
+  moverId("btnVideoImersivo",gFotos);
+  subhead(gFotos,"⏳ Cápsula do tempo");
+  moverInterruptor("exp_capsula",gFotos);
+  moverComRotulo("inCapsulaTexto",gFotos);
+  moverComRotulo("inCapsulaData",gFotos);
+  moverId("btnCapsulaMidia",gFotos);
+  subhead(gFotos,"🕊️ Cantinho da saudade");
+  moverInterruptor("exp_saudade",gFotos);
+  moverComRotulo("inSaudadeNome",gFotos);
+  moverId("btnSaudadeFoto",gFotos);
+  moverId("btnTirarSaudade55",gFotos);
+  mover(ajudaPorTitulo("Vídeo imersivo"),gFotos);
+  mover(ajudaPorTitulo("Cápsula do tempo"),gFotos);
+  mover(ajudaPorTitulo("Cantinho da saudade"),gFotos);
+ });
+
+ /* ---- 5) Som: so a caixa de musica completa (buscar, tops, arquivo,
+        pausar, tirar). Os dois botoes antigos repetiam arquivo/pausa. ---- */
+ seguro75(function(){
+  moverId("musica49",gSom);
+  moverId("btnMusica",gSom);ocultar($("btnMusica"));
+  moverId("btnTrocarMusica",gSom);ocultar($("btnTrocarMusica"));
+ });
+
+ /* ---- 6) Acesso e Quest: salvar, links, controle pelo celular, QR,
+        tutorial, entrar e conforto ---- */
+ seguro75(function(){
+  moverId("btnSalvar",gAcesso);
+  moverId("salvarTudo49",gAcesso);
+  if(caixaLinks29)mover(caixaLinks29,gAcesso);
+  moverId("btnLink",gAcesso);ocultar($("btnLink")); /* link ja esta na caixa acima e no menu */
+  var controle=$("controle71");
+  if(controle){
+   mover(controle,gAcesso);
+   /* iniciar/encerrar/QR antigos repetem os botoes do controle */
+   ocultar($("btnIniciarExp26"));
+   ocultar($("btnEncerrarExp26"));
+   ocultar($("btnLembranca26"));
+  }else{
+   moverId("btnIniciarExp26",gAcesso);
+   moverId("btnEncerrarExp26",gAcesso);
+   moverId("btnLembranca26",gAcesso);
+  }
+  moverId("sessaoStatus26",gAcesso);
+  if(modo75!=="quest"&&$("btnTutorialGaleria")&&!$("btnTutorial75")){
+   var bt=document.createElement("button");
+   bt.type="button";bt.id="btnTutorial75";
+   bt.textContent="▶ Aprenda comigo (tutorial em vídeo)";
+   bt.onclick=function(){var t=$("btnTutorialGaleria");if(t)t.click();};
+   gAcesso.appendChild(bt);
+  }
+  subhead(gAcesso,"🚪 Entrar e conforto (sem tontura)");
+  var selSens=$("inSensibilidade55");
+  if(selSens){
+   var explicaSens=selSens.nextElementSibling;
+   moverComRotulo("inSensibilidade55",gAcesso);
+   if(explicaSens&&explicaSens.classList&&
+      explicaSens.classList.contains("explica"))mover(explicaSens,gAcesso);
+  }
+  moverId("dicaMao45",gAcesso);
+  moverId("btnTrazerPorta30",gAcesso);
+  moverId("btnMR",gAcesso);
+  if($("btnEntrar69"))ocultar($("btnMR")); /* Entrar ja esta no menu */
+  moverId("btnVR",gAcesso);
+  moverId("btnPorta",gAcesso);
+  moverId("btnSairVR",gAcesso);
+  moverId("btnMinimizar",gAcesso);
+ });
+
+ /* atalho no menu pro controle (que agora mora em Acesso e Quest) */
+ seguro75(function(){
+  var menu=$("menuSimples69"),controle=$("controle71");
+  if(!menu||!controle||$("btnControle75"))return;
+  var b=document.createElement("button");
+  b.type="button";b.id="btnControle75";
+  b.textContent="📱 Controle pelo celular (porta, QR, gravação)";
+  b.onclick=function(){
+   if(mais)mais.open=true;
+   var g=$("grupoAcesso75");if(g)g.open=true;
+   seguro75(function(){controle.scrollIntoView({behavior:"smooth",block:"start"});});
+  };
+  var entrar=$("btnEntrar69");
+  if(entrar)entrar.before(b);else menu.appendChild(b);
+ });
+
+ /* ---- limpa o resto: intro, passos, textos longos repetidos e as
+        cascas das secoes numeradas somem (nada de segunda aba) ---- */
+ seguro75(function(){
+  var titulos=painel.querySelectorAll(".ajuda-titulo");
+  for(var i=0;i<titulos.length;i++){
+   var t=titulos[i].textContent||"";
+   if(t.indexOf("Como funciona")>=0||t.indexOf("Tempo da experiência")>=0)
+    ocultar(titulos[i]);
+  }
+  var ps=painel.querySelectorAll("p.explica");
+  for(var j=0;j<ps.length;j++){
+   var tx=ps[j].textContent||"";
+   if(tx.indexOf("Sem contagem e sem limite")>=0||
+      tx.indexOf("leva a lembrança pra casa")>=0)ocultar(ps[j]);
+  }
+  if(corpoMais){
+   [].forEach.call(corpoMais.children,function(el){
+    if(el!==config)ocultar(el);});
+  }else{
+   [].forEach.call(painel.children,function(el){
+    if(el.classList&&el.classList.contains("sec19"))ocultar(el);});
+   var intro=painel.querySelector(":scope > p");
+   if(intro)ocultar(intro);
+  }
+  var expandir=$("btnExpandir");
+  if(expandir)expandir.textContent="⚙️ Menu";
+ });
+
+ /* salvar durante chamada/video adicionado nao pode gravar o modo
+    "porta" forcado por cima do modo do holograma gravado */
+ seguro75(function(){
+  var dadosAntes75=window.__v9Dados;
+  if(dadosAntes75&&!window.__v9Dados75){
+   window.__v9Dados75=true;
+   window.__v9Dados=function(){
+    var d=dadosAntes75()||{};
+    if(window.__holoVivo74&&window.__modoAntes72)
+     d.holograma_modo=window.__modoAntes72;
+    return d;};
+  }});
+
+ window.__config75={grupos:["grupoEvento75","grupoCenario75","grupoHolo75",
+  "grupoFotos75","grupoSom75","grupoAcesso75"]};
+}catch(e){if(window.console)console.warn("[galeria] config unica v75",e);}
+})();
+
 </script>
+<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=75" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
+<script>/* Tutorial Galeria v60: somente painel/celular; nao aparece no Quest */
+(function(){var q=new URLSearchParams(location.search).get("modo")==="quest"||/Quest|Oculus/i.test(navigator.userAgent);var b=document.getElementById("btnTutorialGaleria"),m=document.getElementById("tutorialGaleria"),v=document.getElementById("videoTutorialGaleria"),f=document.getElementById("fecharTutorialGaleria");if(!b||!m||!v||!f)return;if(q){b.style.display="none";return;}function abrir(){m.style.display="flex";v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}function fechar(){v.pause();m.style.display="none";}b.addEventListener("click",abrir);f.addEventListener("click",fechar);m.addEventListener("click",function(e){if(e.target===m)fechar();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&m.style.display!=="none")fechar();});})();</script>
+<script>/* Trava da Central (v60): lê sistemas.travado codigo galeria-virtual */
+(function(){var SB_URL="https://pxgseazqbdsiqinrosio.supabase.co",SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+function mostra(){if(document.getElementById("travaCentral"))return;var d=document.createElement("div");d.id="travaCentral";d.style.cssText="position:fixed;inset:0;background:#111;color:#fff;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;font-family:sans-serif";d.innerHTML="<div style='font-size:54px'>⛔</div><b style='font-size:22px'>Sistema travado</b><span>O administrador travou a Galeria Virtual na Central.<br>Ninguém consegue abrir até ele destravar.</span>";document.body.appendChild(d);}
+try{if(localStorage.getItem("galeria-virtual-travado")==="1")mostra();}catch(e){}
+fetch(SB_URL+"/rest/v1/sistemas?codigo=eq.galeria-virtual&select=travado",{headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY}}).then(function(r){return r.json();}).then(function(a){var t=!!(a&&a[0]&&a[0].travado);try{localStorage.setItem("galeria-virtual-travado",t?"1":"0");}catch(e){}if(t)mostra();else{var d=document.getElementById("travaCentral");if(d)d.remove();}}).catch(function(){});})();</script>
 <script>/* v66 PWA: pede instalar na 1a abertura; instalado nao pede */
 (function(){var standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
 if(standalone||/Quest|Oculus/i.test(navigator.userAgent))return;var prompt=null;
