@@ -1,12 +1,12 @@
-/* Galeria Virtual MK — Service Worker v80 (rede-primeiro, cache só como reserva)
+/* Galeria Virtual MK — Service Worker v82 (rede-primeiro, cache só como reserva)
    v13: cacheia só a própria página e a biblioteca 3D. NUNCA cacheia Supabase
    (dado do evento tem que vir fresco) nem vídeo/áudio (pesado e com range). */
-var CACHE = "galeria-virtual-v81";
+var CACHE = "galeria-virtual-v82";
 self.addEventListener("install", function(e){
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function(c){
     /* item a item: um 404 (ex.: icone) nao pode derrubar o cache inteiro */
-    return Promise.all(["./","index.html","tutorial-galeria.mp4","holograma-demo.mp4","manifest.webmanifest","icon-192.png","icon-512.png","icon-180.png"].map(function(u){
+    return Promise.all(["./","index.html","tutorial-galeria.mp4","holograma-demo.mp4","holograma-bispo.mp4","manifest.webmanifest","icon-192.png","icon-512.png","icon-180.png"].map(function(u){
       return c.add(u).catch(function(){});
     }));
   }).catch(function(){}));
@@ -22,7 +22,7 @@ function podeCachear(req, resp){
     if(req.headers && req.headers.get("range")) return false;
     var u = new URL(req.url);
     if(u.hostname.indexOf("supabase.co") >= 0) return false;
-    if(/\.(mp4|webm|mov|mp3|wav|ogg|m4a)$/i.test(u.pathname) && !/(tutorial-galeria|holograma-demo)\.mp4$/i.test(u.pathname)) return false;
+    if(/\.(mp4|webm|mov|mp3|wav|ogg|m4a)$/i.test(u.pathname) && !/(tutorial-galeria|holograma-demo|holograma-bispo)\.mp4$/i.test(u.pathname)) return false;
     return u.origin === self.location.origin || u.hostname === "unpkg.com";
   }catch(e){ return false; }
 }

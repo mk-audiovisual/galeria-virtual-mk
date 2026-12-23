@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v81</title>
+<title>Galeria Virtual MK v82</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v81</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v82</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -20039,12 +20039,14 @@ try{
     try{
       if(window.__pendHolograma)return true;
       var u=(typeof dados!=="undefined"&&dados.holograma)||window.__hologramaUrl52||"";
-      return !!(u&&u.indexOf("holograma-demo.mp4")<0);
+      return !!(u&&u.indexOf("holograma-demo.mp4")<0&&u.indexOf("holograma-bispo.mp4")<0);
     }catch(e){return false;}
   }
   function ocupado79(){
-    /* chamada ao vivo, video adicionado ou video do evento mandam */
-    return !!(window.__holoVivo74||videoDoEvento79());
+    /* chamada ao vivo, video adicionado, video do evento ou o
+       holograma do Bispo (v82, dentro do projeto Biblica) mandam */
+    return !!(window.__holoVivo74||videoDoEvento79()||
+      (window.__holoBispo82&&window.__holoBispo82.ativo()));
   }
   function carregarDemo79(){
     if(demoAtivo79||desligado79||ocupado79())return;
@@ -20173,6 +20175,159 @@ try{
     tirar:tirarDemo79,voltar:voltarDemo79,url:DEMO79};
 }catch(e){if(window.console)console.warn("[galeria] demo holograma v79",e);}
 })();
+
+
+/* ============ v82: holograma do Bispo (mesclado no projeto v82) Andre Carelli (Biblica) ====
+   Pedido dele 23/12 01:51: colocar o holograma do Bispo pra ver
+   funcionando hoje a noite. Trecho PUBLICO oficial do canal da
+   Biblica Church no YouTube (CEIA DE DOMINGO 13/12/2026,
+   youtube.com/watch?v=JnwgTgp4i1c, ~49:48-50:01: ele de corpo
+   inteiro dando boa noite / "a paz"), recortado e enquadrado em
+   holograma-bispo.mp4. Nada gerado/clonado: e o video real dele.
+   So entra no evento/cenario Biblica Church, atras da porta;
+   video salvo do evento, video adicionado e chamada mandam;
+   nunca e salvo no evento. Pro evento oficial (31/12) confirmar
+   com a midia da igreja / trocar pelo video que eles mandarem. */
+(function(){
+"use strict";
+try{
+  var BISPO82="holograma-bispo.mp4?v=82";
+  var DEMO82="holograma-demo.mp4?v=79";
+  var params82=new URLSearchParams(location.search);
+  if(params82.get("chamada"))return;
+  var ativo82=false,desligado82=false,avisou82=false;
+  try{desligado82=localStorage.getItem("mk-holo-bispo81")==="off";}catch(e){}
+  function $(id){return document.getElementById(id);}
+  function biblica82(){
+    try{
+      /* v82: so dentro do PROJETO Biblica aberto (v81) — capa normal,
+         fora do projeto nada de igreja (sem marcador permanente) */
+      if(window.__biblicaProjeto81&&window.__biblicaProjeto81.aberto())
+        return true;
+      var cod=document.getElementById("inCodigo");
+      if(cod&&/biblica/i.test(cod.value||""))return true;
+      if(/biblica/i.test(params82.get("evento")||""))return true;
+      var ev=(typeof dados!=="undefined"&&
+        ((dados.codigo||"")+" "+(dados.nome||"")+" "+(dados.titulo||"")))||"";
+      if(/biblica/i.test(ev))return true;
+      var t=$("inTipoEvento"),ti=$("inTitulo"),nf=$("inNomeFesta");
+      return !!(t&&t.value==="igreja"&&
+        /bíblica|biblica/i.test(((ti&&ti.value)||"")+" "+((nf&&nf.value)||"")));
+    }catch(e){return false;}
+  }
+  function ocupado82(){
+    try{
+      if(window.__holoVivo74||window.__pendHolograma)return true;
+      var u=(typeof dados!=="undefined"&&dados.holograma)||window.__hologramaUrl52||"";
+      return !!(u&&u.indexOf("holograma-demo.mp4")<0&&u.indexOf("holograma-bispo.mp4")<0);
+    }catch(e){return false;}
+  }
+  function srcAtual82(){try{return holoEl.getAttribute("src")||"";}catch(e){return "";}}
+  function carregar82(){
+    if(ativo82&&srcAtual82().indexOf("holograma-bispo.mp4")>=0)return;
+    ativo82=true;
+    try{
+      var sel=$("inHoloModo");if(sel)sel.value="porta";
+      holoPortaAberta=false;holoPortaAnim=0;
+      if(holoPortaPivo)holoPortaPivo.rotation.y=0;
+      if(window.__portaReset73)window.__portaReset73();
+      holoCorFundo=null;holoUltimaAnalise=0;holoAvisouRecorte=false;
+      if(holoRecortado){holoRecortado=false;holoTela.material.map=holoTex;
+        holoTela.material.needsUpdate=true;}
+      holoEl.onloadedmetadata=function(){try{aplicarModoHolograma();}catch(e){}};
+      holoEl.srcObject=null;holoEl.loop=true;holoEl.muted=true;
+      holoEl.src=BISPO82;
+      holoGrp.visible=true;aplicarModoHolograma();holoGrp.visible=true;
+      holoEl.play().catch(function(){});
+      if(!avisou82&&typeof status==="function"){avisou82=true;
+        status("⛪ Holograma do Bispo André Carelli esperando atrás da porta: aproxime-se no Quest e toque na porta pra ele sair andando com som.");}
+    }catch(e){ativo82=false;
+      if(window.console)console.warn("[galeria] holograma bispo v82",e);}
+  }
+  function restaurarDemo82(){
+    if(srcAtual82().indexOf("holograma-bispo.mp4")<0)return;
+    try{
+      var demoOff=false;
+      try{demoOff=localStorage.getItem("mk-holo-demo79")==="off";}catch(e){}
+      if(demoOff){holoEl.pause();holoEl.muted=true;
+        holoEl.removeAttribute("src");holoEl.load();
+        holoGrp.visible=false;return;}
+      holoEl.src=DEMO82;holoEl.loop=true;holoEl.muted=true;
+      holoEl.play().catch(function(){});}catch(e){}
+  }
+  function tirar82(){
+    desligado82=true;ativo82=false;
+    try{localStorage.setItem("mk-holo-bispo81","off");}catch(e){}
+    restaurarDemo82();atualizarUi82();
+  }
+  function voltar82(){
+    desligado82=false;
+    try{localStorage.removeItem("mk-holo-bispo81");}catch(e){}
+    vigiar82();atualizarUi82();
+  }
+  try{
+    var antes82=window.__v9Dados;
+    if(antes82&&!window.__v9Dados82){
+      window.__v9Dados82=true;
+      window.__v9Dados=function(){
+        var d=antes82();
+        try{if(d&&typeof d.holograma==="string"&&
+          d.holograma.indexOf("holograma-bispo.mp4")>=0)d.holograma="";}catch(e){}
+        return d;
+      };
+    }
+  }catch(e){}
+  function montarUi82(){
+    if($("bispoHolo82"))return true;
+    var alvo=$("holoVisivel76")||$("secHoloVivo72");
+    if(!alvo)return false;
+    var box=document.createElement("div");box.id="bispoHolo82";
+    box.style.cssText="margin-top:9px;padding:11px;border:1px solid rgba(243,210,122,.7);border-radius:14px;background:rgba(50,35,0,.45)";
+    box.innerHTML=
+      "<div style='font-weight:800;color:#ffe9a8;margin-bottom:4px'>⛪ Holograma do Bispo André Carelli</div>"
+      +"<p id='estadoBispo82' style='margin:0 0 8px;font-size:12.5px;line-height:1.45;color:#f5ead0'>"
+      +"Trecho público oficial do culto da Bíblica Church já colocado atrás da porta no evento da igreja: toque na porta no Quest e ele sai andando com som. "
+      +"Para o evento oficial, confirme com a mídia da igreja ou troque pelo vídeo que eles enviarem.</p>"
+      +"<button type='button' id='btnTrocarBispo82' style='display:block;width:100%;min-height:50px;border-radius:13px;border:0;background:linear-gradient(180deg,#ffe9a8,#d4af37);color:#1a1200;font-weight:800;font-size:15.5px;cursor:pointer'>🔁 Trocar pelo meu vídeo</button>"
+      +"<button type='button' id='btnTirarBispo82' style='display:block;width:100%;min-height:42px;margin-top:7px;border-radius:12px;border:1px solid rgba(243,210,122,.45);background:transparent;color:#ffe9a8;font-weight:700;cursor:pointer'>⏹️ Tirar vídeo do Bispo</button>"
+      +"<a href='https://www.youtube.com/watch?v=JnwgTgp4i1c&t=2988s' target='_blank' rel='noopener' style='display:block;margin-top:8px;font-size:12.5px;color:#aeeaff'>▶ Ver o culto público de onde saiu o trecho (13/12/2026)</a>";
+    alvo.appendChild(box);
+    $("btnTrocarBispo82").onclick=function(){
+      var b=$("btnHoloVideo76");if(b){b.click();return;}
+      var inp=$("inHoloVideo72");if(inp)inp.click();
+    };
+    $("btnTirarBispo82").onclick=function(){
+      if(desligado82)voltar82();else tirar82();
+    };
+    atualizarUi82();
+    return true;
+  }
+  function atualizarUi82(){
+    var btn=$("btnTirarBispo82"),est=$("estadoBispo82");
+    if(btn)btn.textContent=desligado82
+      ?"▶️ Colocar vídeo do Bispo de novo":"⏹️ Tirar vídeo do Bispo";
+    if(est&&desligado82)est.textContent="Vídeo do Bispo desligado neste aparelho. Toque em “Colocar vídeo do Bispo de novo” pra ele voltar atrás da porta no evento da Bíblica Church.";
+  }
+  function vigiar82(){
+    try{
+      montarUi82();
+      var box82=$("bispoHolo82");
+      if(box82)box82.style.display=biblica82()?"":"none";
+      if(desligado82||ocupado82()){if(ativo82)ativo82=false;return;}
+      if(biblica82()){carregar82();
+        if(ativo82){if(!holoGrp.visible)holoGrp.visible=true;
+          if(holoEl.paused&&holoEl.readyState>=2)holoEl.play().catch(function(){});}}
+      else if(ativo82){ativo82=false;restaurarDemo82();}
+    }catch(e){}
+  }
+  setTimeout(vigiar82,1600);
+  setInterval(vigiar82,900);
+  window.__holoBispo81=window.__holoBispo82={ativo:function(){return ativo82;},
+    tirar:tirar82,voltar:voltar82,url:BISPO82,
+    fonte:"https://www.youtube.com/watch?v=JnwgTgp4i1c&t=2988s"};
+}catch(e){if(window.console)console.warn("[galeria] holograma bispo v82",e);}
+})();
+
 
 </script>
 <div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=76" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Holograma ao vivo: na tela principal do evento, na seção “👻 Holograma ao vivo”, toque em “Colocar vídeo do holograma” ou em “Gerar chamada do holograma” e envie o link ou o QR Code para a pessoa entrar pelo celular, sem login. O mesmo link pode ser aberto em até 3 celulares ao mesmo tempo: todos aparecem lado a lado na sala. No celular de controle, a gravação da experiência gera um QR Code pra baixar o vídeo.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
