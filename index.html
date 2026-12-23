@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v84</title>
+<title>Galeria Virtual MK v85</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v84</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v85</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -20864,6 +20864,725 @@ if(!jaSemeou84())gravarNuvem84(); /* semeia ja na lista: cartao com contagem rea
 setInterval(function(){try{preencher84();corrigirCartao84();
   if(!jaSemeou84())gravarNuvem84();}catch(e){}},1500);
 window.__biblicaCheia84={preencher:preencher84,fotos:FOTOS84,cultos:CULTOS84,mesclar:mesclar84};
+})();
+</script>
+<script>/* ============ v85: CENARIOS NOVOS ilustrados originais ============
+   Correcao forte dele (23/12 02:24): dentro do projeto Biblica estava
+   tudo baguncado, mesmo cenario antigo, cadeiras piscando, sem
+   holograma visivel. Causa: o templo 3D da v78 foi montado DENTRO da
+   sala antiga (sala.add(templo78)), sobrepondo moveis/parede/chao da
+   sala (z-fighting = piscada nas cadeiras/piso) e varios vigias
+   (v77/v78/v81/v84) ligando/desligando grupos; a porta do holograma
+   ficava no canto direito atras das cadeiras e aplicarV9 escondia o
+   grupo (dados.holograma vazio, o Bispo nao e salvo no evento).
+   Agora: cenarios NOVOS de verdade, desenho ORIGINAL nosso (canvas
+   vetorial, sem imagem de terceiro, sem 3D feio) em panorama em volta
+   da pessoa: Igreja/Templo moderno, Campo de futebol, Salao de festa
+   luxo novo, Castelo encantado novo, Praia por do sol, Jardim/campo.
+   Escolher aplica com 1 toque, salva no evento
+   (experiencias.cenario_novo85 + cenario "novo-<id>") e vale no Quest.
+   Com cenario novo ativo a sala antiga e o templo 3D somem (sem
+   bagunca/piscada), quadros de foto/video ficam organizados em arco e
+   a porta do holograma fica em lugar limpo e visivel, com luz nas
+   frestas e placa. Projeto Biblica abre no cenario Igreja novo.
+   Rodrigo/Natal/antigo: nada muda se ele nao escolher um cenario novo. */
+(function(){
+"use strict";
+var COD_BIBLICA85="biblica-church-retrospectiva-2026";
+var CEN85=[
+ {id:"igreja",nome:"Igreja / Templo moderno",emoji:"⛪",desc:"Palco com telão, luzes azul e vermelha, cadeiras desenhadas e guirlandas de fim de ano."},
+ {id:"futebol",nome:"Campo de futebol",emoji:"⚽",desc:"Estádio à noite: refletores, torcida desenhada, gramado listrado e gol."},
+ {id:"salao",nome:"Salão de festa luxo novo",emoji:"💎",desc:"Lustres dourados, colunas, cortinas e pista de dança brilhando."},
+ {id:"castelo",nome:"Castelo encantado novo",emoji:"🏰",desc:"Salão do castelo com torres, vitrais, bandeiras e tapete vermelho."},
+ {id:"praia",nome:"Praia / pôr do sol",emoji:"🏖️",desc:"Sol se pondo no mar, coqueiros desenhados e areia dourada."},
+ {id:"jardim",nome:"Jardim / campo florido",emoji:"🌸",desc:"Campo verde, arco de flores, árvores e céu azul com nuvens."}
+];
+function $(id){return document.getElementById(id);}
+function codigo85(){var e=$("inCodigo");var c=e?(e.value||"").trim().toLowerCase():"";
+ if(c)return c;
+ try{return (new URLSearchParams(location.search).get("evento")||"").toLowerCase();}catch(e2){return "";}}
+function ehBiblica85(){return codigo85()===COD_BIBLICA85;}
+
+/* ---------- desenho ORIGINAL (canvas vetorial nosso) ---------- */
+function grad(g,x0,y0,x1,y1,paradas){var gr=g.createLinearGradient(x0,y0,x1,y1);
+ paradas.forEach(function(p){gr.addColorStop(p[0],p[1]);});return gr;}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);
+ g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function circulo(g,x,y,r,cor){g.fillStyle=cor;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
+function estrela(g,x,y,r,cor){g.fillStyle=cor;g.beginPath();
+ for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,rad=i%2?r*.45:r;
+  var px=x+Math.cos(a)*rad,py=y+Math.sin(a)*rad;
+  if(i===0)g.moveTo(px,py);else g.lineTo(px,py);}
+ g.closePath();g.fill();}
+function nuvem85(g,x,y,s,cor){g.fillStyle=cor;
+ [[0,0,1],[.8,.12,.75],[1.6,0,.9],[.8,-.28,.7]].forEach(function(p){
+  g.beginPath();g.ellipse(x+p[0]*s,y+p[1]*s,s*p[2],s*.42,0,0,7);g.fill();});}
+function cadeira85(g,x,y,s,cor,cor2){ /* cadeira original desenhada */
+ g.fillStyle=cor2;rr(g,x-s*.42,y-s*1.15,s*.84,s*.95,s*.16);g.fill();
+ g.fillStyle=cor;rr(g,x-s*.48,y-s*.28,s*.96,s*.34,s*.12);g.fill();
+ g.fillStyle="rgba(0,0,0,.35)";
+ g.fillRect(x-s*.42,y+s*.04,s*.1,s*.5);g.fillRect(x+s*.32,y+s*.04,s*.1,s*.5);
+ g.fillStyle="rgba(255,255,255,.16)";rr(g,x-s*.36,y-s*1.08,s*.72,s*.2,s*.09);g.fill();}
+function fileirasCadeiras(g,W,H,cor,cor2,corredor){
+ for(var f=0;f<4;f++){var y=H*.78+f*H*.062,s=34+f*17;
+  for(var i=-7;i<=7;i++){if(corredor&&Math.abs(i)<1)continue;
+   cadeira85(g,W/2+i*(s*1.28),y,s,cor,cor2);}}}
+function guirlanda(g,x0,y0,x1,y1,queda){
+ var cores=["#ffd166","#ff6b6b","#7fe3ff","#a7f3a0","#ffb7d5"];
+ g.strokeStyle="rgba(20,60,35,.9)";g.lineWidth=7;g.beginPath();
+ g.moveTo(x0,y0);g.quadraticCurveTo((x0+x1)/2,Math.max(y0,y1)+queda,x1,y1);g.stroke();
+ for(var i=0;i<=26;i++){var t=i/26;
+  var x=(1-t)*(1-t)*x0+2*(1-t)*t*(x0+x1)/2+t*t*x1;
+  var y=(1-t)*(1-t)*y0+2*(1-t)*t*(Math.max(y0,y1)+queda)+t*t*y1;
+  circulo(g,x,y,7,cores[i%5]);circulo(g,x-2,y-2,2.4,"rgba(255,255,255,.85)");}}
+function desenharIgreja(g,W,H){
+ g.fillStyle=grad(g,0,0,0,H,[[0,"#0a1030"],[.55,"#141a3d"],[1,"#1c1430"]]);
+ g.fillRect(0,0,W,H);
+ /* paineis da parede */
+ for(var i=0;i<8;i++){g.fillStyle=i%2?"rgba(70,90,180,.16)":"rgba(255,255,255,.045)";
+  rr(g,40+i*(W/8),H*.06,W/8-70,H*.62,26);g.fill();}
+ /* feixes de luz azul/vermelho */
+ [[W*.16,"rgba(70,140,255,.30)"],[W*.84,"rgba(255,70,90,.28)"],
+  [W*.30,"rgba(120,200,255,.18)"],[W*.70,"rgba(255,150,90,.16)"]].forEach(function(f){
+  g.fillStyle=f[1];g.beginPath();g.moveTo(f[0],H*.10);
+  g.lineTo(W/2-190,H*.74);g.lineTo(W/2+190,H*.74);g.closePath();g.fill();});
+ /* telao central */
+ g.fillStyle="#05070f";rr(g,W/2-470,H*.10,940,430,30);g.fill();
+ g.fillStyle=grad(g,0,H*.10,0,H*.52,[[0,"#123a9e"],[.6,"#1b56c9"],[1,"#3a0d4e"]]);
+ rr(g,W/2-440,H*.10+26,880,378,22);g.fill();
+ for(var s=0;s<70;s++)circulo(g,W/2-420+((s*137)%840),H*.13+((s*89)%330),2.2,"rgba(255,240,200,.8)");
+ g.textAlign="center";
+ g.fillStyle="#ffd166";g.font="700 92px Georgia,serif";
+ g.fillText("BÍBLICA CHURCH",W/2,H*.10+150);
+ g.fillStyle="#ffffff";g.font="600 54px Georgia,serif";
+ g.fillText("Até aqui nos ajudou o Senhor",W/2,H*.10+240);
+ g.fillStyle="#aeeaff";g.font="700 44px system-ui,sans-serif";
+ g.fillText("✨ Culto de fim de ano ✨",W/2,H*.10+330);
+ /* telas laterais */
+ [[W*.13,"#0a2a6e","CEIA DO","SENHOR"],[W*.87,"#4e0d2e","FELIZ","ANO NOVO"]].forEach(function(t){
+  g.fillStyle="#05070f";rr(g,t[0]-170,H*.16,340,300,24);g.fill();
+  g.fillStyle=t[1];rr(g,t[0]-148,H*.16+20,296,260,18);g.fill();
+  g.fillStyle="#ffd166";g.font="700 62px Georgia,serif";
+  g.fillText(t[2],t[0],H*.16+140);g.fillStyle="#fff";
+  g.fillText(t[3],t[0],H*.16+220);});
+ /* cruz dourada acima do telao */
+ g.fillStyle="#ffd166";g.fillRect(W/2-13,H*.015,26,86);g.fillRect(W/2-44,H*.015+26,88,24);
+ /* palco + pulpito + mesa da Ceia desenhados */
+ g.fillStyle="#191926";g.beginPath();g.moveTo(W*.18,H*.76);g.lineTo(W*.82,H*.76);
+ g.lineTo(W*.90,H*.86);g.lineTo(W*.10,H*.86);g.closePath();g.fill();
+ g.fillStyle="#d4af37";g.fillRect(W*.10,H*.855,W*.80,8);
+ g.fillStyle="#26263a";rr(g,W/2-55,H*.60,110,150,14);g.fill();
+ g.fillStyle="#ffd166";g.fillRect(W/2-6,H*.635,12,52);g.fillRect(W/2-22,H*.635+16,44,11);
+ g.fillStyle="#f3ead2";rr(g,W/2-300,H*.695,600,86,12);g.fill();
+ g.fillStyle="#8a1c1c";g.font="700 44px Georgia,serif";
+ g.fillText("SANTA CEIA DO SENHOR",W/2,H*.695+58);
+ [-190,0,190].forEach(function(dx){g.fillStyle="#c98d4b";
+  g.beginPath();g.ellipse(W/2+dx,H*.688,44,17,0,0,7);g.fill();});
+ /* guirlandas */
+ guirlanda(g,W*.06,H*.05,W*.42,H*.05,120);
+ guirlanda(g,W*.58,H*.05,W*.94,H*.05,120);
+ /* corredor vermelho + cadeiras originais */
+ g.fillStyle=grad(g,0,H*.76,0,H,[[0,"#5e1220"],[1,"#7a1830"]]);
+ g.beginPath();g.moveTo(W/2-70,H*.76);g.lineTo(W/2+70,H*.76);
+ g.lineTo(W/2+230,H);g.lineTo(W/2-230,H);g.closePath();g.fill();
+ fileirasCadeiras(g,W,H,"#2c3d68","#1d2a4d",true);
+}
+function desenharFutebol(g,W,H){
+ g.fillStyle=grad(g,0,0,0,H,[[0,"#06182e"],[.42,"#0d2c4e"],[.58,"#123a5e"],[1,"#0a3a20"]]);
+ g.fillRect(0,0,W,H);
+ for(var s=0;s<130;s++)circulo(g,(s*173)%W,(s*61)%(H*.3),2,"rgba(255,255,255,.75)");
+ circulo(g,W*.88,H*.12,44,"#fff3cf");circulo(g,W*.865,H*.105,40,"#0a2342");
+ /* arquibancada com torcida desenhada */
+ g.fillStyle="#10263f";g.fillRect(0,H*.30,W,H*.30);
+ var cores=["#ffd166","#7fe3ff","#ffffff","#ff8fa3","#a7f3a0","#ffb35c"];
+ for(var f=0;f<9;f++)for(var i=0;i<150;i++){
+  circulo(g,(i*29+f*13)%W,H*.325+f*H*.03,5.5,cores[(i+f)%6]);}
+ g.fillStyle="#ffd166";rr(g,W/2-430,H*.255,860,74,18);g.fill();
+ g.fillStyle="#0a2342";g.textAlign="center";g.font="800 54px system-ui,sans-serif";
+ g.fillText("⚽ ESTÁDIO MK · NOITE DE JOGO ⚽",W/2,H*.255+54);
+ /* refletores */
+ [[W*.07],[W*.93]].forEach(function(p){
+  g.fillStyle="#dfe9f5";g.fillRect(p[0]-7,H*.16,14,H*.34);
+  rr(g,p[0]-95,H*.05,190,105,16);g.fillStyle="#16283f";g.fill();
+  for(var a=0;a<4;a++)for(var b=0;b<2;b++)
+   circulo(g,p[0]-66+a*44,H*.05+32+b*44,15,"#fff6cf");
+  g.fillStyle="rgba(255,246,200,.16)";g.beginPath();
+  g.moveTo(p[0],H*.16);g.lineTo(W/2-420,H*.92);g.lineTo(W/2+420,H*.92);
+  g.closePath();g.fill();});
+ /* gramado listrado em perspectiva */
+ for(var l=0;l<10;l++){g.fillStyle=l%2?"#1e7a38":"#27a04a";
+  var y0=H*.60+l*H*.04,y1=y0+H*.04;
+  g.beginPath();g.moveTo(W*.5-(W*.30+l*W*.045),y0);g.lineTo(W*.5+(W*.30+l*W*.045),y0);
+  g.lineTo(W*.5+(W*.30+(l+1)*W*.045),y1);g.lineTo(W*.5-(W*.30+(l+1)*W*.045),y1);
+  g.closePath();g.fill();}
+ g.fillStyle="#14632e";g.fillRect(0,H*.60,W*.14,H*.40);g.fillRect(W*.86,H*.60,W*.14,H*.40);
+ /* linhas do campo + gol + bola */
+ g.strokeStyle="rgba(255,255,255,.92)";g.lineWidth=7;
+ g.beginPath();g.ellipse(W/2,H*.86,300,74,0,0,7);g.stroke();
+ g.beginPath();g.moveTo(W*.16,H*.86);g.lineTo(W*.84,H*.86);g.stroke();
+ g.strokeRect(W/2-330,H*.615,660,120);
+ g.lineWidth=10;g.strokeStyle="#ffffff";
+ g.strokeRect(W/2-210,H*.50,420,118);
+ g.lineWidth=2;g.strokeStyle="rgba(255,255,255,.55)";
+ for(var n=0;n<=10;n++){g.beginPath();g.moveTo(W/2-210+n*42,H*.50);
+  g.lineTo(W/2-210+n*42,H*.50+118);g.stroke();}
+ for(var m=0;m<=4;m++){g.beginPath();g.moveTo(W/2-210,H*.50+m*29.5);
+  g.lineTo(W/2+210,H*.50+m*29.5);g.stroke();}
+ circulo(g,W/2,H*.86,54,"#ffffff");
+ g.fillStyle="#14141c";
+ [[0,-26],[-34,14],[34,14],[-18,-2],[18,-2]].forEach(function(p){
+  g.beginPath();g.arc(W/2+p[0],H*.86+p[1],13,0,7);g.fill();});
+ g.strokeStyle="#14141c";g.lineWidth=4;
+ g.beginPath();g.arc(W/2,H*.86,54,0,7);g.stroke();
+ /* bandeirinhas */
+ for(var b2=0;b2<28;b2++){var bx=b2*(W/27);
+  g.fillStyle=cores[b2%6];g.beginPath();g.moveTo(bx,H*.585);
+  g.lineTo(bx+34,H*.585);g.lineTo(bx+17,H*.585+42);g.closePath();g.fill();}
+}
+function desenharSalao(g,W,H){
+ g.fillStyle=grad(g,0,0,0,H,[[0,"#241433"],[.55,"#3a2150"],[1,"#1c1029"]]);
+ g.fillRect(0,0,W,H);
+ /* cortinas laterais */
+ [0,W].forEach(function(x,idx){for(var i=0;i<7;i++){
+  g.fillStyle=i%2?"#6e1440":"#8a1c52";
+  var cx=idx?x-i*44:x+i*44;
+  g.beginPath();g.moveTo(cx,0);g.quadraticCurveTo(cx+(idx?-70:70),H*.4,cx,H*.86);
+  g.lineTo(cx+(idx?-46:46),H*.86);g.quadraticCurveTo(cx+(idx?-20:20),H*.4,cx+(idx?-46:46),0);
+  g.closePath();g.fill();}});
+ /* janela arco central com noite estrelada */
+ g.fillStyle="#0a1430";g.beginPath();
+ g.moveTo(W/2-330,H*.74);g.lineTo(W/2-330,H*.30);
+ g.quadraticCurveTo(W/2,H*.02,W/2+330,H*.30);g.lineTo(W/2+330,H*.74);
+ g.closePath();g.fill();
+ for(var s=0;s<90;s++)circulo(g,W/2-300+((s*149)%600),H*.12+((s*83)%430),2.4,"rgba(255,244,205,.9)");
+ circulo(g,W/2+185,H*.20,42,"#fff3cf");circulo(g,W/2+168,H*.185,38,"#0a1430");
+ g.strokeStyle="#d4af37";g.lineWidth=12;g.beginPath();
+ g.moveTo(W/2-330,H*.74);g.lineTo(W/2-330,H*.30);
+ g.quadraticCurveTo(W/2,H*.02,W/2+330,H*.30);g.lineTo(W/2+330,H*.74);g.stroke();
+ g.lineWidth=7;g.beginPath();g.moveTo(W/2,H*.10);g.lineTo(W/2,H*.74);
+ g.moveTo(W/2-330,H*.46);g.lineTo(W/2+330,H*.46);g.stroke();
+ g.fillStyle="#ffd166";g.textAlign="center";g.font="700 64px Georgia,serif";
+ g.fillText("✨ Salão de Festa ✨",W/2,H*.66);
+ /* colunas douradas */
+ [.16,.30,.70,.84].forEach(function(p){var x=W*p;
+  g.fillStyle=grad(g,x-42,0,x+42,0,[[0,"#c9a24d"],[.5,"#f6e3ae"],[1,"#b98a1e"]]);
+  g.fillRect(x-42,H*.14,84,H*.66);
+  g.fillStyle="#8a6414";g.fillRect(x-58,H*.12,116,34);g.fillRect(x-58,H*.78,116,34);});
+ /* lustres */
+ [.24,.5,.76].forEach(function(p,idx){var x=W*p,y=H*(idx===1?.13:.17);
+  g.strokeStyle="#d4af37";g.lineWidth=5;
+  g.beginPath();g.moveTo(x,0);g.lineTo(x,y);g.stroke();
+  [150,105,62].forEach(function(r,j){
+   g.beginPath();g.ellipse(x,y+j*44,r,r*.30,0,0,7);g.stroke();
+   for(var i=0;i<10;i++){var a=i/10*Math.PI*2;
+    circulo(g,x+Math.cos(a)*r,y+j*44+Math.sin(a)*r*.30-12,8,"#ffe9a8");}});
+  circulo(g,x,y+150,13,"#fff3cf");});
+ /* pista de danca quadriculada brilhando */
+ for(var f=0;f<5;f++)for(var c=0;c<12;c++){
+  var y0=H*.82+f*H*.037,y1=y0+H*.037;
+  var x0=W/2+(c-6)*(120+f*26),x1=W/2+(c-5)*(120+f*26);
+  var x0b=W/2+(c-6)*(120+(f+1)*26),x1b=W/2+(c-5)*(120+(f+1)*26);
+  g.fillStyle=(f+c)%2?"rgba(255,217,138,.30)":"rgba(40,24,64,.92)";
+  g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y0);g.lineTo(x1b,y1);g.lineTo(x0b,y1);
+  g.closePath();g.fill();}
+ guirlanda(g,W*.18,H*.06,W*.44,H*.06,90);
+ guirlanda(g,W*.56,H*.06,W*.82,H*.06,90);
+}
+function desenharCastelo(g,W,H){
+ g.fillStyle=grad(g,0,0,0,H,[[0,"#2a1a44"],[.55,"#43265e"],[1,"#241334"]]);
+ g.fillRect(0,0,W,H);
+ /* parede de pedra desenhada */
+ g.strokeStyle="rgba(255,220,240,.14)";g.lineWidth=4;
+ for(var f=0;f<9;f++){g.beginPath();g.moveTo(0,H*.08+f*H*.085);
+  g.lineTo(W,H*.08+f*H*.085);g.stroke();
+  for(var c=0;c<12;c++){g.beginPath();
+   var x=c*(W/12)+(f%2?W/24:0);g.moveTo(x,H*.08+f*H*.085);
+   g.lineTo(x,H*.08+(f+1)*H*.085);g.stroke();}}
+ /* torres laterais com telhado rosa */
+ [.10,.90].forEach(function(p){var x=W*p;
+  g.fillStyle="#e8d7f2";g.fillRect(x-105,H*.26,210,H*.58);
+  g.fillStyle="#d95f8e";g.beginPath();g.moveTo(x-140,H*.28);
+  g.lineTo(x,H*.045);g.lineTo(x+140,H*.28);g.closePath();g.fill();
+  g.strokeStyle="#ffd166";g.lineWidth=6;
+  g.beginPath();g.moveTo(x,H*.045);g.lineTo(x,H*.005);g.stroke();
+  g.fillStyle="#ffd166";g.beginPath();g.moveTo(x,H*.005);
+  g.lineTo(x+74,H*.03);g.lineTo(x,H*.058);g.closePath();g.fill();
+  g.fillStyle="#ffe9a8";rr(g,x-42,H*.38,84,130,40);g.fill();
+  g.strokeStyle="#8a6414";g.lineWidth=7;rr(g,x-42,H*.38,84,130,40);g.stroke();
+  g.fillStyle="#5e2a52";rr(g,x-52,H*.66,104,190,50);g.fill();});
+ /* vitral central */
+ g.fillStyle=grad(g,0,H*.08,0,H*.70,[[0,"#7ec8ff"],[.5,"#c39bff"],[1,"#ffb7d5"]]);
+ g.beginPath();g.moveTo(W/2-300,H*.72);g.lineTo(W/2-300,H*.34);
+ g.quadraticCurveTo(W/2,H*.05,W/2+300,H*.34);g.lineTo(W/2+300,H*.72);
+ g.closePath();g.fill();
+ g.strokeStyle="#d4af37";g.lineWidth=13;g.stroke();
+ g.lineWidth=7;[-150,0,150].forEach(function(dx){
+  g.beginPath();g.moveTo(W/2+dx,H*.16);g.lineTo(W/2+dx,H*.72);g.stroke();});
+ [.38,.54].forEach(function(p){g.beginPath();
+  g.moveTo(W/2-300,H*p);g.lineTo(W/2+300,H*p);g.stroke();});
+ estrela(g,W/2,H*.30,58,"#fff3cf");
+ g.fillStyle="#4a1c5e";g.textAlign="center";g.font="700 54px Georgia,serif";
+ g.fillText("Castelo Encantado",W/2,H*.66);
+ /* bandeiras */
+ [[W*.30,"#d95f8e"],[W*.70,"#5e8ad9"]].forEach(function(b){
+  g.fillStyle=b[1];g.beginPath();g.moveTo(b[0]-70,H*.10);g.lineTo(b[0]+70,H*.10);
+  g.lineTo(b[0]+70,H*.46);g.lineTo(b[0],H*.38);g.lineTo(b[0]-70,H*.46);
+  g.closePath();g.fill();
+  estrela(g,b[0],H*.24,42,"#ffd166");});
+ /* tapete vermelho + cadeiras de festa */
+ g.fillStyle=grad(g,0,H*.74,0,H,[[0,"#8a1c3a"],[1,"#a8244a"]]);
+ g.beginPath();g.moveTo(W/2-120,H*.74);g.lineTo(W/2+120,H*.74);
+ g.lineTo(W/2+330,H);g.lineTo(W/2-330,H);g.closePath();g.fill();
+ g.strokeStyle="#ffd166";g.lineWidth=7;g.stroke();
+ fileirasCadeiras(g,W,H,"#7a3a68","#5e2a52",true);
+ guirlanda(g,W*.20,H*.05,W*.44,H*.05,100);
+ guirlanda(g,W*.56,H*.05,W*.80,H*.05,100);
+}
+function desenharPraia(g,W,H){
+ g.fillStyle=grad(g,0,0,0,H,[[0,"#3a4a8e"],[.34,"#b8577e"],[.52,"#ff9a5c"],
+  [.60,"#ffd98a"],[.64,"#2a9db8"],[.80,"#57c4cf"],[.84,"#f2dfae"],[1,"#e6cb8d"]]);
+ g.fillRect(0,0,W,H);
+ var sol=g.createRadialGradient(W/2,H*.60,10,W/2,H*.60,430);
+ sol.addColorStop(0,"rgba(255,248,210,1)");sol.addColorStop(.3,"rgba(255,190,110,.85)");
+ sol.addColorStop(1,"rgba(255,150,90,0)");
+ g.fillStyle=sol;g.fillRect(W/2-520,H*.14,1040,760);
+ circulo(g,W/2,H*.60,105,"#fff0c0");
+ for(var i=0;i<8;i++)nuvem85(g,90+i*(W/7.4),H*(.10+(i%3)*.07),64,"rgba(255,220,230,.82)");
+ /* mar com brilhos */
+ g.fillStyle="rgba(255,255,255,.75)";
+ for(var b=0;b<80;b++)g.fillRect((b*211)%W,H*.65+(b%9)*H*.02,50+((b*37)%90),4);
+ g.fillStyle="rgba(255,240,200,.85)";
+ for(var r=0;r<26;r++)g.fillRect(W/2-90+((r*53)%180),H*.63+r*H*.008,44+((r*29)%70),5);
+ /* areia */
+ for(var a=0;a<500;a++)circulo(g,(a*197)%W,H*.85+((a*71)%(H*.14)),2.4,"rgba(180,140,80,.4)");
+ /* coqueiros desenhados */
+ [[W*.10,1],[W*.90,-1],[W*.24,.7],[W*.76,-.7]].forEach(function(p){
+  var x=p[0],dir=p[1],topoY=H*.30,topoX=x+dir*130;
+  g.strokeStyle="#7a5230";g.lineWidth=30;g.lineCap="round";
+  g.beginPath();g.moveTo(x,H*.94);
+  g.quadraticCurveTo(x+dir*40,H*.60,topoX,topoY);g.stroke();
+  g.strokeStyle="#2e8a4a";g.lineWidth=17;
+  for(var f=0;f<7;f++){var ang=Math.PI*(.08+f*.14);
+   g.beginPath();g.moveTo(topoX,topoY);
+   g.quadraticCurveTo(topoX+Math.cos(ang)*190,topoY-Math.sin(ang)*130-40,
+    topoX+Math.cos(ang)*300,topoY-Math.sin(ang)*60+90);g.stroke();}
+  circulo(g,topoX-24,topoY+26,22,"#5a7a2c");
+  circulo(g,topoX+26,topoY+30,20,"#6a8a34");});
+ /* guarda-sol + cadeiras de praia originais */
+ [[W*.34,"#ff6b6b"],[W*.66,"#1d9fd1"]].forEach(function(u){
+  g.strokeStyle="#8a6414";g.lineWidth=9;
+  g.beginPath();g.moveTo(u[0],H*.98);g.lineTo(u[0]+30,H*.74);g.stroke();
+  g.fillStyle=u[1];g.beginPath();g.arc(u[0]+30,H*.74,175,Math.PI,0);g.closePath();g.fill();
+  g.fillStyle="rgba(255,255,255,.85)";g.beginPath();
+  g.arc(u[0]+30,H*.74,175,Math.PI*1.32,Math.PI*1.68);g.closePath();g.fill();
+  cadeira85(g,u[0]-120,H*.96,52,u[1],"#ffffff");
+  cadeira85(g,u[0]+180,H*.96,52,"#ffffff",u[1]);});
+ g.fillStyle="rgba(90,40,60,.92)";g.textAlign="center";
+ g.font="700 58px Georgia,serif";
+ g.fillText("🏖️ Pôr do sol na praia",W/2,H*.16);
+}
+function desenharJardim(g,W,H){
+ g.fillStyle=grad(g,0,0,0,H,[[0,"#5eb2ec"],[.45,"#a8dcf5"],[.62,"#cdeffd"],
+  [.68,"#8fce6e"],[1,"#4e9e42"]]);
+ g.fillRect(0,0,W,H);
+ circulo(g,W*.86,H*.13,62,"#fff3cf");
+ for(var i=0;i<8;i++)nuvem85(g,80+i*(W/7.2),H*(.09+(i%3)*.08),70,"rgba(255,255,255,.95)");
+ /* colinas */
+ g.fillStyle="#6fbf5e";g.beginPath();g.ellipse(W*.18,H*.72,W*.42,H*.16,0,Math.PI,0);g.fill();
+ g.fillStyle="#5aa64e";g.beginPath();g.ellipse(W*.84,H*.74,W*.44,H*.17,0,Math.PI,0);g.fill();
+ /* arvores desenhadas */
+ [[W*.10,1.15],[W*.90,1.15],[W*.26,.8],[W*.74,.8]].forEach(function(p){
+  var x=p[0],s=p[1];
+  g.fillStyle="#6a4226";g.fillRect(x-17*s,H*.60,34*s,H*.26);
+  [[0,-.16,120],[-95,.02,88],[95,.02,88],[0,.06,100]].forEach(function(c){
+   circulo(g,x+c[0]*s,H*.52+c[1]*H,c[2]*s,"#2e8a4a");});
+  [[-60,-.20],[50,-.26],[0,-.05],[-95,.04],[95,.04]].forEach(function(c){
+   circulo(g,x+c[0]*s,H*.52+c[1]*H,13*s,"#ff8fa3");});});
+ /* arco de flores central */
+ g.strokeStyle="#ffffff";g.lineWidth=20;
+ g.beginPath();g.arc(W/2,H*.78,330,Math.PI,0);g.stroke();
+ var cores=["#ff7fae","#ffd166","#ffffff","#c39bff","#ff9a7a"];
+ for(var f=0;f<=30;f++){var ang=Math.PI+f/30*Math.PI;
+  circulo(g,W/2+Math.cos(ang)*330,H*.78+Math.sin(ang)*330,20,cores[f%5]);
+  circulo(g,W/2+Math.cos(ang)*330,H*.78+Math.sin(ang)*330,7,"#fff3cf");}
+ /* caminho de pedras */
+ g.fillStyle="#e8dcc0";
+ for(var p2=0;p2<6;p2++){g.beginPath();
+  g.ellipse(W/2+(p2%2?36:-36),H*.80+p2*H*.034,86+p2*22,20+p2*5,0,0,7);g.fill();}
+ /* flores no campo */
+ for(var fl=0;fl<260;fl++){
+  var fx=(fl*173)%W,fy=H*.74+((fl*97)%(H*.24));
+  circulo(g,fx,fy,6+(fl%4)*2,cores[fl%5]);
+  circulo(g,fx,fy,2.6,"#fff3cf");}
+ /* borboletas */
+ [[W*.36,H*.34],[W*.62,H*.28],[W*.52,H*.42]].forEach(function(b,i){
+  g.fillStyle=cores[i%5];
+  g.beginPath();g.ellipse(b[0]-24,b[1],30,17,-.6,0,7);g.fill();
+  g.beginPath();g.ellipse(b[0]+24,b[1],30,17,.6,0,7);g.fill();
+  g.fillStyle="#3a2a4a";g.beginPath();g.ellipse(b[0],b[1]+4,7,24,0,0,7);g.fill();});
+ g.fillStyle="rgba(30,90,45,.95)";g.textAlign="center";
+ g.font="700 58px Georgia,serif";
+ g.fillText("🌸 Jardim florido",W/2,H*.16);
+}
+var DESENHOS85={igreja:desenharIgreja,futebol:desenharFutebol,salao:desenharSalao,
+ castelo:desenharCastelo,praia:desenharPraia,jardim:desenharJardim};
+var PISOS85={igreja:["#191926","#23233a"],futebol:["#1e7a38","#27a04a"],
+ salao:["#2a1a40","#3a2150"],castelo:["#3a2450","#4a2c62"],
+ praia:["#f2dfae","#e6cb8d"],jardim:["#5aa64e","#6fbf5e"]};
+function desenhar85(id,cv){
+ /* desenho pensado em 2048x1024; escala pra miniatura sem cortar */
+ var g=cv.getContext("2d");
+ g.save();g.scale(cv.width/2048,cv.height/1024);
+ (DESENHOS85[id]||desenharIgreja)(g,2048,1024);
+ g.restore();
+ return cv;
+}
+function textura85(id){
+ var cv=document.createElement("canvas");cv.width=2048;cv.height=1024;
+ desenhar85(id,cv);
+ var t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+ t.anisotropy=8;t.wrapS=THREE.RepeatWrapping;return t;
+}
+function texturaPiso85(id){
+ var cv=document.createElement("canvas");cv.width=1024;cv.height=1024;
+ var g=cv.getContext("2d"),cores=PISOS85[id]||PISOS85.igreja;
+ g.fillStyle=cores[0];g.fillRect(0,0,1024,1024);
+ for(var i=0;i<14;i++){g.fillStyle=i%2?cores[1]:cores[0];
+  g.beginPath();g.moveTo(512,512);
+  g.arc(512,512,730,i/14*Math.PI*2,(i+1)/14*Math.PI*2);g.closePath();g.fill();}
+ g.strokeStyle="rgba(255,217,138,.5)";g.lineWidth=6;
+ [180,330,480].forEach(function(r){g.beginPath();g.arc(512,512,r,0,7);g.stroke();});
+ var t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
+ return t;
+}
+
+/* ---------- estado / escolha salva ---------- */
+var escolha85=null;          /* id do cenario novo ativo ou null (classico) */
+var escolhaSalva85={};       /* codigo -> id (da nuvem) */
+var grupo85=null,panorama85=null,piso85=null,placaPorta85=null,brilhoPorta85=null;
+var originais85=null;        /* visible/posicao originais p/ restaurar */
+var sala85=null,holo85=null,quadros85=[];
+function chaveLocal85(cod){return "mk-cenario85-"+(cod||"sem-codigo");}
+function escolhaDesejada85(){
+ var cod=codigo85();
+ if(cod&&escolhaSalva85[cod]!==undefined)return escolhaSalva85[cod];
+ try{var l=localStorage.getItem(chaveLocal85(cod));
+  if(l!==null)return l||null;}catch(e){}
+ var sel=$("inCenario");
+ if(sel&&/^novo-/.test(sel.value||""))return sel.value.slice(5);
+ if(ehBiblica85())return "igreja";
+ return null;
+}
+function aplicarEscolha85(id,anunciar){
+ escolha85=(id&&DESENHOS85[id])?id:null;
+ var cod=codigo85();
+ if(cod)escolhaSalva85[cod]=escolha85;
+ try{localStorage.setItem(chaveLocal85(cod),escolha85||"");}catch(e){}
+ var sel=$("inCenario");
+ if(sel){garantirOpcoes85();
+  if(escolha85)sel.value="novo-"+escolha85;
+  else if(/^novo-/.test(sel.value||""))sel.value="todos";}
+ atualizarCartoes85();
+ montarCena85();
+ if(anunciar&&typeof status==="function"){
+  var c=CEN85.filter(function(x){return x.id===escolha85;})[0];
+  status(escolha85?("🎨 Cenário novo aplicado: "+c.emoji+" "+c.nome+
+    " — desenho original MK, sem bagunça. Toque em ☁️ Salvar evento pra valer no Quest.")
+   :"🎨 Cenário clássico de volta. Salve o evento pra valer no Quest.");}
+}
+
+/* ---------- cena: panorama novo, sala antiga fora, quadros em arco ---------- */
+function acharSala85(){
+ if(sala85)return sala85;
+ try{
+  var t=scene.getObjectByName("biblica78");
+  if(t&&t.parent){sala85=t.parent;return sala85;}
+  /* grupo com mais filhos diretos = sala */
+  var melhor=null;
+  scene.children.forEach(function(o){
+   if(o.isGroup&&(!melhor||o.children.length>melhor.children.length))melhor=o;});
+  sala85=melhor;
+ }catch(e){}
+ return sala85;
+}
+function acharHolo85(){
+ if(holo85)return holo85;
+ try{
+  var alvo=null;
+  scene.traverse(function(o){
+   if(!alvo&&o.userData&&o.userData.acao==="hologramaPorta")alvo=o;});
+  var sala=acharSala85(),o=alvo;
+  while(o&&o.parent&&o.parent!==sala)o=o.parent;
+  if(o&&o.parent===sala)holo85=o;
+ }catch(e){}
+ return holo85;
+}
+function acharQuadros85(){
+ var sala=acharSala85();if(!sala)return [];
+ return sala.children.filter(function(o){return o.userData&&o.userData.img;});
+}
+function guardarOriginais85(){
+ if(originais85)return;
+ var sala=acharSala85();if(!sala)return;
+ originais85=sala.children.map(function(o){
+  return {o:o,visible:o.visible,pos:o.position.clone(),rotY:o.rotation.y};});
+}
+function restaurar85(){
+ if(grupo85)grupo85.visible=false;
+ if(originais85)originais85.forEach(function(r){
+  r.o.visible=r.visible;r.o.position.copy(r.pos);r.o.rotation.y=r.rotY;});
+ originais85=null;
+}
+function montarCena85(){
+ try{
+  if(typeof THREE==="undefined"||typeof scene==="undefined")return false;
+  if(!escolha85){restaurar85();return true;}
+  guardarOriginais85();
+  if(!grupo85){
+   grupo85=new THREE.Group();grupo85.name="cenariosNovos85";
+   panorama85=new THREE.Mesh(
+    new THREE.CylinderGeometry(13,13,9,48,1,true),
+    new THREE.MeshBasicMaterial({side:THREE.BackSide}));
+   panorama85.position.y=3.4;grupo85.add(panorama85);
+   piso85=new THREE.Mesh(new THREE.CircleGeometry(13,48),
+    new THREE.MeshBasicMaterial({}));
+   piso85.rotation.x=-Math.PI/2;piso85.position.y=.015;grupo85.add(piso85);
+   scene.add(grupo85);
+  }
+  var tex85=textura85(escolha85);
+  tex85.repeat.x=-1; /* dentro do cilindro espelha: compensa p/ texto legivel */
+  panorama85.material.map=tex85;
+  panorama85.material.needsUpdate=true;
+  /* centro do desenho (u=0,5) ja nasce de frente, em -z */
+  panorama85.rotation.y=0;
+  piso85.material.map=texturaPiso85(escolha85);
+  piso85.material.needsUpdate=true;
+  grupo85.visible=true;
+  organizar85();
+  return true;
+ }catch(e){if(window.console)console.warn("[galeria] cenarios novos v85",e);return false;}
+}
+function organizar85(){
+ if(!escolha85)return;
+ try{
+  /* templo 3D antigo e cena v77 fora: sem sobreposicao/piscada */
+  ["biblica78","biblica77"].forEach(function(n){
+   var o=scene.getObjectByName(n);if(o)o.visible=false;});
+  var sala=acharSala85(),holo=acharHolo85();
+  quadros85=acharQuadros85();
+  if(sala)sala.children.forEach(function(o){
+   if(o===holo||quadros85.indexOf(o)>=0){o.visible=true;return;}
+   o.visible=false; /* sala antiga inteira fora do caminho */
+  });
+  /* quadros de foto/video organizados em arco, sem tampar o centro */
+  var angulos=[-72,-52,-33,33,52,72,-90,90];
+  quadros85.slice(0,8).forEach(function(q,i){
+   var a=angulos[i]*Math.PI/180,r=5.6;
+   q.visible=true;
+   q.position.set(Math.sin(a)*r,2.0,-Math.cos(a)*r);
+   q.rotation.y=-a;
+  });
+  quadros85.slice(8).forEach(function(q){q.visible=false;});
+  /* porta do holograma em lugar limpo e visivel, de frente pra pessoa */
+  if(holo){
+   holo.visible=true;
+   holo.position.set(3.55,0,-2.35);
+   holo.rotation.y=Math.atan2(-3.55,2.35);
+   garantirPlacaPorta85(holo);
+  }
+  if(ehBiblica85()){
+   var exp=$("exp_holograma");
+   if(exp&&!exp.checked)exp.checked=true; /* aplicarV9 nao esconde mais */
+  }
+ }catch(e){}
+}
+function garantirPlacaPorta85(holo){
+ try{
+  if(!placaPorta85){
+   var cv=document.createElement("canvas");cv.width=1024;cv.height=220;
+   var g=cv.getContext("2d");
+   g.fillStyle="rgba(4,34,47,.94)";rr(g,6,6,1012,208,42);g.fill();
+   g.strokeStyle="#7fe3ff";g.lineWidth=7;rr(g,6,6,1012,208,42);g.stroke();
+   g.textAlign="center";g.fillStyle="#aeeaff";
+   g.font="800 62px system-ui,sans-serif";
+   g.fillText(ehBiblica85()?"🚪 Toque na porta: o Bispo André sai!":
+    "🚪 Toque na porta: tem alguém aqui!",512,96);
+   g.fillStyle="#ffffff";g.font="600 46px system-ui,sans-serif";
+   g.fillText("Holograma esperando atrás da porta ✨",512,168);
+   var tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;
+   placaPorta85=new THREE.Mesh(new THREE.PlaneGeometry(2.15,.46),
+    new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
+   placaPorta85.position.set(0,2.86,.06);holo.add(placaPorta85);
+   /* luz nas frestas da porta, sempre visivel */
+   var cv2=document.createElement("canvas");cv2.width=256;cv2.height=512;
+   var g2=cv2.getContext("2d");
+   var gr=g2.createRadialGradient(128,256,20,128,256,300);
+   gr.addColorStop(0,"rgba(190,240,255,.95)");
+   gr.addColorStop(.55,"rgba(127,227,255,.45)");
+   gr.addColorStop(1,"rgba(127,227,255,0)");
+   g2.fillStyle=gr;g2.fillRect(0,0,256,512);
+   var tex2=new THREE.CanvasTexture(cv2);tex2.colorSpace=THREE.SRGBColorSpace;
+   brilhoPorta85=new THREE.Mesh(new THREE.PlaneGeometry(1.7,2.7),
+    new THREE.MeshBasicMaterial({map:tex2,transparent:true,depthWrite:false,
+     blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+   brilhoPorta85.position.set(0,1.3,-.16);holo.add(brilhoPorta85);
+  }
+  placaPorta85.visible=true;
+  if(brilhoPorta85)brilhoPorta85.visible=true;
+ }catch(e){}
+}
+
+/* ---------- painel: galeria de cenarios com miniatura ---------- */
+function garantirOpcoes85(){
+ var sel=$("inCenario");if(!sel)return;
+ CEN85.forEach(function(c){
+  if(!sel.querySelector("option[value='novo-"+c.id+"']")){
+   var op=document.createElement("option");
+   op.value="novo-"+c.id;op.textContent=c.emoji+" "+c.nome+" (novo)";
+   sel.appendChild(op);}});
+ var selNovo=$("inNovoCenario67");
+ if(selNovo)CEN85.forEach(function(c){
+  if(!selNovo.querySelector("option[value='novo-"+c.id+"']")){
+   var op=document.createElement("option");
+   op.value="novo-"+c.id;op.textContent=c.emoji+" "+c.nome+" (novo)";
+   selNovo.appendChild(op);}});
+ try{if(window.__eventos67&&window.__eventos67.cenarios)
+  CEN85.forEach(function(c){
+   window.__eventos67.cenarios["novo-"+c.id]=c.emoji+" "+c.nome;});}catch(e){}
+}
+function atualizarCartoes85(){
+ CEN85.forEach(function(c){
+  var b=$("cartaoCenario85-"+c.id);if(!b)return;
+  var ativo=escolha85===c.id;
+  b.style.border=ativo?"3px solid #ffd166":"1px solid rgba(243,210,122,.4)";
+  var selo=b.querySelector(".selo85");
+  if(selo)selo.textContent=ativo?"✅ Em uso neste evento":"Toque pra aplicar";
+ });
+ var bc=$("cartaoCenario85-classico");
+ if(bc){bc.style.border=!escolha85?"3px solid #ffd166":
+   "1px solid rgba(243,210,122,.4)";
+  var s2=bc.querySelector(".selo85");
+  if(s2)s2.textContent=!escolha85?"✅ Em uso neste evento":"Toque pra voltar";}
+}
+function montarPainel85(){
+ if($("cenarios85"))return true;
+ var painel=$("painel");if(!painel)return false;
+ var params=new URLSearchParams(location.search);
+ if(params.get("chamada")||params.get("modo")==="quest")return true;
+ var sec=document.createElement("section");sec.id="cenarios85";
+ sec.setAttribute("aria-label","Cenários novos");
+ sec.style.cssText="margin:10px 0;padding:13px;border:1px solid rgba(255,209,102,.65);"+
+  "border-radius:17px;background:linear-gradient(165deg,rgba(60,40,0,.5),rgba(8,8,20,.55))";
+ sec.innerHTML="<h3 style='margin:0 0 3px;font-family:Georgia,serif;font-size:19px;color:#ffe9a8'>"+
+  "🎨 Cenários novos — desenhos originais MK</h3>"+
+  "<p style='margin:0 0 10px;font-size:12.5px;line-height:1.45;color:#f5ead0'>"+
+  "Cenários novos de verdade, ilustrados por nós (nada de 3D feio): toque num cenário e ele "+
+  "aplica na hora neste evento, limpo e organizado. Depois toque em <b>☁️ Salvar evento</b> "+
+  "pra valer no Quest. As fotos e vídeos do evento continuam nos quadros.</p>"+
+  "";
+ var eventos=$("eventos67");
+ if(eventos&&eventos.parentNode)eventos.parentNode.insertBefore(sec,eventos.nextSibling);
+ else painel.insertBefore(sec,painel.firstChild);
+ var grade=document.createElement("div");grade.id="gradeCenarios85";
+ grade.style.cssText="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px";
+ sec.appendChild(grade);
+ CEN85.forEach(function(c){
+  var b=document.createElement("button");b.type="button";
+  b.id="cartaoCenario85-"+c.id;
+  b.style.cssText="padding:0;overflow:hidden;border-radius:15px;background:rgba(255,255,255,.05);"+
+   "color:#fff7df;text-align:left;cursor:pointer";
+  var cv=document.createElement("canvas");cv.width=512;cv.height=256;
+  desenhar85(c.id,cv);
+  var img=document.createElement("img");
+  img.src=cv.toDataURL("image/png");img.alt=c.nome;
+  img.style.cssText="width:100%;display:block;aspect-ratio:2/1;object-fit:cover";
+  var txt=document.createElement("div");
+  txt.style.cssText="padding:8px 10px 10px";
+  txt.innerHTML="<div style='font-weight:800;font-size:14.5px'>"+c.emoji+" "+c.nome+"</div>"+
+   "<div style='font-size:12px;line-height:1.4;opacity:.92;margin:2px 0 5px'>"+c.desc+"</div>"+
+   "<div class='selo85' style='font-size:12.5px;font-weight:800;color:#ffd166'></div>";
+  b.appendChild(img);b.appendChild(txt);
+  b.onclick=function(){aplicarEscolha85(c.id,true);};
+  grade.appendChild(b);
+ });
+ var bc=document.createElement("button");bc.type="button";
+ bc.id="cartaoCenario85-classico";
+ bc.style.cssText="padding:14px;border-radius:15px;background:rgba(255,255,255,.05);"+
+  "color:#fff7df;text-align:left;cursor:pointer";
+ bc.innerHTML="<div style='font-weight:800;font-size:14.5px'>✨ Cenário clássico (sala antiga)</div>"+
+  "<div style='font-size:12px;line-height:1.4;opacity:.92;margin:2px 0 5px'>Volta pra sala como era antes, sem cenário novo.</div>"+
+  "<div class='selo85' style='font-size:12.5px;font-weight:800;color:#ffd166'></div>";
+ bc.onclick=function(){aplicarEscolha85(null,true);};
+ grade.appendChild(bc);
+ atualizarCartoes85();
+ return true;
+}
+
+/* ---------- salvar / carregar junto do evento ---------- */
+var ligouSalvar85=false;
+function ligarSalvar85(){
+ if(ligouSalvar85)return;
+ if(typeof window.__v9Dados==="function"){
+  var antes=window.__v9Dados;
+  window.__v9Dados=function(){
+   var d=antes();
+   try{
+    if(!d.experiencias||typeof d.experiencias!=="object")d.experiencias={};
+    d.experiencias.cenario_novo85=escolha85||"";
+   }catch(e){}
+   return d;
+  };
+  ligouSalvar85=true;
+ }
+ ["__aplicarExtras","__v9Mesclar"].forEach(function(nome){
+  if(typeof window[nome]==="function"&&!window[nome+"85"]){
+   var antes2=window[nome];
+   window[nome]=function(ev){
+    try{
+     if(ev){
+      var cod=(ev.codigo||codigo85()||"").toLowerCase();
+      var id=null,tem=false;
+      if(ev.experiencias&&typeof ev.experiencias.cenario_novo85==="string"){
+       id=ev.experiencias.cenario_novo85||null;tem=true;}
+      else if(typeof ev.cenario==="string"&&/^novo-/.test(ev.cenario)){
+       id=ev.cenario.slice(5);tem=true;}
+      if(tem&&cod)escolhaSalva85[cod]=(id&&DESENHOS85[id])?id:null;
+     }
+    }catch(e){}
+    var r=antes2(ev);
+    try{sincronizar85();}catch(e){}
+    return r;
+   };
+   window[nome+"85"]=true;
+  }
+ });
+}
+var ultimoCodigo85=null;
+function sincronizar85(){
+ garantirOpcoes85();
+ montarPainel85();
+ ligarSalvar85();
+ var cod=codigo85();
+ var desejada=escolhaDesejada85();
+ if(cod!==ultimoCodigo85||desejada!==escolha85){
+  ultimoCodigo85=cod;
+  /* troca de evento: restaura a sala antes de aplicar o cenario dele */
+  if(originais85)restaurar85();
+  escolha85=(desejada&&DESENHOS85[desejada])?desejada:null;
+  var sel=$("inCenario");
+  if(sel&&escolha85)sel.value="novo-"+escolha85;
+  montarCena85();
+  atualizarCartoes85();
+ }else if(escolha85){
+  if(!grupo85||!grupo85.visible)montarCena85();
+  else organizar85(); /* vigias antigos nao trazem a bagunca de volta */
+ }
+}
+sincronizar85();
+setInterval(function(){try{sincronizar85();}catch(e){}},700);
+window.__cenarios85={lista:CEN85,aplicar:aplicarEscolha85,
+ atual:function(){return escolha85;},desenhar:desenhar85,
+ sincronizar:sincronizar85};
 })();
 </script>
 </body>
