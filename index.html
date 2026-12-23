@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v83</title>
+<title>Galeria Virtual MK v84</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v83</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v84</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -20701,6 +20701,169 @@ vigiar81();
 setInterval(vigiar81,1200);
 document.addEventListener("change",function(){setTimeout(vigiar81,60);},true);
 window.__biblicaProjeto81={abrir:abrirProjetoBiblica81,aberto:projetoBiblicaAberto81,sincronizar:sincronizar81};
+})();
+</script>
+<script>/* v84: projeto Biblica CHEIO ao abrir (correcao 23/12 02:15).
+   Causa do vazio: a v83 criou o projeto na nuvem com fotos:[] e
+   videos:[]; o conteudo (timeline/videos) so vivia na secao biblica77,
+   escondida fora do projeto e possivelmente dentro de grupo recolhido
+   da configuracao. Abrir carregava o vazio da nuvem por cima.
+   Agora: abrir o projeto semeia/completa (merge, o dele manda):
+   quadros/fotos = miniaturas dos cultos publicos com datas, foto
+   grande = Ceia 13/12/2026, secao retrospectiva visivel no topo do
+   painel com videos clicaveis + linha do tempo, templo/Biblia/musica
+   ligados e Bispo atras da porta (modulo v82). Semeadura gravada na
+   nuvem uma vez (flag no aparelho; apagar depois e respeitado). */
+(function(){
+"use strict";
+var COD84="biblica-church-retrospectiva-2026";
+var CULTOS84=[
+ ["14/01/2026","Culto Quarta da Adoração","qZvl9LgmJgA"],
+ ["25/10/2026","Domingo de discipulado","0izyCP76BPk"],
+ ["11/11/2026","Quarta de Discipulado","57cZ64cand0"],
+ ["22/11/2026","Domingo da Adoração","EZNDlKzS-ZE"],
+ ["02/12/2026","Quarta de Discipulado","yXg4M9KxLxk"],
+ ["09/12/2026","Quarta de Discipulado","4044z14gv_s"],
+ ["13/12/2026","Ceia de Domingo — Bispo André","JnwgTgp4i1c"],
+ ["Arquivo","Você foi lavado e remido pelo sangue de Jesus","4a5DxZ8S9PM"]];
+var FOTOS84=CULTOS84.map(function(c){return "https://i.ytimg.com/vi/"+c[2]+"/hqdefault.jpg";});
+var FOTO_GRANDE84="https://i.ytimg.com/vi/JnwgTgp4i1c/hqdefault.jpg";
+var SB84="https://pxgseazqbdsiqinrosio.supabase.co";
+var KEY84="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+var H84={"apikey":KEY84,"Authorization":"Bearer "+KEY84,"Content-Type":"application/json"};
+function $(id){return document.getElementById(id);}
+function codigo84(){var e=$("inCodigo");return e?(e.value||"").trim().toLowerCase():"";}
+function aberto84(){
+  if(codigo84()===COD84)return true;
+  try{return new URLSearchParams(location.search).get("evento")===COD84;}catch(e){return false;}
+}
+function carregado84(){
+  try{return typeof codigoAbertoNestaSessao!=="undefined"&&codigoAbertoNestaSessao===COD84;}
+  catch(e){return false;}
+}
+function jaSemeou84(){try{return localStorage.getItem("mk-biblica84-seed")==="1";}catch(e){return false;}}
+function marcar84(){try{localStorage.setItem("mk-biblica84-seed","1");}catch(e){}}
+function mesclar84(lista,seed){
+  var out=(Array.isArray(lista)?lista:[]).filter(Boolean).slice();
+  seed.forEach(function(u){if(out.indexOf(u)<0)out.push(u);});
+  return out;
+}
+var gravando84=false;
+function gravarNuvem84(){
+  if(gravando84||jaSemeou84())return;gravando84=true;
+  fetch(SB84+"/rest/v1/galeria_eventos?codigo=eq."+encodeURIComponent(COD84)+"&select=*",{headers:H84})
+   .then(function(r){return r.ok?r.json():[];})
+   .then(function(rows){
+     var ev=rows&&rows[0]?rows[0]:{};
+     var patch={fotos:mesclar84(ev.fotos,FOTOS84),
+       titulo:/retrospectiva/i.test(ev.titulo||"")?ev.titulo:"Bíblica Church — Retrospectiva",
+       tipo_evento:"igreja",nome_festa:ev.nome_festa||"Bíblica Church — Retrospectiva",
+       foto_casal:ev.foto_casal||FOTO_GRANDE84,cenario:"igreja",
+       atualizado_em:new Date().toISOString()};
+     var metodo=rows&&rows.length?"PATCH":"POST";
+     var url=SB84+"/rest/v1/galeria_eventos"+(metodo==="PATCH"?"?codigo=eq."+encodeURIComponent(COD84):"");
+     if(metodo==="POST"){patch.codigo=COD84;patch.videos=Array.isArray(ev.videos)?ev.videos:[];patch.cenario="igreja";}
+     return fetch(url,{method:metodo,headers:Object.assign({},H84,{"Prefer":"return=minimal"}),
+       body:JSON.stringify(patch)});
+   })
+   .then(function(r){if(r&&r.ok){marcar84();
+     try{if(window.__eventos67&&window.__eventos67.listar)setTimeout(window.__eventos67.listar,600);}catch(e){}}})
+   .catch(function(){})
+   .then(function(){gravando84=false;});
+}
+function mostrarSecao84(){
+  var sec=$("biblica77");if(!sec)return;
+  sec.style.display="";
+  var painel=$("painel");
+  if(painel&&sec.parentNode!==painel)painel.insertBefore(sec,painel.firstChild);
+  else if(painel&&painel.firstChild!==sec&&!$("config75"))painel.insertBefore(sec,painel.firstChild);
+  if(!$("resumoBiblica84")){
+    var d=document.createElement("div");d.id="resumoBiblica84";
+    d.style.cssText="margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(212,175,55,.14);color:#ffe9a8;font-size:14px";
+    d.innerHTML="✅ <b>Projeto cheio:</b> "+FOTOS84.length+" quadros/fotos dos cultos com datas · "
+      +CULTOS84.length+" vídeos clicáveis abaixo · linha do tempo 1999 → 31/12/2026 · "
+      +"templo, Bíblia e música ligados · 👻 Bispo André atrás da porta. "
+      +"Pode adicionar suas fotos/vídeos: o que você colocar fica junto, nada é apagado.";
+    var h=sec.querySelector("h2");
+    if(h&&h.nextSibling)sec.insertBefore(d,h.nextSibling);else sec.insertBefore(d,sec.firstChild);
+  }
+}
+function preencher84(){
+  if(!aberto84())return false;
+  window.__biblica77=true;
+  var tipo=$("inTipoEvento");
+  if(tipo&&tipo.value!=="igreja"){tipo.value="igreja";
+    tipo.dispatchEvent(new Event("change",{bubbles:true}));}
+  var exp=$("exp_igreja");
+  if(exp&&!exp.checked){exp.checked=true;exp.dispatchEvent(new Event("change",{bubbles:true}));}
+  [["inTitulo"],["inNomeFesta"]].forEach(function(par){
+    var e=$(par[0]);
+    if(e&&(!e.value||/galeria do evento/i.test(e.value)))e.value="Bíblica Church — Retrospectiva";
+  });
+  mostrarSecao84();
+  try{if(window.__biblica78)window.__biblica78.ativar(true);}catch(e){}
+  if(carregado84()&&!jaSemeou84()){
+    try{
+      var antes=(typeof fotosUrls!=="undefined"&&Array.isArray(fotosUrls))?fotosUrls.length:0;
+      if(typeof fotosUrls!=="undefined"){
+        fotosUrls=mesclar84(fotosUrls,FOTOS84);
+        if(typeof aplicarFotos==="function")aplicarFotos(fotosUrls);
+      }
+      if(typeof fotoCasalUrl!=="undefined"&&!fotoCasalUrl&&typeof aplicarFotoCasal==="function")
+        aplicarFotoCasal(FOTO_GRANDE84);
+      if(typeof status==="function")
+        status("⛪ Bíblica Church — Retrospectiva: "+(typeof fotosUrls!=="undefined"?fotosUrls.length:FOTOS84.length)
+          +" foto(s)/quadros dos cultos, "+CULTOS84.length+" vídeos da retrospectiva e o Bispo atrás da porta ✨");
+    }catch(e){}
+    gravarNuvem84();
+  }
+  return true;
+}
+try{
+  if(typeof abrirCodigo==="function"){
+    var abrirAntes84=abrirCodigo;
+    abrirCodigo=async function(silencioso){
+      var r=await abrirAntes84(silencioso);
+      try{preencher84();}catch(e){}
+      return r;
+    };
+  }
+}catch(e){}
+function corrigirCartao84(){
+  try{
+    if(window.__eventos67&&window.__eventos67.cenarios)
+      window.__eventos67.cenarios.igreja="⛪ Igreja / Templo";
+    var sel=$("inCenario");
+    if(sel&&!sel.querySelector("option[value='igreja']")){
+      var op=document.createElement("option");op.value="igreja";
+      op.textContent="⛪ Igreja / Templo";sel.appendChild(op);
+    }
+    if(aberto84()&&sel&&sel.value!=="igreja")sel.value="igreja";
+    var lista=$("listaEventos67");if(!lista)return;
+    Array.prototype.forEach.call(lista.children,function(d){
+      var txt=d.textContent||"";
+      if(txt.indexOf(COD84)<0)return;
+      var mf=txt.match(/(\d+) foto\(s\)/),mv=txt.match(/(\d+) vídeo\(s\)/);
+      var nf=Math.max(mf?parseInt(mf[1],10):0,FOTOS84.length);
+      var nv=mv?parseInt(mv[1],10):0;
+      var sub=d.children&&d.children[1]?d.children[1]:null;
+      if(sub)sub.textContent="⛪ Igreja / Templo · "+nf+" foto(s) · "
+        +CULTOS84.length+" vídeo(s) da retrospectiva"
+        +(nv?" + "+nv+" vídeo(s) seu(s)":"")+" · código "+COD84;
+      var tit=d.children&&d.children[0]?d.children[0]:null;
+      if(tit&&tit.textContent.indexOf("⛪")<0)
+        tit.textContent="⛪ Bíblica Church — Retrospectiva";
+    });
+    var atual=$("eventoAtual67");
+    if(atual&&aberto84()&&/Salão de festa luxo|salao/.test(atual.textContent))
+      atual.textContent=atual.textContent.replace(/Salão de festa luxo|salao/g,"⛪ Igreja / Templo");
+  }catch(e){}
+}
+preencher84();corrigirCartao84();
+if(!jaSemeou84())gravarNuvem84(); /* semeia ja na lista: cartao com contagem real */
+setInterval(function(){try{preencher84();corrigirCartao84();
+  if(!jaSemeou84())gravarNuvem84();}catch(e){}},1500);
+window.__biblicaCheia84={preencher:preencher84,fotos:FOTOS84,cultos:CULTOS84,mesclar:mesclar84};
 })();
 </script>
 </body>
