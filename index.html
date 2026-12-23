@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v78</title>
+<title>Galeria Virtual MK v79</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v78</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v79</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -19198,6 +19198,166 @@ try{
   window.__porta78={vigiar:vigiar78,alvo:alvo78};
   window.THREE=THREE;window.scene=scene; /* v78: cenario Biblica v77 (script classico) enxerga a cena */
 }catch(e){if(window.console)console.warn("[galeria] porta holograma v78",e);}
+})();
+
+
+/* ============ v79: video de DEMONSTRACAO ja no holograma ============
+   Pedido dele 23/12 01:48: "colocar outro video la no holograma pra
+   ja ver funcionando". Avatar sintetico gerado por nos (sem pessoa
+   real, fundo verde liso p/ recorte, voz formal de boas-vindas) em
+   holograma-demo.mp4, ja esperando atras da porta ao abrir: tocar
+   na porta e ele sai andando com som, sem colocar arquivo nenhum.
+   Regras: video salvo do evento MANDA (demo sai da frente e nao
+   apaga nada); chamada/video adicionado tambem mandam; demo nunca
+   entra em dados.holograma nem e salva no evento; botao claro
+   "Trocar pelo meu video" mantem o fluxo dele; da pra tirar a
+   demonstracao (fica lembrado no aparelho). */
+(function(){
+"use strict";
+try{
+  var DEMO79="holograma-demo.mp4?v=79";
+  var params79=new URLSearchParams(location.search);
+  if(params79.get("chamada"))return; /* tela de quem entra na chamada */
+  var demoAtivo79=false,modoAntes79=null,desligado79=false;
+  try{desligado79=localStorage.getItem("mk-holo-demo79")==="off";}catch(e){}
+  function $(id){return document.getElementById(id);}
+  function videoDoEvento79(){
+    try{
+      if(window.__pendHolograma)return true;
+      var u=(typeof dados!=="undefined"&&dados.holograma)||window.__hologramaUrl52||"";
+      return !!(u&&u.indexOf("holograma-demo.mp4")<0);
+    }catch(e){return false;}
+  }
+  function ocupado79(){
+    /* chamada ao vivo, video adicionado ou video do evento mandam */
+    return !!(window.__holoVivo74||videoDoEvento79());
+  }
+  function carregarDemo79(){
+    if(demoAtivo79||desligado79||ocupado79())return;
+    demoAtivo79=true;
+    try{
+      var sel=$("inHoloModo");
+      if(sel&&sel.value!=="porta"){modoAntes79=sel.value;sel.value="porta";}
+      holoPortaAberta=false;holoPortaAnim=0;
+      if(holoPortaPivo)holoPortaPivo.rotation.y=0;
+      if(window.__portaReset73)window.__portaReset73();
+      holoCorFundo=null;holoUltimaAnalise=0;holoAvisouRecorte=false;
+      if(holoRecortado){holoRecortado=false;holoTela.material.map=holoTex;
+        holoTela.material.needsUpdate=true;}
+      holoEl.onloadedmetadata=function(){try{aplicarModoHolograma();}catch(e){}};
+      holoEl.srcObject=null;holoEl.loop=true;holoEl.muted=true;
+      if((holoEl.getAttribute("src")||"").indexOf("holograma-demo.mp4")<0)
+        holoEl.src=DEMO79;
+      holoGrp.visible=true;
+      aplicarModoHolograma();holoGrp.visible=true;
+      holoEl.play().catch(function(){});
+      if(typeof status==="function")
+        status("👻 Demonstração do holograma esperando atrás da porta: aproxime-se no Quest e toque na porta pra ver sair andando com som. Pra usar o seu, toque em “Trocar pelo meu vídeo”.");
+    }catch(e){demoAtivo79=false;
+      if(window.console)console.warn("[galeria] demo holograma v79",e);}
+  }
+  function sairDaFrente79(){
+    if(!demoAtivo79)return;
+    demoAtivo79=false;
+    /* nao mexe no src: quem mandou (evento/chamada/adicionado) ja
+       colocou o dele; se foi so desligar, o tirar79 limpa */
+    if(modoAntes79){var sel=$("inHoloModo");
+      if(sel&&!window.__holoVivo74)sel.value=modoAntes79;
+      modoAntes79=null;}
+  }
+  function tirarDemo79(){
+    desligado79=true;
+    try{localStorage.setItem("mk-holo-demo79","off");}catch(e){}
+    if(demoAtivo79){
+      demoAtivo79=false;
+      try{holoEl.pause();holoEl.muted=true;
+        if((holoEl.getAttribute("src")||"").indexOf("holograma-demo.mp4")>=0){
+          holoEl.removeAttribute("src");holoEl.load();}
+      }catch(e){}
+      try{holoGrp.visible=false;}catch(e){}
+      if(modoAntes79){var sel=$("inHoloModo");if(sel)sel.value=modoAntes79;
+        modoAntes79=null;}
+    }
+    atualizarUi79();
+  }
+  function voltarDemo79(){
+    desligado79=false;
+    try{localStorage.removeItem("mk-holo-demo79");}catch(e){}
+    carregarDemo79();atualizarUi79();
+  }
+  /* demo nunca vai pro banco: se algum caminho gravar a URL dela
+     como holograma do evento, o payload sai sem ela */
+  try{
+    var dadosAntes79=window.__v9Dados;
+    if(dadosAntes79&&!window.__v9Dados79){
+      window.__v9Dados79=true;
+      window.__v9Dados=function(){
+        var d=dadosAntes79();
+        try{
+          if(d&&typeof d.holograma==="string"&&
+             d.holograma.indexOf("holograma-demo.mp4")>=0)d.holograma="";
+          if(demoAtivo79&&modoAntes79)d.holograma_modo=modoAntes79;
+        }catch(e){}
+        return d;
+      };
+    }
+  }catch(e){}
+  /* ---------- botoes na secao visivel (v76) ou no painel v72 ---------- */
+  function montarUi79(){
+    if($("demoHolo79"))return true;
+    var alvo=$("holoVisivel76")||$("secHoloVivo72");
+    if(!alvo)return false;
+    var box=document.createElement("div");box.id="demoHolo79";
+    box.style.cssText="margin-top:9px;padding:11px;border:1px dashed rgba(111,227,255,.65);border-radius:14px;background:rgba(0,40,60,.4)";
+    box.innerHTML=
+      "<div style='font-weight:800;color:#aeeaff;margin-bottom:4px'>👻 Demonstração já colocada</div>"
+      +"<p id='estadoDemo79' style='margin:0 0 8px;font-size:12.5px;line-height:1.45;color:#d9ecf5'>"
+      +"Um vídeo de demonstração já está esperando atrás da porta no Quest: toque na porta e veja sair andando com som. "
+      +"Se o evento já tiver vídeo salvo, o dele manda e a demonstração sai da frente.</p>"
+      +"<button type='button' id='btnTrocarDemo79' style='display:block;width:100%;min-height:50px;border-radius:13px;border:0;background:linear-gradient(180deg,#ffe9a8,#d4af37);color:#1a1200;font-weight:800;font-size:15.5px;cursor:pointer'>🔁 Trocar pelo meu vídeo</button>"
+      +"<button type='button' id='btnTirarDemo79' style='display:block;width:100%;min-height:42px;margin-top:7px;border-radius:12px;border:1px solid rgba(243,210,122,.45);background:transparent;color:#ffe9a8;font-weight:700;cursor:pointer'>⏹️ Tirar demonstração</button>";
+    alvo.appendChild(box);
+    $("btnTrocarDemo79").onclick=function(){
+      var b=$("btnHoloVideo76");
+      if(b){b.click();return;}
+      var inp=$("inHoloVideo72");if(inp)inp.click();
+    };
+    $("btnTirarDemo79").onclick=function(){
+      if(desligado79)voltarDemo79();else tirarDemo79();
+    };
+    atualizarUi79();
+    return true;
+  }
+  function atualizarUi79(){
+    var est=$("estadoDemo79"),btn=$("btnTirarDemo79");
+    if(btn)btn.textContent=desligado79
+      ?"▶️ Ver demonstração de novo":"⏹️ Tirar demonstração";
+    if(est)est.textContent=desligado79
+      ?"Demonstração desligada neste aparelho. Toque em “Ver demonstração de novo” pra ela voltar atrás da porta."
+      :(ocupado79()
+        ?"✅ O vídeo do evento/chamada está no holograma — a demonstração saiu da frente e não apagou nada."
+        :"👻 Demonstração esperando atrás da porta no Quest: toque na porta e veja sair andando com som. Pra usar o seu, toque em “Trocar pelo meu vídeo”.");
+  }
+  /* vigia: demo entra quando nao ha nada; sai da frente quando chega
+     video do evento, video adicionado ou chamada; volta se tirar */
+  function vigiar79(){
+    try{
+      if(ocupado79()){sairDaFrente79();}
+      else if(!demoAtivo79&&!desligado79){carregarDemo79();}
+      else if(demoAtivo79){
+        if(!holoGrp.visible)holoGrp.visible=true;
+        if(holoEl.paused&&holoEl.readyState>=2)
+          holoEl.play().catch(function(){}); /* vivo atras da porta */
+      }
+      montarUi79();atualizarUi79();
+    }catch(e){}
+  }
+  /* respiro inicial pro evento salvo carregar primeiro (ele manda) */
+  setTimeout(vigiar79,1200);
+  setInterval(vigiar79,900);
+  window.__holoDemo79={ativo:function(){return demoAtivo79;},
+    tirar:tirarDemo79,voltar:voltarDemo79,url:DEMO79};
+}catch(e){if(window.console)console.warn("[galeria] demo holograma v79",e);}
 })();
 
 </script>
