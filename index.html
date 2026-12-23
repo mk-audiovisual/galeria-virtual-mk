@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v75</title>
+<title>Galeria Virtual MK v76</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v75</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v76</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -18700,7 +18700,7 @@ try{
 })();
 
 </script>
-<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=75" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
+<div id="tutorialGaleria" role="dialog" aria-modal="true" aria-label="Tutorial da Galeria Virtual" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:16px"><div style="width:min(94vw,430px);max-height:94vh;overflow:auto;background:#10101e;border:1px solid rgba(212,175,55,.65);border-radius:20px;padding:16px;color:#fff"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="color:#f3d27a;font-size:19px">▶ Aprenda comigo</b><button id="fecharTutorialGaleria" aria-label="Fechar tutorial">✕ Fechar</button></div><video id="videoTutorialGaleria" src="tutorial-galeria.mp4?v=76" controls playsinline preload="metadata" style="width:100%;aspect-ratio:9/16;max-height:68vh;background:#000;border-radius:14px;margin-top:12px"></video><ol style="margin:12px 0 2px;padding-left:22px;line-height:1.55;font-size:14px"><li>Configure o evento e o projeto pelo celular.</li><li>Adicione fotos, vídeos, música e experiências.</li><li>Holograma ao vivo: na tela principal do evento, na seção “👻 Holograma ao vivo”, toque em “Colocar vídeo do holograma” ou em “Gerar chamada do holograma” e envie o link ou o QR Code para a pessoa entrar pelo celular, sem login.</li><li>Salve na nuvem e copie o link do Quest.</li><li>No Quest, atravesse a porta e caminhe pela galeria.</li><li>Encerre mostrando o QR da lembrança.</li></ol></div></div>
 <script>/* Tutorial Galeria v60: somente painel/celular; nao aparece no Quest */
 (function(){var q=new URLSearchParams(location.search).get("modo")==="quest"||/Quest|Oculus/i.test(navigator.userAgent);var b=document.getElementById("btnTutorialGaleria"),m=document.getElementById("tutorialGaleria"),v=document.getElementById("videoTutorialGaleria"),f=document.getElementById("fecharTutorialGaleria");if(!b||!m||!v||!f)return;if(q){b.style.display="none";return;}function abrir(){m.style.display="flex";v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}function fechar(){v.pause();m.style.display="none";}b.addEventListener("click",abrir);f.addEventListener("click",fechar);m.addEventListener("click",function(e){if(e.target===m)fechar();});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&m.style.display!=="none")fechar();});})();</script>
 <script>/* Trava da Central (v60): lê sistemas.travado codigo galeria-virtual */
@@ -18719,6 +18719,129 @@ else alert("Para instalar: menu ⋮ do navegador → Instalar aplicativo. No iPh
 addEventListener("appinstalled",function(){b.style.display="none";});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});})();</script>
 
+
+
+<script>/* v76: Holograma ao vivo VISIVEL na tela principal (reclamacao dele
+   23/12: nao achava onde colocar o video nem gerar a chamada — estava
+   escondido em Configuracoes > Holograma e porta). Secao nova logo
+   abaixo dos botoes do evento, com dois botoes grandes que acionam as
+   funcoes que ja existem (video adicionado v72/v73 porta + chamada
+   WebRTC v72), sem duplicar logica. Estado e link/QR espelhados. */
+(function(){
+"use strict";
+try{
+ var params=new URLSearchParams(location.search);
+ if(params.get("chamada")||params.get("modo")==="quest")return;
+ function $(id){return document.getElementById(id);}
+ var tentativas=0;
+ function montar(){
+  var menu=$("menuSimples69");
+  if(!menu){if(++tentativas<40)setTimeout(montar,250);return;}
+  if($("holoVisivel76"))return;
+  var css=document.createElement("style");css.id="cssHolo76";
+  css.textContent=
+   "#holoVisivel76{margin-top:9px;padding:12px;border:1px solid rgba(111,227,255,.55);border-radius:17px;background:linear-gradient(165deg,rgba(0,40,60,.55),rgba(8,8,20,.55))}"+
+   "#holoVisivel76 h3{margin:0 0 3px;font-family:Georgia,serif;font-size:19px;color:#aeeaff}"+
+   "#holoVisivel76 p{margin:0 0 9px;font-size:12.5px;line-height:1.45;color:#d9ecf5}"+
+   "#holoVisivel76 .grande76{display:flex;align-items:center;gap:9px;width:100%;min-height:56px;margin:7px 0;padding:12px 13px;border-radius:15px;border:1px solid rgba(111,227,255,.6);background:rgba(111,227,255,.13);color:#eaf8ff;font-size:16px;font-weight:750;text-align:left}"+
+   "#holoVisivel76 .grande76.destaque76{background:linear-gradient(180deg,#7fe3ff,#1d9fd1);color:#04222f;border:0}"+
+   "#holoVisivel76 .estado76{font-size:12.5px;color:#ffe9a8;margin:2px 0 6px;line-height:1.4}"+
+   "#holoVisivel76 .linha76{display:flex;gap:7px;flex-wrap:wrap}"+
+   "#holoVisivel76 .linha76 button{flex:1;min-height:44px;border-radius:12px;border:1px solid rgba(243,210,122,.4);background:rgba(255,255,255,.06);color:#fff7df;font-size:13.5px;font-weight:650}"+
+   "#holoLink76{word-break:break-all;font-size:12px;color:#aeeaff;margin:7px 0}"+
+   "#holoQr76{display:none;margin:8px auto;background:#fff;padding:8px;border-radius:12px;width:196px;height:196px}"+
+   "#holoVisivel76 .pequeno76{width:100%;min-height:42px;margin-top:7px;border-radius:12px;border:1px dashed rgba(243,210,122,.45);background:transparent;color:#ffe9a8;font-size:13px;font-weight:650}";
+  document.head.appendChild(css);
+  var sec=document.createElement("section");sec.id="holoVisivel76";
+  sec.setAttribute("aria-label","Holograma ao vivo");
+  sec.innerHTML=
+   "<h3>👻 Holograma ao vivo</h3>"+
+   "<p>A pessoa aparece <b>em pé dentro da sala</b> do Quest, recortada, esperando atrás da porta — quem está no Quest toca na porta e ela sai pra sala.</p>"+
+   "<button type='button' class='grande76' id='btnHoloVideo76'>🎬 Colocar vídeo do holograma</button>"+
+   "<div class='estado76' id='estadoVideo76'>Nenhum vídeo colocado ainda.</div>"+
+   "<button type='button' class='grande76 destaque76' id='btnHoloChamada76'>📞 Gerar chamada do holograma</button>"+
+   "<div class='estado76' id='estadoChamada76'>Nenhuma chamada gerada ainda. A pessoa entra pelo celular, sem login.</div>"+
+   "<div id='holoQr76' aria-label='QR Code da chamada do holograma'></div>"+
+   "<div id='holoLink76'></div>"+
+   "<div class='linha76' id='acoesChamada76' style='display:none'>"+
+   "<button type='button' id='btnHoloCopiar76'>📋 Copiar link</button>"+
+   "<button type='button' id='btnHoloWhats76'>📲 Mandar no WhatsApp</button>"+
+   "<button type='button' id='btnHoloDesligar76'>⏹️ Desligar</button></div>"+
+   "<button type='button' class='pequeno76' id='btnHoloSalvar76'>☁️ Salvar vídeo do holograma no evento (vale no Quest)</button>";
+  var grade=menu.querySelector(".grade69");
+  if(grade)grade.after(sec);else menu.appendChild(sec);
+
+  var linkAtual="";
+  function clicar(id){var b=$(id);if(b){b.click();return true;}return false;}
+  $("btnHoloVideo76").onclick=function(){
+   /* video adicionado v72: recorte no aparelho + porta v73 */
+   if(!clicar("btnHoloVideoAdicionar75")){
+    var inp=$("inHoloVideo72");if(inp)inp.click();
+   }
+  };
+  $("btnHoloSalvar76").onclick=function(){
+   /* holograma gravado do evento (salva na nuvem ao Salvar) */
+   var inp=$("inHolograma");if(inp)inp.click();
+  };
+  $("btnHoloChamada76").onclick=function(){clicar("btnHoloVivoLink72");};
+  $("btnHoloCopiar76").onclick=function(){clicar("btnHoloVivoCopiar72");};
+  $("btnHoloWhats76").onclick=function(){clicar("btnHoloVivoWhats72");};
+  $("btnHoloDesligar76").onclick=function(){clicar("btnHoloVivoDesligar72");};
+
+  function desenharQr76(texto){
+   var alvo=$("holoQr76");if(!alvo)return;
+   function pronto(){
+    if(!window.QRCode){alvo.style.display="none";return;}
+    alvo.innerHTML="";alvo.style.display="block";
+    try{new window.QRCode(alvo,{text:texto,width:180,height:180,
+     correctLevel:window.QRCode.CorrectLevel.M});}
+    catch(e){alvo.style.display="none";}
+   }
+   if(window.QRCode){pronto();return;}
+   var s=document.createElement("script");s.src="assets/qrcode.min.js";
+   s.onload=pronto;
+   s.onerror=function(){var s2=document.createElement("script");
+    s2.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+    s2.onload=pronto;s2.onerror=function(){alvo.style.display="none";};
+    document.head.appendChild(s2);};
+   document.head.appendChild(s);
+  }
+  function visivel(el){return !!(el&&el.style.display!=="none"&&
+   getComputedStyle(el).display!=="none");}
+  function atualizar76(){
+   try{
+    var tirar=$("btnHoloVideoTirar74");
+    var inp=$("inHoloVideo72");
+    var temVideo=visivel(tirar)||!!(inp&&inp.files&&inp.files.length);
+    $("estadoVideo76").textContent=temVideo
+     ?"✅ Vídeo colocado: a pessoa está esperando atrás da porta no Quest."
+     :"Nenhum vídeo colocado ainda.";
+    var txt=(($("holoVivoLink72")||{}).textContent)||"";
+    var m=txt.match(/https?:\/\/\S+/);
+    var novo=m?m[0]:"";
+    if(novo&&novo!==linkAtual){
+     linkAtual=novo;
+     $("holoLink76").textContent="Link da chamada: "+linkAtual;
+     desenharQr76(linkAtual);
+    }
+    if(!novo&&linkAtual){linkAtual="";$("holoLink76").textContent="";
+     $("holoQr76").style.display="none";}
+    $("acoesChamada76").style.display=linkAtual?"flex":"none";
+    var st=(($("holoVivoStatus72")||{}).textContent)||"";
+    $("estadoChamada76").textContent=linkAtual
+     ?(st||"📞 Chamada gerada! Mande o link ou mostre o QR Code pra pessoa entrar.")
+     :"Nenhuma chamada gerada ainda. A pessoa entra pelo celular, sem login.";
+   }catch(e){}
+  }
+  atualizar76();setInterval(atualizar76,1000);
+  window.__holoVisivel76={atualizar:atualizar76};
+ }
+ if(document.readyState==="loading")
+  document.addEventListener("DOMContentLoaded",montar);
+ else montar();
+}catch(e){if(window.console)console.warn("[galeria] holograma visivel v76",e);}
+})();
+</script>
 
 </body>
 </html>
