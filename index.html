@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v82</title>
+<title>Galeria Virtual MK v83</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v82</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v83</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -20205,14 +20205,14 @@ try{
       if(window.__biblicaProjeto81&&window.__biblicaProjeto81.aberto())
         return true;
       var cod=document.getElementById("inCodigo");
-      if(cod&&/biblica/i.test(cod.value||""))return true;
-      if(/biblica/i.test(params82.get("evento")||""))return true;
+      if(cod&&(cod.value||"").trim().toLowerCase()==="biblica-church-retrospectiva-2026")return true;
+      if((params82.get("evento")||"")==="biblica-church-retrospectiva-2026")return true;
       var ev=(typeof dados!=="undefined"&&
         ((dados.codigo||"")+" "+(dados.nome||"")+" "+(dados.titulo||"")))||"";
-      if(/biblica/i.test(ev))return true;
+      if(/retrospectiva/i.test(ev))return true;
       var t=$("inTipoEvento"),ti=$("inTitulo"),nf=$("inNomeFesta");
       return !!(t&&t.value==="igreja"&&
-        /bíblica|biblica/i.test(((ti&&ti.value)||"")+" "+((nf&&nf.value)||"")));
+        /retrospectiva/i.test(((ti&&ti.value)||"")+" "+((nf&&nf.value)||"")));
     }catch(e){return false;}
   }
   function ocupado82(){
@@ -20613,13 +20613,13 @@ window.__carelli78={mensagem:MSG78,montar:montar78};
    projeto Biblica aberto (ou tipo Igreja com nome Biblica). */
 (function(){
 "use strict";
-var COD81="biblica-church-fim-de-ano";
+var COD81="biblica-church-retrospectiva-2026";
 function val81(id){var e=document.getElementById(id);return e?(e.value||""):"";}
 function projetoBiblicaAberto81(){
   var cod=val81("inCodigo").trim().toLowerCase();
-  if(/biblica/.test(cod))return true;
+  if(cod===COD81)return true;
   var tipo=document.getElementById("inTipoEvento");
-  return !!(tipo&&tipo.value==="igreja"&&/bíblica|biblica/i.test(val81("inTitulo")+" "+val81("inNomeFesta")));
+  return !!(tipo&&tipo.value==="igreja"&&/retrospectiva/i.test(val81("inTitulo")+" "+val81("inNomeFesta")));
 }
 function sincronizar81(){
   var aberto=projetoBiblicaAberto81();
@@ -20661,20 +20661,40 @@ function semearCartao81(){
   if(!lista)return false;
   if(document.getElementById("cartaoBiblica81"))return true;
   var texto=lista.textContent||"";
-  if(/biblica-church-fim-de-ano/.test(texto))return true; /* ja existe na nuvem */
+  if(texto.indexOf(COD81)>=0)return true; /* projeto novo ja existe na nuvem */
   if(/Carregando eventos/.test(texto))return false; /* espera a lista real */
   var d=document.createElement("div");d.id="cartaoBiblica81";
   d.style.cssText="border:1px solid rgba(212,175,55,.4);border-radius:12px;padding:9px 10px;margin:7px 0;background:rgba(255,255,255,.04)";
   var aberto=projetoBiblicaAberto81();
   d.innerHTML="<div style='font-size:15px;color:#ffe9a8;font-weight:700'>⛪ Bíblica Church — Retrospectiva</div>"
-   +"<div style='font-size:12.5px;color:#e8e2d0;margin:2px 0 6px'>Igreja / Fim de Ano · cenário do templo · retrospectiva desde 1999 · código "+COD81+"</div>";
+   +"<div style='font-size:12.5px;color:#e8e2d0;margin:2px 0 6px'>Igreja / Fim de Ano · cenário do templo · retrospectiva desde 1999 · código "+COD81+" (projeto novo — o Bíblica antigo, com suas fotos, continua na lista)</div>";
   var b=document.createElement("button");b.type="button";
   b.textContent=aberto?"✅ Projeto aberto agora":"📂 Abrir este projeto";
   b.disabled=aberto;b.style.cssText="width:100%;padding:11px;font-size:14.5px";
   b.onclick=abrirProjetoBiblica81;
   d.appendChild(b);
-  lista.appendChild(d);
+  lista.insertBefore(d,lista.firstChild); /* topo: ele ve de cara */
+  garantirNuvem83();
   return true;
+}
+var nuvem83=false;
+function garantirNuvem83(){
+  if(nuvem83)return;nuvem83=true;
+  try{
+    var SB83="https://pxgseazqbdsiqinrosio.supabase.co";
+    var KEY83="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+    if(!KEY83){nuvem83=false;return;}
+    fetch(SB83+"/rest/v1/galeria_eventos?on_conflict=codigo",{method:"POST",
+      headers:{"apikey":KEY83,"Authorization":"Bearer "+KEY83,
+        "Content-Type":"application/json",
+        "Prefer":"resolution=ignore-duplicates,return=minimal"},
+      body:JSON.stringify({codigo:COD81,
+        titulo:"Bíblica Church — Retrospectiva",cenario:"salao",
+        fotos:[],videos:[]})})
+     .then(function(r){if(r.ok&&window.__eventos67&&window.__eventos67.listar)
+        setTimeout(window.__eventos67.listar,600);})
+     .catch(function(){nuvem83=false;});
+  }catch(e){nuvem83=false;}
 }
 function vigiar81(){sincronizar81();semearCartao81();}
 vigiar81();
