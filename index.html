@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v85</title>
+<title>Galeria Virtual MK v86</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v85</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v86</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -20866,7 +20866,7 @@ setInterval(function(){try{preencher84();corrigirCartao84();
 window.__biblicaCheia84={preencher:preencher84,fotos:FOTOS84,cultos:CULTOS84,mesclar:mesclar84};
 })();
 </script>
-<script>/* ============ v85: CENARIOS NOVOS ilustrados originais ============
+<script>/* ============ v85/v86: CENARIOS NOVOS (v86 = foto panoramica) ============
    Correcao forte dele (23/12 02:24): dentro do projeto Biblica estava
    tudo baguncado, mesmo cenario antigo, cadeiras piscando, sem
    holograma visivel. Causa: o templo 3D da v78 foi montado DENTRO da
@@ -20890,11 +20890,11 @@ window.__biblicaCheia84={preencher:preencher84,fotos:FOTOS84,cultos:CULTOS84,mes
 "use strict";
 var COD_BIBLICA85="biblica-church-retrospectiva-2026";
 var CEN85=[
- {id:"igreja",nome:"Igreja / Templo moderno",emoji:"⛪",desc:"Palco com telão, luzes azul e vermelha, cadeiras desenhadas e guirlandas de fim de ano."},
- {id:"futebol",nome:"Campo de futebol",emoji:"⚽",desc:"Estádio à noite: refletores, torcida desenhada, gramado listrado e gol."},
+ {id:"igreja",nome:"Igreja / Templo moderno",emoji:"⛪",desc:"Templo moderno fotorrealista: palco, telão, luz azul e vermelha, cadeiras, mesa da Ceia e guirlandas."},
+ {id:"futebol",nome:"Campo de futebol",emoji:"⚽",desc:"Estádio à noite fotorrealista: refletores, arquibancadas e gramado perfeito."},
  {id:"salao",nome:"Salão de festa luxo novo",emoji:"💎",desc:"Lustres dourados, colunas, cortinas e pista de dança brilhando."},
  {id:"castelo",nome:"Castelo encantado novo",emoji:"🏰",desc:"Salão do castelo com torres, vitrais, bandeiras e tapete vermelho."},
- {id:"praia",nome:"Praia / pôr do sol",emoji:"🏖️",desc:"Sol se pondo no mar, coqueiros desenhados e areia dourada."},
+ {id:"praia",nome:"Praia / pôr do sol",emoji:"🏖️",desc:"Pôr do sol fotorrealista no mar, coqueiros e areia branca."},
  {id:"jardim",nome:"Jardim / campo florido",emoji:"🌸",desc:"Campo verde, arco de flores, árvores e céu azul com nuvens."}
 ];
 function $(id){return document.getElementById(id);}
@@ -21237,11 +21237,33 @@ function desenhar85(id,cv){
  g.restore();
  return cv;
 }
+var FOTOS86={igreja:"cenario-igreja.jpg",futebol:"cenario-futebol.jpg",
+ salao:"cenario-salao.jpg",castelo:"cenario-castelo.jpg",
+ praia:"cenario-praia.jpg",jardim:"cenario-jardim.jpg"};
+var cacheTex86={};
 function textura85(id){
+ /* v86: panorama FOTOGRAFICO original de alta qualidade (arquivo do repo).
+    O desenho vetorial da v85 vira so reserva enquanto a foto carrega
+    (ou se ela falhar) — nunca mais e o cenario final. */
+ if(cacheTex86[id])return cacheTex86[id];
  var cv=document.createElement("canvas");cv.width=2048;cv.height=1024;
  desenhar85(id,cv);
  var t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
- t.anisotropy=8;t.wrapS=THREE.RepeatWrapping;return t;
+ t.anisotropy=8;t.wrapS=THREE.RepeatWrapping;
+ cacheTex86[id]=t;
+ try{
+  var img=new Image();
+  img.onload=function(){
+   try{
+    var c2=document.createElement("canvas");
+    c2.width=img.naturalWidth;c2.height=img.naturalHeight;
+    c2.getContext("2d").drawImage(img,0,0);
+    t.image=c2;t.needsUpdate=true;
+   }catch(e){}
+  };
+  img.src=FOTOS86[id]||FOTOS86.igreja;
+ }catch(e){}
+ return t;
 }
 function texturaPiso85(id){
  var cv=document.createElement("canvas");cv.width=1024;cv.height=1024;
@@ -21287,7 +21309,7 @@ function aplicarEscolha85(id,anunciar){
  if(anunciar&&typeof status==="function"){
   var c=CEN85.filter(function(x){return x.id===escolha85;})[0];
   status(escolha85?("🎨 Cenário novo aplicado: "+c.emoji+" "+c.nome+
-    " — desenho original MK, sem bagunça. Toque em ☁️ Salvar evento pra valer no Quest.")
+    " — panorama fotográfico original MK. Toque em ☁️ Salvar evento pra valer no Quest.")
    :"🎨 Cenário clássico de volta. Salve o evento pra valer no Quest.");}
 }
 
@@ -21474,9 +21496,9 @@ function montarPainel85(){
  sec.style.cssText="margin:10px 0;padding:13px;border:1px solid rgba(255,209,102,.65);"+
   "border-radius:17px;background:linear-gradient(165deg,rgba(60,40,0,.5),rgba(8,8,20,.55))";
  sec.innerHTML="<h3 style='margin:0 0 3px;font-family:Georgia,serif;font-size:19px;color:#ffe9a8'>"+
-  "🎨 Cenários novos — desenhos originais MK</h3>"+
+  "🎨 Cenários novos — qualidade fotográfica MK</h3>"+
   "<p style='margin:0 0 10px;font-size:12.5px;line-height:1.45;color:#f5ead0'>"+
-  "Cenários novos de verdade, ilustrados por nós (nada de 3D feio): toque num cenário e ele "+
+  "Cenários panorâmicos originais em qualidade fotográfica, pra imersão bonita de verdade: toque num cenário e ele "+
   "aplica na hora neste evento, limpo e organizado. Depois toque em <b>☁️ Salvar evento</b> "+
   "pra valer no Quest. As fotos e vídeos do evento continuam nos quadros.</p>"+
   "";
@@ -21491,10 +21513,11 @@ function montarPainel85(){
   b.id="cartaoCenario85-"+c.id;
   b.style.cssText="padding:0;overflow:hidden;border-radius:15px;background:rgba(255,255,255,.05);"+
    "color:#fff7df;text-align:left;cursor:pointer";
-  var cv=document.createElement("canvas");cv.width=512;cv.height=256;
-  desenhar85(c.id,cv);
   var img=document.createElement("img");
-  img.src=cv.toDataURL("image/png");img.alt=c.nome;
+  img.src=FOTOS86[c.id];img.alt=c.nome;img.loading="lazy";
+  img.onerror=function(){var cv=document.createElement("canvas");
+   cv.width=512;cv.height=256;desenhar85(c.id,cv);
+   img.onerror=null;img.src=cv.toDataURL("image/png");};
   img.style.cssText="width:100%;display:block;aspect-ratio:2/1;object-fit:cover";
   var txt=document.createElement("div");
   txt.style.cssText="padding:8px 10px 10px";
