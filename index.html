@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v71</title>
+<title>Galeria Virtual MK v72</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v71</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v72</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -6558,7 +6558,293 @@ function paginaLembranca26(urlsPublicas,cen,titulo){
   "<p>"+esc(cen[0])+" · "+new Date().toLocaleDateString("pt-BR")+"</p>"+fotos+
   "<p class=\"frase\">MK Audiovisual — o seu sonho junto com a nossa tecnologia</p>"+
   "<p>WhatsApp (11) 94938-7109 · @mk_audiovisual01</p>"+
-  "<p>Desenvolvido por Claudinho Maceió</p></body></html>";
+  "<p>Desenvolvido por Claudinho Maceió</p><!-- v72 Holograma vivo: chamada de video (WebRTC) + video adicionado, pessoa em pe recortada na sala -->
+<script>
+(function(){
+"use strict";
+var SB_URL72="https://pxgseazqbdsiqinrosio.supabase.co";
+var SB_KEY72="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4Z3NlYXpxYmRzaXFpbnJvc2lvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MTMwNzksImV4cCI6MjExMjQ4OTA3OX0.D00byY4-gl_cq_DErYjOj2E335kQTkjDSz4e8VXgTPo";
+var params72=new URLSearchParams(location.search);
+var chamadaCod=(params72.get("chamada")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+var salaCod=(params72.get("holo-sala")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+var pc72=null,ws72=null,localStream72=null,ref72=1,papel72="",salaAtual72="",seg72=null,segAtivo72=false,segUltimo72=0,holoVivo72=false;
+var segCanvas72=document.createElement("canvas");segCanvas72.width=360;segCanvas72.height=640;
+var segCtx72=segCanvas72.getContext("2d");
+var segTex72=null;
+function $(id){return document.getElementById(id);}
+function status72(t){try{if(typeof status==="function")status(t);}catch(e){} var el=$("holoVivoStatus72");if(el)el.textContent=t; var el2=$("chamadaStatus72");if(el2)el2.textContent=t;}
+function codigoNovo72(){var c="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="";for(var i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
+/* ---------- recorte de fundo por segmentacao (MediaPipe, no aparelho) ---------- */
+function carregarSeg72(cb){
+  if(seg72){cb(true);return;}
+  var sc=document.createElement("script");
+  sc.src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js";
+  sc.onload=function(){
+    try{
+      seg72=new SelfieSegmentation({locateFile:function(f){return "https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/"+f;}});
+      seg72.setOptions({modelSelection:1});
+      seg72.onResults(desenharSeg72);
+      cb(true);
+    }catch(e){seg72=null;cb(false);}
+  };
+  sc.onerror=function(){cb(false);};
+  document.head.appendChild(sc);
+}
+function desenharSeg72(res){
+  try{
+    var w=segCanvas72.width,h=segCanvas72.height;
+    segCtx72.save();segCtx72.clearRect(0,0,w,h);
+    segCtx72.drawImage(res.segmentationMask,0,0,w,h);
+    segCtx72.globalCompositeOperation="source-in";
+    var v=res.image,vw=v.videoWidth||v.width,vh=v.videoHeight||v.height;
+    if(vw&&vh){var p=Math.max(w/vw,h/vh),dw=vw*p,dh=vh*p;segCtx72.drawImage(v,(w-dw)/2,(h-dh)/2,dw,dh);}
+    segCtx72.restore();
+    if(segTex72)segTex72.needsUpdate=true;
+  }catch(e){}
+}
+function ligarRecorte72(){
+  carregarSeg72(function(ok){
+    if(!ok){status72("Recorte inteligente não carregou (internet?). Fica o recorte por cor de fundo que já existia.");return;}
+    try{
+      if(!segTex72&&typeof THREE!=="undefined"){segTex72=new THREE.CanvasTexture(segCanvas72);segTex72.colorSpace=THREE.SRGBColorSpace;}
+      if(typeof holoTela!=="undefined"&&segTex72){holoTela.material.map=segTex72;holoTela.material.transparent=true;holoTela.material.opacity=.92;holoTela.material.needsUpdate=true;}
+      segAtivo72=true;
+      status72("✂️ Recorte da pessoa ligado: ela aparece em pé na sala, sem o fundo.");
+    }catch(e){}
+  });
+}
+function desligarRecorte72(){segAtivo72=false;}
+/* intercepta o recorte antigo enquanto o holograma vivo/adicionado estiver ativo */
+try{
+  var processarOriginal72=processarHolograma;
+  processarHolograma=function(t){
+    if(segAtivo72&&seg72&&typeof holoEl!=="undefined"&&holoEl.readyState>=2&&holoEl.videoWidth){
+      if(t-segUltimo72>1/12){segUltimo72=t;seg72.send({image:holoEl}).catch(function(){});}
+      return;
+    }
+    return processarOriginal72(t);
+  };
+}catch(e){}
+/* ---------- mostrar pessoa em pe na sala ---------- */
+function mostrarPessoa72(){
+  try{
+    var sel=$("inHoloModo");if(sel)sel.value="sala";
+    if(typeof holoGrp!=="undefined")holoGrp.visible=true;
+    if(typeof aplicarModoHolograma==="function")aplicarModoHolograma();
+    if(typeof holoGrp!=="undefined")holoGrp.visible=true;
+  }catch(e){}
+  ligarRecorte72();
+}
+/* ---------- sinalizacao Supabase Realtime (broadcast) ---------- */
+function conectarSinal72(cod,aoReceber){
+  fecharSinal72();
+  var topic="realtime:holo-"+cod.toLowerCase();
+  var url=SB_URL72.replace("https://","wss://")+"/realtime/v1/websocket?apikey="+SB_KEY72+"&vsn=1.0.0";
+  ws72=new WebSocket(url);
+  var hb=null;
+  ws72.onopen=function(){
+    ws72.send(JSON.stringify({topic:topic,event:"phx_join",payload:{config:{broadcast:{ack:false,self:false},presence:{key:""}}},ref:String(ref72++)}));
+    hb=setInterval(function(){try{ws72.send(JSON.stringify({topic:"phoenix",event:"heartbeat",payload:{},ref:String(ref72++)}));}catch(e){}},25000);
+    status72(papel72==="chamando"?"Conectado. Chamando a sala…":"📞 Sala do holograma aberta, esperando a pessoa entrar pelo link…");
+    enviarSinal72({tipo:"ola",de:papel72});
+  };
+  ws72.onmessage=function(ev){
+    try{
+      var m=JSON.parse(ev.data);
+      if(m.event==="broadcast"&&m.payload&&m.payload.payload)aoReceber(m.payload.payload);
+    }catch(e){}
+  };
+  ws72.onclose=function(){if(hb)clearInterval(hb);};
+  ws72.onerror=function(){status72("Falha na conexão da chamada. Confira a internet dos dois lados.");};
+  ws72._topic=topic;
+}
+function enviarSinal72(obj){
+  if(!ws72||ws72.readyState!==1)return;
+  ws72.send(JSON.stringify({topic:ws72._topic,event:"broadcast",payload:{type:"broadcast",event:"signal",payload:obj},ref:String(ref72++)}));
+}
+function fecharSinal72(){try{if(ws72)ws72.close();}catch(e){}ws72=null;}
+function novoPC72(){
+  var pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]});
+  pc.onicecandidate=function(e){if(e.candidate)enviarSinal72({tipo:"ice",de:papel72,cand:e.candidate});};
+  pc.onconnectionstatechange=function(){
+    if(pc.connectionState==="connected")status72(papel72==="chamando"?"✅ Você entrou na sala como holograma!":"✅ A pessoa entrou na sala como holograma!");
+    if(pc.connectionState==="disconnected"||pc.connectionState==="failed")status72("A chamada caiu. Confira a internet e tente de novo.");
+  };
+  return pc;
+}
+async function tratarSinal72(m){
+  if(!m||m.de===papel72)return;
+  try{
+    if(m.tipo==="ola"&&papel72==="chamando"&&pc72&&!pc72.localDescription){
+      var offer=await pc72.createOffer();await pc72.setLocalDescription(offer);
+      enviarSinal72({tipo:"offer",de:papel72,sdp:pc72.localDescription});
+    }else if(m.tipo==="offer"&&papel72==="sala"){
+      if(!pc72)prepararSala72();
+      await pc72.setRemoteDescription(new RTCSessionDescription(m.sdp));
+      var ans=await pc72.createAnswer();await pc72.setLocalDescription(ans);
+      enviarSinal72({tipo:"answer",de:papel72,sdp:pc72.localDescription});
+    }else if(m.tipo==="answer"&&papel72==="chamando"&&pc72){
+      await pc72.setRemoteDescription(new RTCSessionDescription(m.sdp));
+    }else if(m.tipo==="ice"&&pc72){
+      try{await pc72.addIceCandidate(new RTCIceCandidate(m.cand));}catch(e){}
+    }else if(m.tipo==="tchau"){
+      status72("A outra pessoa desligou a chamada.");
+      encerrarChamada72(false);
+    }
+  }catch(e){status72("Erro na chamada: "+(e&&e.message||e));}
+}
+/* ---------- lado da sala (Quest / painel) ---------- */
+function prepararSala72(){
+  pc72=novoPC72();
+  pc72.ontrack=function(e){
+    var stream=e.streams&&e.streams[0];
+    if(!stream)return;
+    holoVivo72=true;
+    try{
+      holoEl.loop=false;holoEl.srcObject=stream;holoEl.muted=false;
+      holoEl.play().catch(function(){holoEl.muted=true;holoEl.play().catch(function(){});});
+    }catch(err){}
+    mostrarPessoa72();
+  };
+  /* microfone do Quest/painel pra pessoa ouvir quem esta na sala (opcional) */
+  if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+      localStream72=s;s.getTracks().forEach(function(tr){try{pc72.addTrack(tr,s);}catch(e){}});
+    }).catch(function(){});
+  }
+}
+function abrirSala72(cod){
+  papel72="sala";salaAtual72=cod;
+  prepararSala72();
+  conectarSinal72(cod,tratarSinal72);
+  var b=$("btnHoloVivoDesligar72");if(b)b.style.display="";
+}
+function encerrarChamada72(avisar){
+  if(avisar!==false)enviarSinal72({tipo:"tchau",de:papel72});
+  try{if(pc72)pc72.close();}catch(e){}pc72=null;
+  try{if(localStream72)localStream72.getTracks().forEach(function(t){t.stop();});}catch(e){}localStream72=null;
+  fecharSinal72();
+  if(holoVivo72){
+    holoVivo72=false;desligarRecorte72();
+    try{holoEl.pause();holoEl.srcObject=null;}catch(e){}
+    try{if(typeof holoGrp!=="undefined")holoGrp.visible=false;}catch(e){}
+    status72("Chamada encerrada. O holograma gravado continua como estava.");
+  }
+  var b=$("btnHoloVivoDesligar72");if(b)b.style.display="none";
+}
+/* ---------- lado de quem chama (celular da pessoa) ---------- */
+async function entrarChamada72(cod){
+  papel72="chamando";salaAtual72=cod;
+  mostrarTelaChamada72();
+  try{
+    localStream72=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:720},height:{ideal:1280}},audio:true});
+  }catch(e){
+    status72("Não consegui abrir sua câmera. Permita câmera e microfone e toque de novo.");
+    return;
+  }
+  var prev=$("chamadaPreview72");if(prev){prev.srcObject=localStream72;prev.muted=true;prev.play().catch(function(){});}
+  pc72=novoPC72();
+  localStream72.getTracks().forEach(function(tr){pc72.addTrack(tr,localStream72);});
+  pc72.ontrack=function(e){
+    var a=$("chamadaAudio72");if(a&&e.streams[0]){a.srcObject=e.streams[0];a.play().catch(function(){});}
+  };
+  conectarSinal72(cod,tratarSinal72);
+  /* se a sala ja estava aberta, o "ola" dela pode ter passado: reenvia */
+  setTimeout(function(){enviarSinal72({tipo:"ola",de:papel72});},1500);
+  setTimeout(function(){if(pc72&&!pc72.localDescription)tratarSinal72({tipo:"ola",de:"sala"});},3000);
+}
+function mostrarTelaChamada72(){
+  var d=document.createElement("div");
+  d.id="telaChamada72";
+  d.style.cssText="position:fixed;inset:0;z-index:99999;background:#0b1220;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;font-family:system-ui,sans-serif";
+  d.innerHTML='<div style="font-size:26px;font-weight:700">📞 Entrar na sala como holograma</div>'
+    +'<p style="max-width:420px;margin:0">Fique em pé, de corpo inteiro se der, com boa luz no rosto. Você vai aparecer em pé dentro da sala, como holograma.</p>'
+    +'<video id="chamadaPreview72" playsinline style="width:min(72vw,320px);aspect-ratio:9/16;object-fit:cover;border-radius:18px;border:3px solid #d4af37;background:#000"></video>'
+    +'<audio id="chamadaAudio72" autoplay></audio>'
+    +'<div id="chamadaStatus72">Abrindo sua câmera…</div>'
+    +'<button id="btnChamadaDesligar72" style="background:#c0392b;color:#fff;border:0;border-radius:999px;padding:14px 28px;font-size:18px;font-weight:700">Desligar</button>'
+    +'<p style="font-size:13px;opacity:.8;max-width:420px;margin:0">Precisa de internet dos dois lados. O fundo é recortado no aparelho — boa luz ajuda o recorte.</p>';
+  document.body.appendChild(d);
+  $("btnChamadaDesligar72").onclick=function(){encerrarChamada72(true);d.remove();};
+}
+/* ---------- video adicionado (arquivo da pessoa) ---------- */
+function usarVideoAdicionado72(file){
+  if(!file)return;
+  var url=URL.createObjectURL(file);
+  holoVivo72=true;
+  try{
+    if(typeof aplicarHolograma==="function")aplicarHolograma(url);
+    else{holoEl.srcObject=null;holoEl.src=url;}
+    holoEl.loop=true;holoEl.muted=false;holoEl.play().catch(function(){});
+  }catch(e){}
+  mostrarPessoa72();
+  status72("🎬 Vídeo adicionado: a pessoa aparece em pé na sala, recortada, com a base de luz do holograma.");
+}
+/* ---------- painel ---------- */
+function montarPainel72(){
+  var painel=$("painel");if(!painel)return;
+  var sec=document.createElement("div");
+  sec.id="secHoloVivo72";
+  sec.innerHTML='<hr><h3>📞 Holograma ao vivo (chamada de vídeo)</h3>'
+    +'<p>A pessoa entra <b>por chamada de vídeo</b> e aparece <b>em pé dentro da sala</b> do Quest, recortada, como holograma de verdade — não é telinha de celular. Precisa de internet dos dois lados; o recorte do fundo é feito no aparelho (boa luz ajuda) e não é estúdio de cinema.</p>'
+    +'<div class="botoes"><button id="btnHoloVivoLink72" class="destaque">📞 Gerar link da chamada holograma</button>'
+    +'<button id="btnHoloVivoDesligar72" style="display:none">⏹️ Desligar chamada</button></div>'
+    +'<p id="holoVivoLink72" style="word-break:break-all"></p>'
+    +'<div class="botoes"><button id="btnHoloVivoWhats72" style="display:none">📲 Mandar link no WhatsApp</button>'
+    +'<button id="btnHoloVivoCopiar72" style="display:none">📋 Copiar link</button></div>'
+    +'<p id="holoVivoStatus72"></p>'
+    +'<h3>🎬 Holograma de vídeo adicionado</h3>'
+    +'<p>Suba um vídeo da pessoa (ex.: vídeo que ela mandou no WhatsApp). Ela aparece <b>em pé na sala</b>, recortada, com o mesmo efeito e base de luz do holograma.</p>'
+    +'<input type="file" id="inHoloVideo72" accept="video/*">'
+    +'<label>Tamanho da pessoa <span id="holoTam72Valor"></span></label>'
+    +'<input type="range" id="inHoloTam72" min="70" max="140" value="100">'
+    +'<label>Posição na sala (esquerda ↔ direita)</label>'
+    +'<input type="range" id="inHoloPosX72" min="-30" max="30" value="0">'
+    +'<label>Posição na sala (perto ↔ longe)</label>'
+    +'<input type="range" id="inHoloPosZ72" min="-30" max="30" value="0">';
+  painel.appendChild(sec);
+  var linkAtual="";
+  $("btnHoloVivoLink72").onclick=function(){
+    var cod=codigoNovo72();
+    linkAtual=location.origin+location.pathname+"?chamada="+cod;
+    $("holoVivoLink72").textContent="Link pra pessoa entrar: "+linkAtual+"  (código "+cod+")";
+    $("btnHoloVivoWhats72").style.display="";$("btnHoloVivoCopiar72").style.display="";
+    abrirSala72(cod);
+    status72("📞 Sala aberta! Mande o link pra pessoa. Quando ela entrar, ela aparece em pé na sala.");
+  };
+  $("btnHoloVivoWhats72").onclick=function(){
+    var txt=encodeURIComponent("Oi! Entra nesse link pra aparecer como holograma dentro da sala: "+linkAtual);
+    window.open("https://wa.me/?text="+txt,"_blank");
+  };
+  $("btnHoloVivoCopiar72").onclick=function(){
+    if(navigator.clipboard)navigator.clipboard.writeText(linkAtual).then(function(){status72("Link copiado!");});
+  };
+  $("btnHoloVivoDesligar72").onclick=function(){encerrarChamada72(true);};
+  $("inHoloVideo72").onchange=function(e){usarVideoAdicionado72(e.target.files&&e.target.files[0]);};
+  function aplicarPos72(){
+    try{
+      if(typeof holoGrp==="undefined")return;
+      var tam=Number($("inHoloTam72").value)/100;
+      holoGrp.scale.set(tam,tam,tam);
+      holoGrp.position.x=4.55+Number($("inHoloPosX72").value)/10;
+      holoGrp.position.z=-2.9+Number($("inHoloPosZ72").value)/10;
+      $("holoTam72Valor").textContent="("+Math.round(tam*170)+" cm aprox.)";
+    }catch(e){}
+  }
+  ["inHoloTam72","inHoloPosX72","inHoloPosZ72"].forEach(function(id){$(id).addEventListener("input",aplicarPos72);});
+}
+/* ---------- inicio ---------- */
+function iniciar72(){
+  if(chamadaCod){entrarChamada72(chamadaCod);return;}
+  montarPainel72();
+  if(salaCod){abrirSala72(salaCod);status72("📞 Sala do holograma aberta pelo link. Esperando a pessoa chamar…");}
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",iniciar72);
+else iniciar72();
+})();
+</script>
+
+</body></html>";
  return new File([html],"lembranca-galeria-virtual-mk.html",{type:"text/html"});
 }
 
