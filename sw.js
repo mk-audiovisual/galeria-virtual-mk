@@ -1,11 +1,14 @@
-/* Galeria Virtual MK — Service Worker v73 (rede-primeiro, cache só como reserva)
+/* Galeria Virtual MK — Service Worker v74 (rede-primeiro, cache só como reserva)
    v13: cacheia só a própria página e a biblioteca 3D. NUNCA cacheia Supabase
    (dado do evento tem que vir fresco) nem vídeo/áudio (pesado e com range). */
-var CACHE = "galeria-virtual-v73";
+var CACHE = "galeria-virtual-v74";
 self.addEventListener("install", function(e){
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function(c){
-    return c.addAll(["./","index.html","tutorial-galeria.mp4","manifest.webmanifest","icon-192.png","icon-512.png"]).catch(function(){});
+    /* item a item: um 404 (ex.: icone) nao pode derrubar o cache inteiro */
+    return Promise.all(["./","index.html","tutorial-galeria.mp4","manifest.webmanifest","icon-192.png","icon-512.png","icon-180.png"].map(function(u){
+      return c.add(u).catch(function(){});
+    }));
   }).catch(function(){}));
 });
 self.addEventListener("activate", function(e){
