@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v76</title>
+<title>Galeria Virtual MK v77</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v76</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v77</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -6559,7 +6559,87 @@ function paginaLembranca26(urlsPublicas,cen,titulo){
   "<p>"+esc(cen[0])+" · "+new Date().toLocaleDateString("pt-BR")+"</p>"+fotos+
   "<p class=\"frase\">MK Audiovisual — o seu sonho junto com a nossa tecnologia</p>"+
   "<p>WhatsApp (11) 94938-7109 · @mk_audiovisual01</p>"+
-  "<p>Desenvolvido por Claudinho Maceió</p></body></html>";
+  "<p>Desenvolvido por Claudinho Maceió</p>
+<script>
+// ===== v77: Bíblica Church — Retrospectiva (pesquisa pública 23/12/2026) =====
+(function(){
+const VIDEOS=[
+ {ano:"Arquivo",titulo:"Palavra antiga do canal (arquivo)",id:"5mOVPfoCiis"},
+ {ano:"Arquivo",titulo:"Você foi lavado e remido pelo sangue de Jesus",id:"4a5DxZ8S9PM"},
+ {ano:"2026",titulo:"Culto Quarta da Adoração — 14/01/2026",id:"qZvl9LgmJgA"},
+ {ano:"2026",titulo:"Domingo de discipulado — 25/10/2026",id:"0izyCP76BPk"},
+ {ano:"2026",titulo:"Quarta de Discipulado — 11/11/2026",id:"57cZ64cand0"},
+ {ano:"2026",titulo:"Domingo da Adoração — 22/11/2026",id:"EZNDlKzS-ZE"},
+ {ano:"2026",titulo:"Quarta de Discipulado — 02/12/2026",id:"yXg4M9KxLxk"},
+ {ano:"2026",titulo:"Quarta de Discipulado — 09/12/2026",id:"4044z14gv_s"}];
+const HISTORIA=[
+ ["1999","Começo em um lar: reuniões familiares com restauração de uma família, com Wilson Reis."],
+ ["2000","Nasce o Ministério Bíblica da Fé, em pequeno salão no Centro de Campo Limpo Paulista, cerca de 15 pessoas."],
+ ["Hoje","Sede na Av. Dom Pedro I, 546 — Jardim Guanciale, Campo Limpo Paulista; outra igreja em Jarinu e grupos familiares. Direção do Bispo André Carelli e da Pastora Kellen Carelli."],
+ ["31/12/2026","Culto de fim de ano com a MK Audiovisual: retrospectiva na Galeria Virtual, Plataforma 360, Pista Paris e Totem/QR."]];
+function el(t,c,h){const e=document.createElement(t);if(c)e.style.cssText=c;if(h!=null)e.innerHTML=h;return e;}
+function montar(){
+ if(document.getElementById("biblica77"))return;
+ const alvo=document.querySelector("details")||document.body;
+ const sec=el("section","margin:14px 0;padding:16px;border:1px solid #d4af37;border-radius:16px;background:linear-gradient(160deg,#0b1026,#1a1030);color:#fff");
+ sec.id="biblica77";
+ sec.innerHTML="<h2 style='margin:0 0 6px;color:#ffe9a8'>⛪ Bíblica Church — Retrospectiva</h2>"+
+ "<p style='margin:0 0 10px;opacity:.92'>Evento pronto pro culto de fim de ano: cenário inspirado no templo real (palco, telão, luzes azul e vermelha, cadeiras e mesa da Ceia), história desde 1999 e cultos públicos do canal da igreja.</p>";
+ const btn=el("button","display:block;width:100%;padding:14px;border-radius:12px;border:0;background:#d4af37;color:#1a1200;font-weight:700;font-size:16px;cursor:pointer","⛪ Criar evento Bíblica Church — Retrospectiva");
+ btn.onclick=function(){
+   const set=(id,v)=>{const e=document.getElementById(id);if(e){e.value=v;e.dispatchEvent(new Event("change",{bubbles:true}));}};
+   set("inTipoEvento","igreja");
+   document.querySelectorAll("input").forEach(i=>{if(/nome.*(festa|igreja)|titulo/i.test(i.id||"")&&!i.value)i.value="Bíblica Church — Retrospectiva";});
+   const exp=document.getElementById("exp_igreja");if(exp&&!exp.checked){exp.checked=true;exp.dispatchEvent(new Event("change",{bubbles:true}));}
+   window.__biblica77=true;try{localStorage.setItem("mk-biblica77","1");}catch(e){}
+   mostrarCena(true);
+   alert("Evento Bíblica Church — Retrospectiva preparado! Confira o nome, adicione fotos se quiser e toque em Salvar pra guardar na nuvem. No Quest, a pessoa entra no cenário da igreja com a retrospectiva.");
+ };
+ sec.appendChild(btn);
+ const tl=el("div","margin-top:12px");
+ tl.innerHTML="<h3 style='color:#ffe9a8;margin:8px 0'>Linha do tempo</h3>"+HISTORIA.map(h=>"<p style='margin:6px 0'><b style='color:#ffd166'>"+h[0]+"</b> — "+h[1]+"</p>").join("");
+ sec.appendChild(tl);
+ const vg=el("div","display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px");
+ VIDEOS.forEach(v=>{
+   const a=el("a","color:#fff;text-decoration:none;background:#ffffff14;border-radius:12px;overflow:hidden;display:block");
+   a.href="https://www.youtube.com/watch?v="+v.id;a.target="_blank";a.rel="noopener";
+   a.innerHTML="<img loading='lazy' style='width:100%;display:block' src='https://i.ytimg.com/vi/"+v.id+"/hqdefault.jpg' alt=''><span style='display:block;padding:8px;font-size:13px'><b>"+v.ano+"</b> · "+v.titulo+"</span>";
+   vg.appendChild(a);
+ });
+ sec.appendChild(vg);
+ const links=el("p","margin:10px 0 0;font-size:14px","Redes oficiais: <a style='color:#ffd166' target='_blank' rel='noopener' href='https://linktr.ee/biblicachurch'>linktr.ee/biblicachurch</a> · Instagram/Facebook/YouTube: <b>@biblicachurch</b> · #vemprachurch");
+ sec.appendChild(links);
+ alvo.parentNode.insertBefore(sec,alvo);
+}
+let cena=null;
+function mostrarCena(forcar){
+ try{
+  if(typeof THREE==="undefined"||typeof scene==="undefined")return;
+  if(!cena){
+   cena=new THREE.Group();cena.name="biblica77";
+   const mat=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.85:r});
+   const palco=new THREE.Mesh(new THREE.BoxGeometry(7,.35,2.2),mat(0x1c1c26));palco.position.set(0,.18,-4.4);cena.add(palco);
+   const telao=new THREE.Mesh(new THREE.PlaneGeometry(5.6,2.4),new THREE.MeshBasicMaterial({color:0x10245e}));telao.position.set(0,2.2,-5.45);cena.add(telao);
+   const faixa=new THREE.Mesh(new THREE.PlaneGeometry(5.6,.5),new THREE.MeshBasicMaterial({color:0xd4af37}));faixa.position.set(0,3.65,-5.44);cena.add(faixa);
+   [-2.6,2.6].forEach((x,i)=>{const l=new THREE.PointLight(i?0xff4455:0x4488ff,18,9,1.6);l.position.set(x,3.2,-3.4);cena.add(l);
+     const torre=new THREE.Mesh(new THREE.BoxGeometry(.18,3.2,.18),mat(0x111118));torre.position.set(x,1.6,-3.6);cena.add(torre);});
+   const pulpito=new THREE.Mesh(new THREE.BoxGeometry(.55,1.15,.45),mat(0x2a2a36,.6));pulpito.position.set(0,.95,-3.9);cena.add(pulpito);
+   const mesa=new THREE.Mesh(new THREE.BoxGeometry(2.4,.12,.6),mat(0xf3ead2,.7));mesa.position.set(0,.62,-3.1);cena.add(mesa);
+   [-1.05,1.05].forEach(x=>{const pe=new THREE.Mesh(new THREE.BoxGeometry(.08,.6,.08),mat(0x888888,.5));pe.position.set(x,.3,-3.1);cena.add(pe);});
+   for(let f=0;f<3;f++)for(let c=0;c<6;c++){const cad=new THREE.Mesh(new THREE.BoxGeometry(.52,.08,.5),mat(0x24304f));cad.position.set(-1.9+c*.76,.48,-1.4+f*.95);cena.add(cad);
+     const enc=new THREE.Mesh(new THREE.BoxGeometry(.52,.55,.07),mat(0x1b2540));enc.position.set(-1.9+c*.76,.78,-1.16+f*.95);cena.add(enc);}
+   const luz=new THREE.PointLight(0xffe2a0,12,10,1.6);luz.position.set(0,3.6,-1);cena.add(luz);
+   scene.add(cena);
+  }
+  const tipo=document.getElementById("inTipoEvento");
+  cena.visible=!!(forcar||window.__biblica77||(tipo&&tipo.value==="igreja"));
+ }catch(e){}
+}
+function vigiar(){montar();mostrarCena(false);setInterval(()=>{montar();mostrarCena(false);},3000);}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",vigiar);else vigiar();
+})();
+</script>
+</body></html>";
  return new File([html],"lembranca-galeria-virtual-mk.html",{type:"text/html"});
 }
 
@@ -18843,6 +18923,86 @@ try{
 })();
 </script>
 
+
+<script>
+// ===== v77: Bíblica Church — Retrospectiva (pesquisa pública 23/12/2026) =====
+(function(){
+const VIDEOS=[
+ {ano:"Arquivo",titulo:"Palavra antiga do canal (arquivo)",id:"5mOVPfoCiis"},
+ {ano:"Arquivo",titulo:"Você foi lavado e remido pelo sangue de Jesus",id:"4a5DxZ8S9PM"},
+ {ano:"2026",titulo:"Culto Quarta da Adoração — 14/01/2026",id:"qZvl9LgmJgA"},
+ {ano:"2026",titulo:"Domingo de discipulado — 25/10/2026",id:"0izyCP76BPk"},
+ {ano:"2026",titulo:"Quarta de Discipulado — 11/11/2026",id:"57cZ64cand0"},
+ {ano:"2026",titulo:"Domingo da Adoração — 22/11/2026",id:"EZNDlKzS-ZE"},
+ {ano:"2026",titulo:"Quarta de Discipulado — 02/12/2026",id:"yXg4M9KxLxk"},
+ {ano:"2026",titulo:"Quarta de Discipulado — 09/12/2026",id:"4044z14gv_s"}];
+const HISTORIA=[
+ ["1999","Começo em um lar: reuniões familiares com restauração de uma família, com Wilson Reis."],
+ ["2000","Nasce o Ministério Bíblica da Fé, em pequeno salão no Centro de Campo Limpo Paulista, cerca de 15 pessoas."],
+ ["Hoje","Sede na Av. Dom Pedro I, 546 — Jardim Guanciale, Campo Limpo Paulista; outra igreja em Jarinu e grupos familiares. Direção do Bispo André Carelli e da Pastora Kellen Carelli."],
+ ["31/12/2026","Culto de fim de ano com a MK Audiovisual: retrospectiva na Galeria Virtual, Plataforma 360, Pista Paris e Totem/QR."]];
+function el(t,c,h){const e=document.createElement(t);if(c)e.style.cssText=c;if(h!=null)e.innerHTML=h;return e;}
+function montar(){
+ if(document.getElementById("biblica77"))return;
+ const alvo=document.querySelector("details")||document.body;
+ const sec=el("section","margin:14px 0;padding:16px;border:1px solid #d4af37;border-radius:16px;background:linear-gradient(160deg,#0b1026,#1a1030);color:#fff");
+ sec.id="biblica77";
+ sec.innerHTML="<h2 style='margin:0 0 6px;color:#ffe9a8'>⛪ Bíblica Church — Retrospectiva</h2>"+
+ "<p style='margin:0 0 10px;opacity:.92'>Evento pronto pro culto de fim de ano: cenário inspirado no templo real (palco, telão, luzes azul e vermelha, cadeiras e mesa da Ceia), história desde 1999 e cultos públicos do canal da igreja.</p>";
+ const btn=el("button","display:block;width:100%;padding:14px;border-radius:12px;border:0;background:#d4af37;color:#1a1200;font-weight:700;font-size:16px;cursor:pointer","⛪ Criar evento Bíblica Church — Retrospectiva");
+ btn.onclick=function(){
+   const set=(id,v)=>{const e=document.getElementById(id);if(e){e.value=v;e.dispatchEvent(new Event("change",{bubbles:true}));}};
+   set("inTipoEvento","igreja");
+   document.querySelectorAll("input").forEach(i=>{if(/nome.*(festa|igreja)|titulo/i.test(i.id||"")&&!i.value)i.value="Bíblica Church — Retrospectiva";});
+   const exp=document.getElementById("exp_igreja");if(exp&&!exp.checked){exp.checked=true;exp.dispatchEvent(new Event("change",{bubbles:true}));}
+   window.__biblica77=true;try{localStorage.setItem("mk-biblica77","1");}catch(e){}
+   mostrarCena(true);
+   alert("Evento Bíblica Church — Retrospectiva preparado! Confira o nome, adicione fotos se quiser e toque em Salvar pra guardar na nuvem. No Quest, a pessoa entra no cenário da igreja com a retrospectiva.");
+ };
+ sec.appendChild(btn);
+ const tl=el("div","margin-top:12px");
+ tl.innerHTML="<h3 style='color:#ffe9a8;margin:8px 0'>Linha do tempo</h3>"+HISTORIA.map(h=>"<p style='margin:6px 0'><b style='color:#ffd166'>"+h[0]+"</b> — "+h[1]+"</p>").join("");
+ sec.appendChild(tl);
+ const vg=el("div","display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px");
+ VIDEOS.forEach(v=>{
+   const a=el("a","color:#fff;text-decoration:none;background:#ffffff14;border-radius:12px;overflow:hidden;display:block");
+   a.href="https://www.youtube.com/watch?v="+v.id;a.target="_blank";a.rel="noopener";
+   a.innerHTML="<img loading='lazy' style='width:100%;display:block' src='https://i.ytimg.com/vi/"+v.id+"/hqdefault.jpg' alt=''><span style='display:block;padding:8px;font-size:13px'><b>"+v.ano+"</b> · "+v.titulo+"</span>";
+   vg.appendChild(a);
+ });
+ sec.appendChild(vg);
+ const links=el("p","margin:10px 0 0;font-size:14px","Redes oficiais: <a style='color:#ffd166' target='_blank' rel='noopener' href='https://linktr.ee/biblicachurch'>linktr.ee/biblicachurch</a> · Instagram/Facebook/YouTube: <b>@biblicachurch</b> · #vemprachurch");
+ sec.appendChild(links);
+ alvo.parentNode.insertBefore(sec,alvo);
+}
+let cena=null;
+function mostrarCena(forcar){
+ try{
+  if(typeof THREE==="undefined"||typeof scene==="undefined")return;
+  if(!cena){
+   cena=new THREE.Group();cena.name="biblica77";
+   const mat=(c,r)=>new THREE.MeshStandardMaterial({color:c,roughness:r==null?.85:r});
+   const palco=new THREE.Mesh(new THREE.BoxGeometry(7,.35,2.2),mat(0x1c1c26));palco.position.set(0,.18,-4.4);cena.add(palco);
+   const telao=new THREE.Mesh(new THREE.PlaneGeometry(5.6,2.4),new THREE.MeshBasicMaterial({color:0x10245e}));telao.position.set(0,2.2,-5.45);cena.add(telao);
+   const faixa=new THREE.Mesh(new THREE.PlaneGeometry(5.6,.5),new THREE.MeshBasicMaterial({color:0xd4af37}));faixa.position.set(0,3.65,-5.44);cena.add(faixa);
+   [-2.6,2.6].forEach((x,i)=>{const l=new THREE.PointLight(i?0xff4455:0x4488ff,18,9,1.6);l.position.set(x,3.2,-3.4);cena.add(l);
+     const torre=new THREE.Mesh(new THREE.BoxGeometry(.18,3.2,.18),mat(0x111118));torre.position.set(x,1.6,-3.6);cena.add(torre);});
+   const pulpito=new THREE.Mesh(new THREE.BoxGeometry(.55,1.15,.45),mat(0x2a2a36,.6));pulpito.position.set(0,.95,-3.9);cena.add(pulpito);
+   const mesa=new THREE.Mesh(new THREE.BoxGeometry(2.4,.12,.6),mat(0xf3ead2,.7));mesa.position.set(0,.62,-3.1);cena.add(mesa);
+   [-1.05,1.05].forEach(x=>{const pe=new THREE.Mesh(new THREE.BoxGeometry(.08,.6,.08),mat(0x888888,.5));pe.position.set(x,.3,-3.1);cena.add(pe);});
+   for(let f=0;f<3;f++)for(let c=0;c<6;c++){const cad=new THREE.Mesh(new THREE.BoxGeometry(.52,.08,.5),mat(0x24304f));cad.position.set(-1.9+c*.76,.48,-1.4+f*.95);cena.add(cad);
+     const enc=new THREE.Mesh(new THREE.BoxGeometry(.52,.55,.07),mat(0x1b2540));enc.position.set(-1.9+c*.76,.78,-1.16+f*.95);cena.add(enc);}
+   const luz=new THREE.PointLight(0xffe2a0,12,10,1.6);luz.position.set(0,3.6,-1);cena.add(luz);
+   scene.add(cena);
+  }
+  const tipo=document.getElementById("inTipoEvento");
+  cena.visible=!!(forcar||window.__biblica77||(tipo&&tipo.value==="igreja"));
+ }catch(e){}
+}
+function vigiar(){montar();mostrarCena(false);setInterval(()=>{montar();mostrarCena(false);},3000);}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",vigiar);else vigiar();
+})();
+</script>
 </body>
 </html>
 
