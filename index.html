@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v86</title>
+<title>Galeria Virtual MK v87</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v86</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v87</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -21606,6 +21606,141 @@ setInterval(function(){try{sincronizar85();}catch(e){}},700);
 window.__cenarios85={lista:CEN85,aplicar:aplicarEscolha85,
  atual:function(){return escolha85;},desenhar:desenhar85,
  sincronizar:sincronizar85};
+})();
+</script>
+
+<script>/* v87 CATALOGO MESTRE (material do Claudinho 23/12) + MR QUADROS */
+(function(){"use strict";
+var CAT87=[{"id": "biblica-church", "nome": "Bíblica Church", "cat": "Religioso", "desc": "Cenário de igreja contemporânea com palco, cruz cenográfica e iluminação acolhedora.", "img": "catalogo-biblica-church.webp", "pano": "igreja"}, {"id": "estadio-mk", "nome": "Estádio MK", "cat": "Esportes", "desc": "Estádio de futebol com gramado, arquibancadas e refletores.", "img": "catalogo-estadio-mk.webp", "pano": "futebol"}, {"id": "salao-de-festa", "nome": "Salão de Festa Luxuoso", "cat": "Luxo", "desc": "Salão de gala com lustres, mesas decoradas e pista.", "img": "catalogo-salao-de-festa.webp", "pano": "salao"}, {"id": "castelo-encantado", "nome": "Castelo Encantado", "cat": "Fantasia", "desc": "Castelo fantástico original com torres e jardins.", "img": "catalogo-castelo-encantado.webp", "pano": "castelo"}, {"id": "praia-sunset", "nome": "Pôr do Sol na Praia", "cat": "Praia e Natureza", "desc": "Praia tropical ao entardecer.", "img": "catalogo-praia-sunset.webp", "pano": "praia"}, {"id": "jardim-florido", "nome": "Jardim Florido", "cat": "Romântico", "desc": "Jardim com arco floral, caminho e bancos.", "img": "catalogo-jardim-florido.webp", "pano": "jardim"}, {"id": "hollywood", "nome": "Hollywood / Tapete Vermelho", "cat": "Glamour", "desc": "Entrada cinematográfica de gala, sem marcas de estúdios.", "img": "catalogo-hollywood.webp", "pano": ""}, {"id": "festa-neon", "nome": "Festa Neon", "cat": "Balada", "desc": "Pista neon com painéis luminosos.", "img": "catalogo-festa-neon.webp", "pano": ""}, {"id": "festa-junina", "nome": "Festa Junina", "cat": "Brasileiro", "desc": "Arraial com bandeirinhas, barracas e coreto.", "img": "catalogo-festa-junina.webp", "pano": ""}, {"id": "natal-encantado", "nome": "Natal Encantado", "cat": "Comemorativo", "desc": "Vila natalina decorada.", "img": "catalogo-natal-encantado.webp", "pano": ""}, {"id": "reino-princesas", "nome": "Reino das Princesas", "cat": "Infantil", "desc": "Salão de conto de fadas original.", "img": "catalogo-reino-princesas.webp", "pano": ""}, {"id": "safari", "nome": "Safari", "cat": "Infantil", "desc": "Paisagem de savana estilizada com animais.", "img": "catalogo-safari.webp", "pano": ""}, {"id": "espaco-sideral", "nome": "Espaço Sideral", "cat": "Fantasia", "desc": "Estação espacial festiva e planetas.", "img": "catalogo-espaco-sideral.webp", "pano": ""}, {"id": "aniversario-50", "nome": "Aniversário 50+", "cat": "Aniversário", "desc": "Salão dourado com número personalizável.", "img": "catalogo-aniversario-50.webp", "pano": ""}, {"id": "festa-tropical", "nome": "Festa Tropical / Luau", "cat": "Praia e Natureza", "desc": "Luau tropical com palmeiras e iluminação.", "img": "catalogo-festa-tropical.webp", "pano": ""}, {"id": "festa-kids", "nome": "Festa Kids", "cat": "Infantil", "desc": "Pista infantil colorida.", "img": "catalogo-festa-kids.webp", "pano": ""}, {"id": "carnaval", "nome": "Carnaval Brasileiro", "cat": "Brasileiro", "desc": "Festa carnavalesca com plumas e confetes.", "img": "catalogo-carnaval.webp", "pano": ""}, {"id": "festa-branca", "nome": "Festa Branca", "cat": "Luxo", "desc": "Ambiente branco com flores e tecidos leves.", "img": "catalogo-festa-branca.webp", "pano": ""}, {"id": "halloween", "nome": "Halloween", "cat": "Temático", "desc": "Mansão cenográfica com abóboras e luz temática.", "img": "catalogo-halloween.webp", "pano": ""}, {"id": "festa-geek", "nome": "Festa Geek", "cat": "Geek", "desc": "Espaço gamer futurista com fliperamas genéricos.", "img": "catalogo-festa-geek.webp", "pano": ""}, {"id": "cinema-ar-livre", "nome": "Cinema ao Ar Livre", "cat": "Entretenimento", "desc": "Cinema em jardim noturno.", "img": "catalogo-cinema-ar-livre.webp", "pano": ""}, {"id": "baile-gala", "nome": "Baile de Gala", "cat": "Luxo", "desc": "Salão clássico preto e dourado.", "img": "catalogo-baile-gala.webp", "pano": ""}, {"id": "festa-retro", "nome": "Festa Retrô", "cat": "Retrô", "desc": "Pista vintage com estética retrô.", "img": "catalogo-festa-retro.webp", "pano": ""}, {"id": "sol-liberdade", "nome": "Sol da Liberdade", "cat": "Brasileiro", "desc": "Celebração tropical com cores brasileiras.", "img": "catalogo-sol-liberdade.webp", "pano": ""}, {"id": "festa-country", "nome": "Festa Country", "cat": "Temático", "desc": "Celeiro elegante e decoração country.", "img": "catalogo-festa-country.webp", "pano": ""}, {"id": "aventura-oceanica", "nome": "Aventura Oceânica — Exploradora dos Mares", "cat": "Aventura", "desc": "Original: heroína navegadora, ilhas tropicais, canoas e oceano; sem reproduzir personagens ou elementos protegidos de franquias.", "img": "catalogo-aventura-oceanica.jpg", "pano": ""}, {"id": "heroi-aracnideo", "nome": "Herói Aracnídeo — Metrópole nas Alturas", "cat": "Super-heróis", "desc": "Original: cidade futurista, arranha-céus, teias abstratas e um herói mascarado original; sem uniforme, logotipo ou personagem de franquia.", "img": "catalogo-heroi-aracnideo.jpg", "pano": ""}, {"id": "guardiao-tecnologico", "nome": "Guardião Tecnológico — Base de Alta Tecnologia", "cat": "Super-heróis", "desc": "Original: laboratório high-tech, armadura robótica inédita e luzes energéticas; sem armadura ou identidade visual de personagens conhecidos.", "img": "catalogo-guardiao-tecnologico.jpg", "pano": ""}, {"id": "vila-comedia-70", "nome": "Vila da Comédia — Nostalgia Anos 70", "cat": "Retrô", "desc": "Original: pátio de vila latino-americana, casas coloridas, barris e objetos vintage; sem personagens, figurinos ou cenografia copiados de programas existentes.", "img": "catalogo-vila-comedia-70.jpg", "pano": ""}, {"id": "festa-anos-80", "nome": "Festa Anos 80 — Neon & Discoteca", "cat": "Retrô", "desc": "Original: discoteca oitentista, globo espelhado, fitas cassete, sintetizadores e cores neon.", "img": "catalogo-festa-anos-80.jpg", "pano": ""}];
+function $(i){return document.getElementById(i);}
+var escolha87="";try{escolha87=localStorage.getItem("mk-catalogo87")||"";}catch(e){}
+function aplicar87(c){
+ escolha87=c.id;try{localStorage.setItem("mk-catalogo87",c.id);}catch(e){}
+ if(c.pano&&window.__cenarios85)window.__cenarios85.aplicar(c.pano,true);
+ marcar87();
+ var st=$("statusCatalogo87");
+ if(st)st.textContent=c.pano?("✅ "+c.nome+" aplicado como panorama da sala. Toque em Salvar evento pra valer no Quest.")
+  :("📌 "+c.nome+" escolhido e salvo neste evento como tema (prévia 2D — panorama 360 deste tema ainda será produzido; a sala mantém o cenário atual). Toque em Salvar evento.");
+}
+function marcar87(){CAT87.forEach(function(c){var b=$("cat87-"+c.id);if(!b)return;
+ b.style.border=c.id===escolha87?"3px solid #ffd166":"1px solid rgba(243,210,122,.35)";
+ var s=b.querySelector(".selo87");if(s)s.textContent=c.id===escolha87?"✅ Escolhido neste evento":"Toque pra escolher";});}
+function montar87(){
+ if($("catalogo87"))return true;
+ var painel=$("painel");if(!painel)return false;
+ var p=new URLSearchParams(location.search);
+ if(p.get("chamada")||p.get("modo")==="quest")return true;
+ var sec=document.createElement("section");sec.id="catalogo87";
+ sec.style.cssText="margin:10px 0;padding:13px;border:1px solid rgba(255,209,102,.65);border-radius:17px;background:linear-gradient(165deg,rgba(10,16,48,.85),rgba(8,8,20,.7))";
+ var cats=[];CAT87.forEach(function(c){if(cats.indexOf(c.cat)<0)cats.push(c.cat);});
+ sec.innerHTML="<h3 style='margin:0 0 3px;font-family:Georgia,serif;font-size:19px;color:#ffe9a8'>🏛️ Catálogo Mestre MK — 30 cenários</h3>"+
+ "<p style='margin:0 0 8px;font-size:12.5px;line-height:1.45;color:#f5ead0'>VR 360 e Realidade Mista são modos separados. Selo honesto em cada cenário: <b>🌐 Panorama</b> = já entra na sala imersiva; <b>🖼️ Prévia 2D</b> = arte do tema escolhida e salva, panorama 360 ainda será produzido (nunca fingimos que prévia é 360).</p>"+
+ "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px'>"+
+ "<input id='busca87' placeholder='🔎 Buscar cenário...' style='flex:1;min-width:150px;padding:10px;border-radius:11px;border:1px solid rgba(255,209,102,.5);background:rgba(0,0,0,.35);color:#fff'>"+
+ "<select id='catSel87' style='padding:10px;border-radius:11px;background:#0a1030;color:#ffe9a8;border:1px solid rgba(255,209,102,.5)'><option value=''>Todas as categorias</option>"+
+ cats.map(function(c){return "<option>"+c+"</option>";}).join("")+"</select></div>"+
+ "<div id='statusCatalogo87' style='font-size:12.5px;color:#ffd166;font-weight:700;margin-bottom:8px'></div>"+
+ "<div id='grade87' style='display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px'></div>";
+ var ref=$("cenarios85");
+ if(ref&&ref.parentNode)ref.parentNode.insertBefore(sec,ref.nextSibling);
+ else painel.insertBefore(sec,painel.firstChild);
+ var grade=$("grade87");
+ CAT87.forEach(function(c){
+  var b=document.createElement("button");b.type="button";b.id="cat87-"+c.id;
+  b.dataset.nome=(c.nome+" "+c.cat).toLowerCase();b.dataset.cat=c.cat;
+  b.style.cssText="padding:0;overflow:hidden;border-radius:15px;background:rgba(255,255,255,.05);color:#fff7df;text-align:left;cursor:pointer";
+  b.innerHTML="<img src='"+c.img+"' alt='' loading='lazy' style='width:100%;display:block;aspect-ratio:2/1;object-fit:cover'>"+
+   "<div style='padding:8px 10px 10px'><div style='font-weight:800;font-size:14px'>"+c.nome+"</div>"+
+   "<div style='font-size:11.5px;opacity:.9'>"+c.cat+" · "+(c.pano?"🌐 Panorama na sala":"🖼️ Prévia 2D")+"</div>"+
+   "<div style='font-size:11.5px;line-height:1.35;opacity:.85;margin:2px 0 4px'>"+c.desc+"</div>"+
+   "<div class='selo87' style='font-size:12px;font-weight:800;color:#ffd166'></div></div>";
+  b.onclick=function(){aplicar87(c);};
+  grade.appendChild(b);
+ });
+ function filtrar(){var q=($("busca87").value||"").toLowerCase(),ct=$("catSel87").value;
+  CAT87.forEach(function(c){var b=$("cat87-"+c.id);
+   b.style.display=(!q||b.dataset.nome.indexOf(q)>=0)&&(!ct||c.cat===ct)?"":"none";});}
+ $("busca87").oninput=filtrar;$("catSel87").onchange=filtrar;
+ marcar87();montarMR87(sec);
+ return true;
+}
+/* ---- MR Galeria de Quadros (separado do VR) ---- */
+var quadros87=[],selQ=-1;
+try{quadros87=JSON.parse(localStorage.getItem("mk-mr-quadros87")||"[]");}catch(e){}
+function salvarMR87(){try{localStorage.setItem("mk-mr-quadros87",JSON.stringify(quadros87.map(function(q){
+ return {src:q.src.length>400000?"":q.src,moldura:q.moldura,x:q.x,y:q.y,w:q.w,rot:q.rot};})));}catch(e){}}
+var MOLD87={preta:"#111",branca:"#f5f5f5",dourada:"#c9a227",madeira:"#7a4a21",minimalista:"rgba(255,255,255,.25)"};
+function desenharMR87(){var palco=$("palcoMR87");if(!palco)return;palco.innerHTML="";
+ quadros87.forEach(function(q,i){var d=document.createElement("div");
+  d.style.cssText="position:absolute;left:"+q.x+"%;top:"+q.y+"%;width:"+q.w+"%;transform:rotate("+q.rot+"deg);border:8px solid "+(MOLD87[q.moldura]||"#111")+";box-shadow:0 10px 30px rgba(0,0,0,.55);cursor:move;"+(i===selQ?"outline:3px solid #ffd166;":"");
+  d.innerHTML="<img src='"+q.src+"' style='width:100%;display:block'>";
+  d.onpointerdown=function(ev){selQ=i;var sx=ev.clientX,sy=ev.clientY,ox=q.x,oy=q.y;
+   var r=palco.getBoundingClientRect();
+   function mv(e2){q.x=Math.max(0,Math.min(90,ox+(e2.clientX-sx)/r.width*100));
+    q.y=Math.max(0,Math.min(85,oy+(e2.clientY-sy)/r.height*100));desenharMR87();}
+   function up(){removeEventListener("pointermove",mv);removeEventListener("pointerup",up);salvarMR87();}
+   addEventListener("pointermove",mv);addEventListener("pointerup",up);desenharMR87();};
+  palco.appendChild(d);});
+}
+function montarMR87(sec){
+ var d=document.createElement("div");d.id="mr87";
+ d.style.cssText="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,209,102,.4)";
+ d.innerHTML="<h4 style='margin:0 0 3px;font-family:Georgia,serif;color:#ffe9a8'>🖼️ Galeria de Quadros MR (Realidade Mista)</h4>"+
+ "<p style='margin:0 0 8px;font-size:12.5px;line-height:1.45;color:#f5ead0'>Modo separado do VR: aqui os quadros flutuam sobre o ambiente. <b>No navegador do Quest a câmera passthrough não é liberada</b> — por isso aqui você monta e salva o layout na prévia; ver a sala real com quadros fixados na parede exige aparelho/navegador com WebXR immersive-ar + hit-test, ou app nativo. Não fingimos MR onde não há.</p>"+
+ "<div style='display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px'>"+
+ "<label style='padding:9px 12px;border-radius:11px;background:#ffd166;color:#201600;font-weight:800;cursor:pointer'>➕ Adicionar foto<input id='fotoMR87' type='file' accept='image/*' multiple style='display:none'></label>"+
+ "<select id='moldura87' style='padding:9px;border-radius:11px;background:#0a1030;color:#ffe9a8'>"+
+ Object.keys(MOLD87).map(function(m){return "<option value='"+m+"'>Moldura "+m+"</option>";}).join("")+"</select>"+
+ "<button id='maior87' type='button'>＋ Maior</button><button id='menor87' type='button'>－ Menor</button>"+
+ "<button id='girar87' type='button'>↻ Girar</button><button id='dup87' type='button'>⧉ Duplicar</button>"+
+ "<button id='del87' type='button'>🗑️ Excluir</button>"+
+ "<button id='layout87' type='button'>▦ Layout automático</button>"+
+ "<button id='limpar87' type='button'>🧹 Limpar sala</button>"+
+ "<button id='ar87' type='button'>📷 Tentar AR neste aparelho</button></div>"+
+ "<div id='statusMR87' style='font-size:12.5px;color:#ffd166;font-weight:700;margin-bottom:6px'></div>"+
+ "<div id='palcoMR87' style='position:relative;height:340px;border-radius:15px;overflow:hidden;background:linear-gradient(180deg,#2a3358,#141a33 60%,#0b0f22);border:1px solid rgba(255,209,102,.4)'></div>"+
+ "<p style='font-size:11.5px;opacity:.85;margin:6px 0 0'>Arraste os quadros pra mover. Layout salvo neste aparelho. Foto grande demais fica só na sessão (não estoura o armazenamento).</p>";
+ sec.appendChild(d);
+ function st(t){$("statusMR87").textContent=t;}
+ $("fotoMR87").onchange=function(ev){[].forEach.call(ev.target.files,function(f){
+  var r=new FileReader();r.onload=function(){
+   quadros87.push({src:r.result,moldura:$("moldura87").value,x:8+quadros87.length*6%60,y:12+quadros87.length*4%50,w:26,rot:0});
+   selQ=quadros87.length-1;desenharMR87();salvarMR87();st("Quadro adicionado. Arraste pra posicionar.");};
+  r.readAsDataURL(f);});};
+ $("moldura87").onchange=function(){if(quadros87[selQ]){quadros87[selQ].moldura=this.value;desenharMR87();salvarMR87();}};
+ $("maior87").onclick=function(){if(quadros87[selQ]){quadros87[selQ].w=Math.min(80,quadros87[selQ].w+5);desenharMR87();salvarMR87();}};
+ $("menor87").onclick=function(){if(quadros87[selQ]){quadros87[selQ].w=Math.max(10,quadros87[selQ].w-5);desenharMR87();salvarMR87();}};
+ $("girar87").onclick=function(){if(quadros87[selQ]){quadros87[selQ].rot=(quadros87[selQ].rot+5)%360;desenharMR87();salvarMR87();}};
+ $("dup87").onclick=function(){if(quadros87[selQ]){var q=JSON.parse(JSON.stringify(quadros87[selQ]));q.x+=4;q.y+=4;quadros87.push(q);selQ=quadros87.length-1;desenharMR87();salvarMR87();}};
+ $("del87").onclick=function(){if(selQ>=0){quadros87.splice(selQ,1);selQ=-1;desenharMR87();salvarMR87();}};
+ $("limpar87").onclick=function(){quadros87=[];selQ=-1;desenharMR87();salvarMR87();st("Sala limpa.");};
+ $("layout87").onclick=function(){var n=quadros87.length;if(!n)return;
+  var cols=Math.ceil(Math.sqrt(n));
+  quadros87.forEach(function(q,i){q.x=4+(i%cols)*(92/cols);q.y=8+Math.floor(i/cols)*42;q.w=Math.min(30,86/cols);q.rot=0;});
+  desenharMR87();salvarMR87();st("Layout automático aplicado e salvo.");};
+ $("ar87").onclick=function(){
+  if(!navigator.xr||!navigator.xr.isSessionSupported){st("⚠️ Este navegador não oferece WebXR AR. Use a prévia acima; MR real exige aparelho compatível ou app nativo.");return;}
+  navigator.xr.isSessionSupported("immersive-ar").then(function(ok){
+   st(ok?"✅ Este aparelho anuncia immersive-ar: o próximo passo é abrir a sessão AR com hit-test (validar no aparelho)."
+        :"⚠️ Este aparelho/navegador não suporta immersive-ar (no Quest, passthrough pelo navegador não é liberado). Prévia acima é o modo honesto aqui.");
+  }).catch(function(){st("⚠️ Não deu pra detectar AR neste aparelho.");});};
+ desenharMR87();
+}
+/* salvar escolha no evento */
+var ligou87=false;
+function ligar87(){if(ligou87)return;
+ if(typeof window.__v9Dados==="function"){var antes=window.__v9Dados;
+  window.__v9Dados=function(){var d=antes();try{
+   if(!d.experiencias||typeof d.experiencias!=="object")d.experiencias={};
+   d.experiencias.catalogo87=escolha87;}catch(e){}return d;};ligou87=true;}
+ ["__aplicarExtras","__v9Mesclar"].forEach(function(nome){
+  if(typeof window[nome]==="function"&&!window[nome+"87"]){var a2=window[nome];
+   window[nome]=function(ev){try{if(ev&&ev.experiencias&&ev.experiencias.catalogo87){
+    escolha87=ev.experiencias.catalogo87;marcar87();}}catch(e){}
+    return a2(ev);};window[nome+"87"]=true;}});}
+montar87();ligar87();
+setInterval(function(){try{montar87();ligar87();}catch(e){}},900);
+window.__catalogo87={lista:CAT87,aplicar:aplicar87,quadros:function(){return quadros87;}};
 })();
 </script>
 </body>

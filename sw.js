@@ -1,12 +1,12 @@
-/* Galeria Virtual MK — Service Worker v86 (rede-primeiro, cache só como reserva)
+/* Galeria Virtual MK — Service Worker v87 (rede-primeiro, cache só como reserva)
    v13: cacheia só a própria página e a biblioteca 3D. NUNCA cacheia Supabase
    (dado do evento tem que vir fresco) nem vídeo/áudio (pesado e com range). */
-var CACHE = "galeria-virtual-v86";
+var CACHE = "galeria-virtual-v87";
 self.addEventListener("install", function(e){
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function(c){
     /* item a item: um 404 (ex.: icone) nao pode derrubar o cache inteiro */
-    return Promise.all(["./","index.html","tutorial-galeria.mp4","holograma-demo.mp4","holograma-bispo.mp4","manifest.webmanifest","icon-192.png","icon-512.png","icon-180.png","cenario-igreja.jpg","cenario-futebol.jpg","cenario-salao.jpg","cenario-castelo.jpg","cenario-praia.jpg","cenario-jardim.jpg"].map(function(u){
+    return Promise.all(["./","index.html","tutorial-galeria.mp4","holograma-demo.mp4","holograma-bispo.mp4","manifest.webmanifest","icon-192.png","icon-512.png","icon-180.png","cenario-igreja.jpg","cenario-futebol.jpg","cenario-salao.jpg","cenario-castelo.jpg","cenario-praia.jpg","cenario-jardim.jpg","catalogo-biblica-church.webp","catalogo-estadio-mk.webp","catalogo-salao-de-festa.webp","catalogo-castelo-encantado.webp","catalogo-praia-sunset.webp","catalogo-jardim-florido.webp","catalogo-hollywood.webp","catalogo-festa-neon.webp","catalogo-festa-junina.webp","catalogo-natal-encantado.webp","catalogo-reino-princesas.webp","catalogo-safari.webp","catalogo-espaco-sideral.webp","catalogo-aniversario-50.webp","catalogo-festa-tropical.webp","catalogo-festa-kids.webp","catalogo-carnaval.webp","catalogo-festa-branca.webp","catalogo-halloween.webp","catalogo-festa-geek.webp","catalogo-cinema-ar-livre.webp","catalogo-baile-gala.webp","catalogo-festa-retro.webp","catalogo-sol-liberdade.webp","catalogo-festa-country.webp","catalogo-aventura-oceanica.jpg","catalogo-heroi-aracnideo.jpg","catalogo-guardiao-tecnologico.jpg","catalogo-vila-comedia-70.jpg","catalogo-festa-anos-80.jpg"].map(function(u){
       return c.add(u).catch(function(){});
     }));
   }).catch(function(){}));
