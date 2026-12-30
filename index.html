@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Galeria Virtual MK v88</title>
+<title>Galeria Virtual MK v89</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -109,7 +109,7 @@ try{obs=new MutationObserver(function(){tentar()});
 </style>
 
 <canvas id="c"></canvas>
-<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v88</div></div></div>
+<div id="topo"><div id="titulo">✨ Galeria Virtual MK<small>No Quest ande de verdade pelo espaço · no celular arraste pra olhar · álbum, espelho e porta</small></div><div style="display:flex;gap:8px;align-items:center"><button id="btnTutorialGaleria" style="pointer-events:auto;padding:6px 11px;font-size:13px">▶ Aprenda comigo</button><div id="versao">v89</div></div></div>
 <div id="vinheta"></div>
 <div id="aviso"></div>
 <div id="clarao"></div>
@@ -6560,103 +6560,7 @@ function paginaLembranca26(urlsPublicas,cen,titulo){
   "<p>"+esc(cen[0])+" · "+new Date().toLocaleDateString("pt-BR")+"</p>"+fotos+
   "<p class=\"frase\">MK Audiovisual — o seu sonho junto com a nossa tecnologia</p>"+
   "<p>WhatsApp (11) 94938-7109 · @mk_audiovisual01</p>"+
-  "<p>Desenvolvido por Claudinho Maceió</p><script>
-/* v88: Cenario Biblica da Fe FIM DE ANO - dourado, fogos, molduras reais,
-   fotos/videos do Servidor MK principal, backup CSMM secundario. */
-(function(){
-"use strict";
-var PRINCIPAL="https://servidor.mkaudiovisualoficial.com.br";
-var CSMM="https://nghaaqjnaqtnullqrcxl.supabase.co";
-var CSMM_KEY="sb_publishable_k3x1epVbedbUQSluG26POQ_yrHKWa3V";
-function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
-async function midiasPrincipal(){
-  var r=await fetch(PRINCIPAL+"/api/galeria/mk360-teste",{cache:"no-store"});
-  if(!r.ok)throw new Error("principal "+r.status);
-  var j=await r.json();var lista=j.videos||j.midias||j.itens||[];
-  return lista.map(function(v){var u=v.url||v.src||"";if(u&&u[0]==="/")u=PRINCIPAL+u;
-    return{url:u,tipo:/\.(mp4|mov|webm)/i.test(u)?"video":"foto",fonte:"Servidor MK"};}).filter(function(x){return x.url;});
-}
-async function midiasBackup(){
-  var out=[];
-  async function listar(prefixo){
-    var r=await fetch(CSMM+"/storage/v1/object/list/videos-360",{method:"POST",
-      headers:{apikey:CSMM_KEY,Authorization:"Bearer "+CSMM_KEY,"Content-Type":"application/json"},
-      body:JSON.stringify({prefix:prefixo,limit:200,sortBy:{column:"created_at",order:"desc"}})});
-    return r.ok?await r.json():[];}
-  for(var p of ["plataforma-360","totem"]){
-    var pastas=await listar(p+"/");
-    for(var pasta of pastas.slice(0,6)){
-      if(!pasta||!pasta.name)continue;
-      var itens=/\.(mp4|mov|webm|jpg|jpeg|png|webp)$/i.test(pasta.name)?[pasta]:await listar(p+"/"+pasta.name+"/");
-      var base=/\.(mp4|mov|webm|jpg|jpeg|png|webp)$/i.test(pasta.name)?p:p+"/"+pasta.name;
-      (itens||[]).forEach(function(o){if(o&&o.name&&/\.(mp4|mov|webm|jpg|jpeg|png|webp)$/i.test(o.name))
-        out.push({url:CSMM+"/storage/v1/object/public/videos-360/"+base+"/"+encodeURIComponent(o.name),
-          tipo:/\.(mp4|mov|webm)/i.test(o.name)?"video":"foto",fonte:"Servidor CSMM (reserva)"});});
-    }
-  }
-  return out;
-}
-async function carregarMidias(){
-  try{var m=await midiasPrincipal();if(m.length)return{lista:m,fonte:"Servidor MK"};}catch(e){}
-  var b=await midiasBackup();return{lista:b,fonte:b.length?"Servidor CSMM (reserva)":"sem mídia ainda"};
-}
-function fogos(cv){var x=cv.getContext("2d"),ps=[];
-  function boom(){var cx=Math.random()*cv.width,cy=cv.height*(.15+Math.random()*.35),
-    cor=["#f3d27a","#fff3c4","#ffb347","#ffffff"][Math.floor(Math.random()*4)];
-    for(var i=0;i<70;i++){var a=Math.random()*6.283,v=1+Math.random()*3.4;
-      ps.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,cor:cor});}}
-  setInterval(boom,900);boom();
-  (function loop(){x.clearRect(0,0,cv.width,cv.height);
-    ps=ps.filter(function(p){return p.l>0;});
-    ps.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=.03;p.l-=.012;
-      x.globalAlpha=Math.max(p.l,0);x.fillStyle=p.cor;x.beginPath();x.arc(p.x,p.y,2.2,0,6.283);x.fill();});
-    x.globalAlpha=1;requestAnimationFrame(loop);})();}
-function abrir(){
-  var old=document.getElementById("biblicaFimAno88");if(old)old.remove();
-  var d=document.createElement("div");d.id="biblicaFimAno88";
-  d.style.cssText="position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 0%,#3a2a05,#0a0702 65%);color:#fff7df;overflow:auto;font-family:system-ui;padding:18px";
-  d.innerHTML="<canvas id='fogos88' style='position:fixed;inset:0;pointer-events:none'></canvas>"
-   +"<button id='fechar88' style='position:fixed;top:14px;right:14px;z-index:2;padding:12px 18px;border-radius:12px;border:1px solid #f3d27a;background:#000a;color:#f3d27a;font-weight:800'>✕ Fechar</button>"
-   +"<div style='text-align:center;position:relative'><div style='letter-spacing:.35em;font-weight:900;font-size:clamp(22px,5vw,44px)'>BÍBLICA</div>"
-   +"<div style='letter-spacing:.8em;color:#f3d27a'>CHURCH</div>"
-   +"<h1 style='color:#f3d27a;font-size:clamp(30px,7vw,64px);margin:10px 0'>🎆 Feliz Ano Novo 🎆</h1>"
-   +"<p>Culto de fim de ano · Plataforma 360 · Totem · Pista Paris</p>"
-   +"<p id='fonte88' style='color:#f3d27a'>Carregando fotos e vídeos do Servidor MK…</p></div>"
-   +"<div style='display:flex;gap:14px;justify-content:center;flex-wrap:wrap;position:relative'>"
-   +"<img src='biblica-fim-ano-360.png' alt='Moldura 360' style='height:340px;border:2px solid #f3d27a;border-radius:14px;background:#000'>"
-   +"<img src='biblica-fim-ano-totem.png' alt='Moldura Totem' style='height:340px;border:2px solid #f3d27a;border-radius:14px;background:#000'>"
-   +"<img src='catalogo-biblica-church.webp' alt='Bíblica Church' style='height:340px;border:2px solid #f3d27a;border-radius:14px;object-fit:cover'></div>"
-   +"<div id='grade88' style='display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:18px;position:relative'></div>"
-   +"<p style='text-align:center;color:#cbb26a'>MK Audiovisual — o seu sonho junto com a nossa tecnologia.</p>";
-  document.body.appendChild(d);
-  var cv=d.querySelector("#fogos88");cv.width=innerWidth;cv.height=innerHeight;fogos(cv);
-  d.querySelector("#fechar88").onclick=function(){d.remove();};
-  /* VR: ativa experiencia Biblica existente */
-  try{if(window.__biblica78)window.__biblica78.ativar(true);}catch(e){}
-  carregarMidias().then(function(r){
-    d.querySelector("#fonte88").textContent=r.lista.length
-      ?("📸 "+r.lista.length+" fotos/vídeos · fonte: "+r.fonte+" · backup no servidor reserva")
-      :"As fotos e vídeos da festa aparecem aqui assim que subirem pro Servidor MK.";
-    d.querySelector("#grade88").innerHTML=r.lista.map(function(m){
-      return m.tipo==="video"
-        ?"<video src='"+esc(m.url)+"' controls playsinline preload='metadata' style='width:100%;border-radius:12px;border:1px solid #f3d27a55'></video>"
-        :"<img src='"+esc(m.url)+"' loading='lazy' style='width:100%;border-radius:12px;border:1px solid #f3d27a55'>";}).join("");
-  }).catch(function(){d.querySelector("#fonte88").textContent="Servidor MK fora do ar agora — reserva também sem resposta. Tenta de novo já já.";});
-}
-function botao(){
-  if(document.getElementById("btnBiblicaFimAno88"))return;
-  var b=document.createElement("button");b.id="btnBiblicaFimAno88";b.type="button";
-  b.textContent="🎆 Bíblica da Fé — Fim de Ano";
-  b.style.cssText="position:fixed;left:14px;bottom:14px;z-index:99998;padding:16px 20px;border-radius:16px;border:2px solid #f3d27a;background:linear-gradient(135deg,#3a2a05,#000);color:#f3d27a;font-weight:900;font-size:17px;box-shadow:0 6px 24px #000a;cursor:pointer";
-  b.onclick=abrir;document.body.appendChild(b);
-}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",botao);else botao();
-setInterval(botao,1500);
-window.__biblicaFimAno88={abrir:abrir,carregarMidias:carregarMidias};
-})();
-
-</script>
-</body></html>";
+  "<p>Desenvolvido por Claudinho Maceió</p></body></html>";
  return new File([html],"lembranca-galeria-virtual-mk.html",{type:"text/html"});
 }
 
@@ -21838,6 +21742,102 @@ montar87();ligar87();
 setInterval(function(){try{montar87();ligar87();}catch(e){}},900);
 window.__catalogo87={lista:CAT87,aplicar:aplicar87,quadros:function(){return quadros87;}};
 })();
+</script>
+<script>/* v89 correcao urgente: bloco Biblica Fim de Ano fora da string (v88 vazava codigo) */
+/* v88: Cenario Biblica da Fe FIM DE ANO - dourado, fogos, molduras reais,
+   fotos/videos do Servidor MK principal, backup CSMM secundario. */
+(function(){
+"use strict";
+var PRINCIPAL="https://servidor.mkaudiovisualoficial.com.br";
+var CSMM="https://nghaaqjnaqtnullqrcxl.supabase.co";
+var CSMM_KEY="sb_publishable_k3x1epVbedbUQSluG26POQ_yrHKWa3V";
+function esc(s){return String(s||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+async function midiasPrincipal(){
+  var r=await fetch(PRINCIPAL+"/api/galeria/mk360-teste",{cache:"no-store"});
+  if(!r.ok)throw new Error("principal "+r.status);
+  var j=await r.json();var lista=j.videos||j.midias||j.itens||[];
+  return lista.map(function(v){var u=v.url||v.src||"";if(u&&u[0]==="/")u=PRINCIPAL+u;
+    return{url:u,tipo:/\.(mp4|mov|webm)/i.test(u)?"video":"foto",fonte:"Servidor MK"};}).filter(function(x){return x.url;});
+}
+async function midiasBackup(){
+  var out=[];
+  async function listar(prefixo){
+    var r=await fetch(CSMM+"/storage/v1/object/list/videos-360",{method:"POST",
+      headers:{apikey:CSMM_KEY,Authorization:"Bearer "+CSMM_KEY,"Content-Type":"application/json"},
+      body:JSON.stringify({prefix:prefixo,limit:200,sortBy:{column:"created_at",order:"desc"}})});
+    return r.ok?await r.json():[];}
+  for(var p of ["plataforma-360","totem"]){
+    var pastas=await listar(p+"/");
+    for(var pasta of pastas.slice(0,6)){
+      if(!pasta||!pasta.name)continue;
+      var itens=/\.(mp4|mov|webm|jpg|jpeg|png|webp)$/i.test(pasta.name)?[pasta]:await listar(p+"/"+pasta.name+"/");
+      var base=/\.(mp4|mov|webm|jpg|jpeg|png|webp)$/i.test(pasta.name)?p:p+"/"+pasta.name;
+      (itens||[]).forEach(function(o){if(o&&o.name&&/\.(mp4|mov|webm|jpg|jpeg|png|webp)$/i.test(o.name))
+        out.push({url:CSMM+"/storage/v1/object/public/videos-360/"+base+"/"+encodeURIComponent(o.name),
+          tipo:/\.(mp4|mov|webm)/i.test(o.name)?"video":"foto",fonte:"Servidor CSMM (reserva)"});});
+    }
+  }
+  return out;
+}
+async function carregarMidias(){
+  try{var m=await midiasPrincipal();if(m.length)return{lista:m,fonte:"Servidor MK"};}catch(e){}
+  var b=await midiasBackup();return{lista:b,fonte:b.length?"Servidor CSMM (reserva)":"sem mídia ainda"};
+}
+function fogos(cv){var x=cv.getContext("2d"),ps=[];
+  function boom(){var cx=Math.random()*cv.width,cy=cv.height*(.15+Math.random()*.35),
+    cor=["#f3d27a","#fff3c4","#ffb347","#ffffff"][Math.floor(Math.random()*4)];
+    for(var i=0;i<70;i++){var a=Math.random()*6.283,v=1+Math.random()*3.4;
+      ps.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,cor:cor});}}
+  setInterval(boom,900);boom();
+  (function loop(){x.clearRect(0,0,cv.width,cv.height);
+    ps=ps.filter(function(p){return p.l>0;});
+    ps.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=.03;p.l-=.012;
+      x.globalAlpha=Math.max(p.l,0);x.fillStyle=p.cor;x.beginPath();x.arc(p.x,p.y,2.2,0,6.283);x.fill();});
+    x.globalAlpha=1;requestAnimationFrame(loop);})();}
+function abrir(){
+  var old=document.getElementById("biblicaFimAno88");if(old)old.remove();
+  var d=document.createElement("div");d.id="biblicaFimAno88";
+  d.style.cssText="position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 0%,#3a2a05,#0a0702 65%);color:#fff7df;overflow:auto;font-family:system-ui;padding:18px";
+  d.innerHTML="<canvas id='fogos88' style='position:fixed;inset:0;pointer-events:none'></canvas>"
+   +"<button id='fechar88' style='position:fixed;top:14px;right:14px;z-index:2;padding:12px 18px;border-radius:12px;border:1px solid #f3d27a;background:#000a;color:#f3d27a;font-weight:800'>✕ Fechar</button>"
+   +"<div style='text-align:center;position:relative'><div style='letter-spacing:.35em;font-weight:900;font-size:clamp(22px,5vw,44px)'>BÍBLICA</div>"
+   +"<div style='letter-spacing:.8em;color:#f3d27a'>CHURCH</div>"
+   +"<h1 style='color:#f3d27a;font-size:clamp(30px,7vw,64px);margin:10px 0'>🎆 Feliz Ano Novo 🎆</h1>"
+   +"<p>Culto de fim de ano · Plataforma 360 · Totem · Pista Paris</p>"
+   +"<p id='fonte88' style='color:#f3d27a'>Carregando fotos e vídeos do Servidor MK…</p></div>"
+   +"<div style='display:flex;gap:14px;justify-content:center;flex-wrap:wrap;position:relative'>"
+   +"<img src='biblica-fim-ano-360.png' alt='Moldura 360' style='height:340px;border:2px solid #f3d27a;border-radius:14px;background:#000'>"
+   +"<img src='biblica-fim-ano-totem.png' alt='Moldura Totem' style='height:340px;border:2px solid #f3d27a;border-radius:14px;background:#000'>"
+   +"<img src='catalogo-biblica-church.webp' alt='Bíblica Church' style='height:340px;border:2px solid #f3d27a;border-radius:14px;object-fit:cover'></div>"
+   +"<div id='grade88' style='display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:18px;position:relative'></div>"
+   +"<p style='text-align:center;color:#cbb26a'>MK Audiovisual — o seu sonho junto com a nossa tecnologia.</p>";
+  document.body.appendChild(d);
+  var cv=d.querySelector("#fogos88");cv.width=innerWidth;cv.height=innerHeight;fogos(cv);
+  d.querySelector("#fechar88").onclick=function(){d.remove();};
+  /* VR: ativa experiencia Biblica existente */
+  try{if(window.__biblica78)window.__biblica78.ativar(true);}catch(e){}
+  carregarMidias().then(function(r){
+    d.querySelector("#fonte88").textContent=r.lista.length
+      ?("📸 "+r.lista.length+" fotos/vídeos · fonte: "+r.fonte+" · backup no servidor reserva")
+      :"As fotos e vídeos da festa aparecem aqui assim que subirem pro Servidor MK.";
+    d.querySelector("#grade88").innerHTML=r.lista.map(function(m){
+      return m.tipo==="video"
+        ?"<video src='"+esc(m.url)+"' controls playsinline preload='metadata' style='width:100%;border-radius:12px;border:1px solid #f3d27a55'></video>"
+        :"<img src='"+esc(m.url)+"' loading='lazy' style='width:100%;border-radius:12px;border:1px solid #f3d27a55'>";}).join("");
+  }).catch(function(){d.querySelector("#fonte88").textContent="Servidor MK fora do ar agora — reserva também sem resposta. Tenta de novo já já.";});
+}
+function botao(){
+  if(document.getElementById("btnBiblicaFimAno88"))return;
+  var b=document.createElement("button");b.id="btnBiblicaFimAno88";b.type="button";
+  b.textContent="🎆 Bíblica da Fé — Fim de Ano";
+  b.style.cssText="position:fixed;left:14px;bottom:14px;z-index:99998;padding:16px 20px;border-radius:16px;border:2px solid #f3d27a;background:linear-gradient(135deg,#3a2a05,#000);color:#f3d27a;font-weight:900;font-size:17px;box-shadow:0 6px 24px #000a;cursor:pointer";
+  b.onclick=abrir;document.body.appendChild(b);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",botao);else botao();
+setInterval(botao,1500);
+window.__biblicaFimAno88={abrir:abrir,carregarMidias:carregarMidias};
+})();
+
 </script>
 </body>
 </html>
